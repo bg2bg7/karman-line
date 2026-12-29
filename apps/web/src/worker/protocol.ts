@@ -12,7 +12,13 @@ export interface ActionLogEntry {
   ply: number;
   round: number;
   player: PlayerId;
+  actionType: GameAction["type"];
   summary: string;
+  cardId?: string;
+  cardName?: string;
+  effectText?: string;
+  targets?: string[];
+  results?: string[];
 }
 
 export interface ReplayVerificationInfo {

@@ -12,6 +12,7 @@ import {
 } from "@game/engine";
 import { CardView } from "../components/CardView";
 import {
+  getCardFull,
   getCardFullByNumId,
   loadSavedCustomDeck,
   STARTER_DECKS,
@@ -450,6 +451,25 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     card: CardFull;
     side: "left" | "right";
   } | null>(null);
+  const [feedVisible, setFeedVisible] = useState<boolean>(false);
+  const lastFeedPlyRef = useRef<number>(0);
+
+  // Show live resolution feed whenever new action log entries arrive; keep visible while bot is acting
+  useEffect(() => {
+    const latest = actionLog[actionLog.length - 1];
+    if (!latest) {
+      lastFeedPlyRef.current = 0;
+      setFeedVisible(false);
+      return;
+    }
+    if (latest.ply !== lastFeedPlyRef.current) {
+      lastFeedPlyRef.current = latest.ply;
+      setFeedVisible(true);
+    }
+    if (botThinking) return;
+    const timer = window.setTimeout(() => setFeedVisible(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [actionLog, botThinking]);
 
   const showPreview = useCallback((card: CardFull | null, clientX?: number) => {
     if (!card) {
@@ -1436,6 +1456,51 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
 
       {/* Main 3-Column Karabast-Style Tabletop: Orbital (Left) | Command Spine (Center) | Surface (Right) */}
       <div className="play-tabletop" data-testid="play-table">
+        {/* Live On-Screen Resolution Feed (tracks bot & player effects as they resolve) */}
+        {feedVisible && actionLog.length > 0 && (
+          <div className="live-resolution-feed" data-testid="live-resolution-feed">
+            {actionLog.slice(-2).map((entry) => {
+              const linkedCard = entry.cardId ? getCardFull(entry.cardId) : undefined;
+              return (
+                <div
+                  key={entry.ply}
+                  className={`live-feed-card ${entry.player === 0 ? "is-self" : "is-bot"}`}
+                  onMouseEnter={(e) => linkedCard && showPreview(linkedCard, e.clientX)}
+                  onMouseLeave={() => showPreview(null)}
+                >
+                  <div className="live-feed-head">
+                    <span className={`badge ${entry.player === 0 ? "badge-cyan" : "badge-amber"}`}>
+                      {entry.player === 0 ? "YOU" : "BOT"}
+                    </span>
+                    <strong className="live-feed-title">{entry.summary}</strong>
+                    <span className="mono live-feed-ply">R{entry.round}·#{entry.ply}</span>
+                    <button
+                      type="button"
+                      className="live-feed-dismiss"
+                      onClick={() => setFeedVisible(false)}
+                      aria-label="Dismiss resolution feed"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  {entry.effectText && (
+                    <div className="live-feed-effect">{entry.effectText}</div>
+                  )}
+                  {entry.results && entry.results.length > 0 && (
+                    <div className="live-feed-results">
+                      {entry.results.map((r, i) => (
+                        <span key={i} className="live-result-chip mono">
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         {/* LEFT ARENA: ORBITAL */}
         <section className="arena-column orbital">
           <div className="arena-half arena-half-opp">
@@ -1545,7 +1610,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                 </div>
 
                 <div className="turn-hub-buttons">
-                  {obs?.phase === "SETUP_MULLIGAN" && (
+                  {isPlayerTurn && !botThinking && obs?.phase === "SETUP_MULLIGAN" && (
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
@@ -1557,7 +1622,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                         : `Mulligan (${mulliganSelection.length})`}
                     </button>
                   )}
-                  {obs?.phase === "SETUP_RESOURCES" && (
+                  {isPlayerTurn && !botThinking && obs?.phase === "SETUP_RESOURCES" && (
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
@@ -2245,14 +2310,40 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                   {actionLog.length === 0 ? (
                     <div className="action-log-item">Match initialized. Awaiting opening decisions.</div>
                   ) : (
-                    [...actionLog].reverse().map((entry) => (
-                      <div key={entry.ply} className={`action-log-item p${entry.player}`}>
-                        <span style={{ color: "var(--text-muted)" }}>
-                          [R{entry.round}·#{entry.ply}]
-                        </span>{" "}
-                        <strong>{entry.player === 0 ? "YOU" : "BOT"}:</strong> {entry.summary}
-                      </div>
-                    ))
+                    [...actionLog].reverse().map((entry) => {
+                      const linkedCard = entry.cardId ? getCardFull(entry.cardId) : undefined;
+                      return (
+                        <div
+                          key={entry.ply}
+                          className={`action-log-item p${entry.player}`}
+                          onMouseEnter={(e) => linkedCard && showPreview(linkedCard, e.clientX)}
+                          onMouseLeave={() => showPreview(null)}
+                          style={{ cursor: linkedCard ? "pointer" : "default" }}
+                        >
+                          <div>
+                            <span style={{ color: "var(--text-muted)" }}>
+                              [R{entry.round}·#{entry.ply}]
+                            </span>{" "}
+                            <strong style={{ color: entry.player === 0 ? "var(--accent-cyan)" : "var(--accent-amber)" }}>
+                              {entry.player === 0 ? "YOU" : "BOT"}:
+                            </strong>{" "}
+                            <span style={{ color: "var(--text-primary)" }}>{entry.summary}</span>
+                          </div>
+                          {entry.effectText && (
+                            <div className="log-entry-effect">{entry.effectText}</div>
+                          )}
+                          {entry.results && entry.results.length > 0 && (
+                            <div className="live-feed-results" style={{ marginTop: "4px" }}>
+                              {entry.results.map((r, i) => (
+                                <span key={i} className="live-result-chip mono">
+                                  {r}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               )}

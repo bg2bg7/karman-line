@@ -8,7 +8,7 @@ import {
   RandomBot,
   type BotAgent,
 } from "@game/bots";
-import { ZERO_MARGIN_FORMAT, ZERO_MARGIN_MECH } from "@game/cards";
+import { ZERO_MARGIN_FORMAT, ZERO_MARGIN_MECH, ZERO_MARGIN_META, type CardMeta } from "@game/cards";
 import {
   compileFormat,
   computeEffectiveCost,
@@ -27,6 +27,8 @@ import {
   type MatchSetupConfig,
   type PlayerId,
   type PlayerObservation,
+  type TargetRef,
+  type UnitInstance,
 } from "@game/engine";
 import type {
   ActionLogEntry,
@@ -45,12 +47,15 @@ const FORMAT: CompiledFormat = compileFormat({
   cards: ZERO_MARGIN_MECH,
 });
 
+const META_BY_ID = new Map<string, CardMeta>(ZERO_MARGIN_META.map((m) => [m.id, m]));
+
 let currentState: GameState | null = null;
 let currentConfig: MatchSetupConfig | null = null;
 let actionHistory: GameAction[] = [];
 let actionLog: ActionLogEntry[] = [];
 let currentBot: BotAgent = new GreedyHeuristicBot();
 let botStepCounter = 0;
+let matchGeneration = 0;
 
 // Replay viewer cache
 let replayStates: GameState[] = [];
@@ -63,55 +68,330 @@ function createBot(kind: BotKind): BotAgent {
   return new GreedyHeuristicBot();
 }
 
-function cardLabel(cardNumId: number): string {
+function cardIdByNum(cardNumId: number): string {
   const mech = FORMAT.cardsByNumId[cardNumId];
   return mech ? mech.id : `#${cardNumId}`;
 }
 
-function formatActionSummary(state: GameState, action: GameAction): string {
-  const actor = state.players[state.activePlayer];
+function cardMetaByNum(cardNumId: number): CardMeta | undefined {
+  const mech = FORMAT.cardsByNumId[cardNumId];
+  return mech ? META_BY_ID.get(mech.id) : undefined;
+}
+
+function cardNameByNum(cardNumId: number): string {
+  const meta = cardMetaByNum(cardNumId);
+  if (meta) return meta.name;
+  const mech = FORMAT.cardsByNumId[cardNumId];
+  if (mech?.id === "TOK-DRONE") return "Drone";
+  if (mech?.id === "TOK-MICROSAT") return "Microsat";
+  return mech ? mech.id : `Card #${cardNumId}`;
+}
+
+function allUnitsWithOwner(state: GameState): Array<{ unit: UnitInstance; owner: PlayerId; arena: "Orbital" | "Surface" }> {
+  const out: Array<{ unit: UnitInstance; owner: PlayerId; arena: "Orbital" | "Surface" }> = [];
+  for (const pid of [0, 1] as const) {
+    for (const u of state.players[pid].orbital) out.push({ unit: u, owner: pid, arena: "Orbital" });
+    for (const u of state.players[pid].surface) out.push({ unit: u, owner: pid, arena: "Surface" });
+  }
+  return out;
+}
+
+function findUnitByUid(state: GameState, uid: number): { unit: UnitInstance; owner: PlayerId; arena: "Orbital" | "Surface" } | undefined {
+  return allUnitsWithOwner(state).find((x) => x.unit.uid === uid);
+}
+
+function unitEffectiveStats(unit: UnitInstance): { atk: number; maxHp: number; remHp: number } {
+  const mech = FORMAT.cardsByNumId[unit.cardNumId];
+  const baseAtk = mech && "atk" in mech ? mech.atk : 0;
+  const baseHp = mech && "hp" in mech ? mech.hp : 0;
+  const atk = Math.max(0, baseAtk + unit.plusOneCounters + unit.tempAtkMod);
+  const maxHp = Math.max(1, baseHp + unit.plusOneCounters + unit.tempHpMod);
+  const remHp = Math.max(0, maxHp - unit.damage);
+  return { atk, maxHp, remHp };
+}
+
+function formatColonyName(state: GameState, player: PlayerId): string {
+  const colName = cardNameByNum(state.players[player].colonyCardNumId);
+  return player === 0 ? `Your Colony (${colName})` : `Bot Colony (${colName})`;
+}
+
+function formatTargetRefName(state: GameState, ref: TargetRef): string {
+  if (ref.kind === "COLONY") return formatColonyName(state, ref.player);
+  if (ref.kind === "ENEMY_RESOURCE") return "Enemy Resource";
+  const found = findUnitByUid(state, ref.uid);
+  if (found) return cardNameByNum(found.unit.cardNumId);
+  return `Unit #${ref.uid}`;
+}
+
+function computeStateDiffResults(prev: GameState, next: GameState, action: GameAction): string[] {
+  const results: string[] = [];
+  const actor = prev.activePlayer;
+  const actorLabel = actor === 0 ? "You" : "Bot";
+
+  // 1. Colony HP changes
+  for (const pid of [0, 1] as const) {
+    const colMech = FORMAT.cardsByNumId[next.players[pid].colonyCardNumId];
+    const maxHp = colMech && "hp" in colMech ? colMech.hp : 30;
+    const prevDmg = prev.players[pid].colonyDamage;
+    const nextDmg = next.players[pid].colonyDamage;
+    const delta = nextDmg - prevDmg;
+    if (delta !== 0) {
+      const rem = Math.max(0, maxHp - nextDmg);
+      const who = pid === 0 ? "Your Colony" : "Bot Colony";
+      if (delta > 0) results.push(`${who} -${delta} HP (${rem}/${maxHp})`);
+      else results.push(`${who} +${-delta} HP (${rem}/${maxHp})`);
+    }
+  }
+
+  // 2. Unit changes (deployed/spawned, destroyed/bounced, damaged/healed/shielded/buffed)
+  const prevUnits = new Map(allUnitsWithOwner(prev).map((x) => [x.unit.uid, x]));
+  const nextUnits = new Map(allUnitsWithOwner(next).map((x) => [x.unit.uid, x]));
+
+  // New units on board
+  for (const [uid, entry] of nextUnits) {
+    if (!prevUnits.has(uid)) {
+      const name = cardNameByNum(entry.unit.cardNumId);
+      const st = unitEffectiveStats(entry.unit);
+      const isPlayedCard = action.type === "PLAY_CARD" || action.type === "DEPLOY_DIRECTOR";
+      const verb = isPlayedCard && entry.owner === actor && results.length === 0 ? "Deployed" : "Spawned";
+      results.push(`${verb} ${name} (${st.atk}/${st.maxHp}, ${entry.arena})`);
+    }
+  }
+
+  // Existing units modified
+  for (const [uid, prevEntry] of prevUnits) {
+    const nextEntry = nextUnits.get(uid);
+    const name = cardNameByNum(prevEntry.unit.cardNumId);
+    if (!nextEntry) {
+      // Check if returned to hand vs destroyed
+      const prevHandLen = prev.players[prevEntry.owner].hand.length;
+      const nextHandLen = next.players[prevEntry.owner].hand.length;
+      const inNextHand = next.players[prevEntry.owner].hand.includes(prevEntry.unit.cardNumId);
+      const inNextDiscard = next.players[prevEntry.owner].discard.includes(prevEntry.unit.cardNumId);
+      if (nextHandLen > prevHandLen && inNextHand && !inNextDiscard) {
+        results.push(`Returned ${name} to hand`);
+      } else {
+        results.push(`Destroyed ${name}`);
+      }
+      continue;
+    }
+
+    const pu = prevEntry.unit;
+    const nu = nextEntry.unit;
+    const dmgDelta = nu.damage - pu.damage;
+    const st = unitEffectiveStats(nu);
+    if (dmgDelta > 0) results.push(`${name} took ${dmgDelta} dmg (${st.remHp}/${st.maxHp} HP)`);
+    else if (dmgDelta < 0) results.push(`${name} healed ${-dmgDelta} (${st.remHp}/${st.maxHp} HP)`);
+
+    if (pu.hasShield && !nu.hasShield) results.push(`${name} Shield stripped`);
+    else if (!pu.hasShield && nu.hasShield) results.push(`${name} gained Shield`);
+
+    const counterDelta = nu.plusOneCounters - pu.plusOneCounters;
+    if (counterDelta > 0) results.push(`${name} +${counterDelta}/+${counterDelta}`);
+
+    const tempAtkDelta = nu.tempAtkMod - pu.tempAtkMod;
+    const tempHpDelta = nu.tempHpMod - pu.tempHpMod;
+    if (tempAtkDelta !== 0 || tempHpDelta !== 0) {
+      const aStr = tempAtkDelta >= 0 ? `+${tempAtkDelta}` : `${tempAtkDelta}`;
+      const hStr = tempHpDelta >= 0 ? `+${tempHpDelta}` : `${tempHpDelta}`;
+      results.push(`${name} ${aStr}/${hStr} this round`);
+    }
+
+    if (
+      action.type !== "ATTACK" &&
+      action.type !== "AMBUSH_ATTACK" &&
+      !pu.exhausted &&
+      nu.exhausted &&
+      next.round === prev.round
+    ) {
+      results.push(`Exhausted ${name}`);
+    } else if (pu.exhausted && !nu.exhausted && next.round === prev.round) {
+      results.push(`Readied ${name}`);
+    }
+  }
+
+  // 3. Capacitor / Delta-V / Ramp / Draws (only within same round to avoid regroup noise)
+  if (next.round === prev.round) {
+    const pSelf = prev.players[actor];
+    const nSelf = next.players[actor];
+    if (pSelf.capacitor === 1 && nSelf.capacitor === 0) results.push("Spent Capacitor");
+    if (pSelf.hasDeltaVCell && !nSelf.hasDeltaVCell) results.push("Spent ΔV Cell (+1)");
+    const resGain = nSelf.totalResources - pSelf.totalResources;
+    if (resGain > 0 && action.type !== "SETUP_RESOURCE" && action.type !== "REGROUP_RESOURCE") {
+      results.push(`${actorLabel} +${resGain} Resource`);
+    }
+    const drawn = pSelf.deck.length - nSelf.deck.length;
+    if (
+      drawn > 0 &&
+      action.type !== "MULLIGAN" &&
+      action.type !== "SETUP_RESOURCE" &&
+      action.type !== "REGROUP_RESOURCE"
+    ) {
+      results.push(`${actorLabel} drew ${drawn} card${drawn === 1 ? "" : "s"}`);
+    }
+  } else if (next.round > prev.round) {
+    results.push(`Regroup complete → Round ${next.round} begins`);
+  }
+
+  if (next.phase === "GAME_OVER" && next.winner !== null) {
+    results.push(next.winner === 0 ? "VICTORY — Bot Colony destroyed" : "DEFEAT — Your Colony destroyed");
+  }
+
+  return results;
+}
+
+function buildActionLogEntry(
+  prevState: GameState,
+  nextState: GameState,
+  action: GameAction,
+  ply: number,
+): ActionLogEntry {
+  const player = prevState.activePlayer;
+  const actor = prevState.players[player];
+  const round = prevState.round;
+  const results = computeStateDiffResults(prevState, nextState, action);
+
+  let summary = "";
+  let cardId: string | undefined;
+  let cardName: string | undefined;
+  let effectText: string | undefined;
+  let targets: string[] | undefined;
+
+  const extractTargets = (tList?: TargetRef[], optCostUid?: number): string[] | undefined => {
+    const list: string[] = [];
+    if (optCostUid !== undefined) {
+      const cu = findUnitByUid(prevState, optCostUid);
+      list.push(`Cost: ${cu ? cardNameByNum(cu.unit.cardNumId) : `Unit #${optCostUid}`}`);
+    }
+    if (tList) {
+      for (const t of tList) list.push(formatTargetRefName(prevState, t));
+    }
+    return list.length > 0 ? list : undefined;
+  };
+
   switch (action.type) {
     case "KEEP_HAND":
-      return "Kept opening hand";
+      summary = "Kept opening hand";
+      break;
     case "MULLIGAN": {
       const count = action.cardIndices ? action.cardIndices.length : 6;
-      return `Mulliganed ${count} card${count === 1 ? "" : "s"}`;
+      summary = `Mulliganed ${count} card${count === 1 ? "" : "s"}`;
+      break;
     }
-    case "SETUP_RESOURCE":
-      return `Resourced 2 starting cards (${action.cardIndices.join(", ")})`;
+    case "SETUP_RESOURCE": {
+      const c0 = actor.hand[action.cardIndices[0]];
+      const c1 = actor.hand[action.cardIndices[1]];
+      const n0 = c0 !== undefined ? cardNameByNum(c0) : `#${action.cardIndices[0]}`;
+      const n1 = c1 !== undefined ? cardNameByNum(c1) : `#${action.cardIndices[1]}`;
+      summary = `Resourced ${n0} & ${n1}`;
+      break;
+    }
     case "PLAY_CARD": {
       const cardNumId = actor.hand[action.handIndex];
-      const label = cardNumId !== undefined ? cardLabel(cardNumId) : `hand[${action.handIndex}]`;
-      return `Played ${label}`;
+      if (cardNumId !== undefined) {
+        cardId = cardIdByNum(cardNumId);
+        cardName = cardNameByNum(cardNumId);
+        const meta = cardMetaByNum(cardNumId);
+        if (meta?.rulesText) effectText = meta.rulesText;
+      }
+      targets = extractTargets(action.targets, action.optionalCostUid);
+      const tSuffix = targets ? ` → ${targets.join(", ")}` : "";
+      summary = `Played ${cardName ?? `Card #${action.handIndex}`}${tSuffix}`;
+      break;
     }
     case "ATTACK": {
-      const targetStr =
-        action.defender.kind === "COLONY" ? "Enemy Colony" : `Unit #${action.defender.uid}`;
-      return `Attacked ${targetStr} with Unit #${action.attackerUid}`;
+      const atkEntry = findUnitByUid(prevState, action.attackerUid);
+      if (atkEntry) {
+        cardId = cardIdByNum(atkEntry.unit.cardNumId);
+        cardName = cardNameByNum(atkEntry.unit.cardNumId);
+        const meta = cardMetaByNum(atkEntry.unit.cardNumId);
+        if (meta?.rulesText && /On Attack|Salvo|Triage|Bypass|Breach/i.test(meta.rulesText)) {
+          effectText = meta.rulesText;
+        }
+      }
+      const defenderName =
+        action.defender.kind === "COLONY"
+          ? formatColonyName(prevState, player === 0 ? 1 : 0)
+          : formatTargetRefName(prevState, { kind: "UNIT", uid: action.defender.uid });
+      const extraTargets = extractTargets(action.targets, action.optionalCostUid);
+      targets = [defenderName, ...(extraTargets ?? [])];
+      summary = `${cardName ?? `Unit #${action.attackerUid}`} attacked ${defenderName}`;
+      break;
     }
-    case "ACTIVATE_DIRECTOR":
-      return `Activated Director (${cardLabel(actor.directorCardNumId)})`;
-    case "DEPLOY_DIRECTOR":
-      return `Deployed Director (${cardLabel(actor.directorCardNumId)})`;
+    case "ACTIVATE_DIRECTOR": {
+      cardId = cardIdByNum(actor.directorCardNumId);
+      cardName = cardNameByNum(actor.directorCardNumId);
+      const meta = cardMetaByNum(actor.directorCardNumId);
+      if (meta?.commandText) effectText = `COMMAND: ${meta.commandText}`;
+      targets = extractTargets(action.targets, action.optionalCostUid);
+      const tSuffix = targets ? ` → ${targets.join(", ")}` : "";
+      summary = `Director Command: ${cardName}${tSuffix}`;
+      break;
+    }
+    case "DEPLOY_DIRECTOR": {
+      cardId = cardIdByNum(actor.directorCardNumId);
+      cardName = cardNameByNum(actor.directorCardNumId);
+      const meta = cardMetaByNum(actor.directorCardNumId);
+      if (meta?.rulesText) effectText = meta.rulesText;
+      summary = `Deployed Director ${cardName}`;
+      break;
+    }
     case "CLAIM_PRIORITY":
-      return "Claimed Priority";
+      summary = "Claimed Priority for next round";
+      break;
     case "PASS":
-      return "Passed";
-    case "AMBUSH_ATTACK":
-      return `Hot-Drop attacked Unit #${action.defenderUid}`;
+      summary = "Passed";
+      break;
+    case "AMBUSH_ATTACK": {
+      const defName = formatTargetRefName(prevState, { kind: "UNIT", uid: action.defenderUid });
+      const extraTargets = extractTargets(action.targets, action.optionalCostUid);
+      targets = [defName, ...(extraTargets ?? [])];
+      summary = `Hot-Drop attacked ${defName}`;
+      break;
+    }
     case "SKIP_AMBUSH":
-      return "Skipped Hot-Drop";
+      summary = "Skipped Hot-Drop attack";
+      break;
     case "DISCARD_CARD": {
       const cardNumId = actor.hand[action.handIndex];
-      return `Discarded ${cardNumId !== undefined ? cardLabel(cardNumId) : `hand[${action.handIndex}]`}`;
+      if (cardNumId !== undefined) {
+        cardId = cardIdByNum(cardNumId);
+        cardName = cardNameByNum(cardNumId);
+      }
+      summary = `Discarded ${cardName ?? `Card #${action.handIndex}`}`;
+      break;
     }
     case "REGROUP_RESOURCE": {
       const cardNumId = actor.hand[action.handIndex];
-      return `Resourced ${cardNumId !== undefined ? cardLabel(cardNumId) : `hand[${action.handIndex}]`}`;
+      if (cardNumId !== undefined) {
+        cardId = cardIdByNum(cardNumId);
+        cardName = cardNameByNum(cardNumId);
+      }
+      summary = `Resourced ${cardName ?? `Card #${action.handIndex}`}`;
+      break;
     }
     case "SKIP_RESOURCE":
-      return "Skipped Regroup resource";
+      summary = "Skipped Regroup resource";
+      break;
   }
+
+  const entry: ActionLogEntry = {
+    ply,
+    round,
+    player,
+    actionType: action.type,
+    summary,
+  };
+  if (cardId !== undefined) entry.cardId = cardId;
+  if (cardName !== undefined) entry.cardName = cardName;
+  if (effectText !== undefined) entry.effectText = effectText;
+  if (targets !== undefined) entry.targets = targets;
+  if (results.length > 0) entry.results = results;
+  return entry;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function computeHandEffectiveCosts(state: GameState, viewer: PlayerId): Record<number, number> {
@@ -171,11 +451,13 @@ async function emitLiveState(botThinking: boolean): Promise<void> {
   postMessageOut(out);
 }
 
-async function runBotLoopIfNeeded(): Promise<void> {
+async function runBotLoopIfNeeded(gen: number): Promise<void> {
   if (!currentState || !currentConfig) return;
 
   let guard = 0;
   while (
+    gen === matchGeneration &&
+    currentState &&
     currentState.phase !== "GAME_OVER" &&
     currentState.activePlayer === 1 &&
     guard < 128
@@ -193,25 +475,35 @@ async function runBotLoopIfNeeded(): Promise<void> {
       FORMAT,
     );
 
-    const summary = formatActionSummary(currentState, chosen);
-    const prevRound = currentState.round;
-    const prevPlayer = currentState.activePlayer;
-    const prevPly = currentState.ply;
-
-    currentState = step(currentState, chosen, FORMAT);
+    const prevState = currentState;
+    const nextState = step(prevState, chosen, FORMAT);
+    currentState = nextState;
     actionHistory.push(chosen);
-    actionLog.push({
-      ply: prevPly + 1,
-      round: prevRound,
-      player: prevPlayer,
-      summary,
-    });
+    actionLog.push(buildActionLogEntry(prevState, nextState, chosen, prevState.ply + 1));
+
+    const stillBotTurn =
+      currentState.phase !== "GAME_OVER" && currentState.activePlayer === 1;
+    await emitLiveState(stillBotTurn);
+
+    // Pace bot actions so the player can read resolving effects on screen
+    if (stillBotTurn) {
+      const isSubstantive =
+        chosen.type === "PLAY_CARD" ||
+        chosen.type === "ATTACK" ||
+        chosen.type === "ACTIVATE_DIRECTOR" ||
+        chosen.type === "DEPLOY_DIRECTOR" ||
+        chosen.type === "AMBUSH_ATTACK";
+      await sleep(isSubstantive ? 700 : 200);
+    }
   }
 
-  await emitLiveState(false);
+  if (gen === matchGeneration) {
+    await emitLiveState(false);
+  }
 }
 
 async function handleStartMatch(config: MatchSetupConfig, botKind: BotKind): Promise<void> {
+  const gen = ++matchGeneration;
   replayStates = [];
   replayActionLog = [];
   replayVerification = null;
@@ -223,10 +515,11 @@ async function handleStartMatch(config: MatchSetupConfig, botKind: BotKind): Pro
   actionLog = [];
   currentState = createMatch(FORMAT, config);
 
-  await runBotLoopIfNeeded();
+  await runBotLoopIfNeeded(gen);
 }
 
 async function handleLoadPuzzle(observation: PlayerObservation): Promise<void> {
+  matchGeneration++;
   replayStates = [];
   replayActionLog = [];
   replayVerification = null;
@@ -240,17 +533,17 @@ async function handleLoadPuzzle(observation: PlayerObservation): Promise<void> {
       {
         name: "Commander (Puzzle)",
         isBot: false,
-        colonyId: cardLabel(detState.players[0].colonyCardNumId),
-        directorId: cardLabel(detState.players[0].directorCardNumId),
-        mainDeck: detState.players[0].startingDeck.map(cardLabel),
+        colonyId: cardIdByNum(detState.players[0].colonyCardNumId),
+        directorId: cardIdByNum(detState.players[0].directorCardNumId),
+        mainDeck: detState.players[0].startingDeck.map(cardIdByNum),
       },
       {
         name: "Adversary (Puzzle)",
         isBot: true,
         botId: "ismcts",
-        colonyId: cardLabel(detState.players[1].colonyCardNumId),
-        directorId: cardLabel(detState.players[1].directorCardNumId),
-        mainDeck: detState.players[1].startingDeck.map(cardLabel),
+        colonyId: cardIdByNum(detState.players[1].colonyCardNumId),
+        directorId: cardIdByNum(detState.players[1].directorCardNumId),
+        mainDeck: detState.players[1].startingDeck.map(cardIdByNum),
       },
     ],
   };
@@ -273,23 +566,17 @@ async function handleHumanAction(action: GameAction): Promise<void> {
     return;
   }
 
-  const summary = formatActionSummary(currentState, action);
-  const prevRound = currentState.round;
-  const prevPlayer = currentState.activePlayer;
-  const prevPly = currentState.ply;
-
-  currentState = step(currentState, action, FORMAT);
+  const gen = matchGeneration;
+  const prevState = currentState;
+  const nextState = step(prevState, action, FORMAT);
+  currentState = nextState;
   actionHistory.push(action);
-  actionLog.push({
-    ply: prevPly + 1,
-    round: prevRound,
-    player: prevPlayer,
-    summary,
-  });
+  actionLog.push(buildActionLogEntry(prevState, nextState, action, prevState.ply + 1));
 
   if (currentState.phase !== "GAME_OVER" && currentState.activePlayer === 1) {
     await emitLiveState(true);
-    await runBotLoopIfNeeded();
+    await sleep(220);
+    await runBotLoopIfNeeded(gen);
   } else {
     await emitLiveState(false);
   }
@@ -342,6 +629,7 @@ function emitReplayPly(ply: number, viewer: PlayerId): void {
 }
 
 async function handleLoadReplay(encoded: string, viewer: PlayerId): Promise<void> {
+  matchGeneration++;
   const replay = await decodeReplayFromBase64Url(encoded);
   const verification = verifyReplay(replay, FORMAT);
 
@@ -356,18 +644,11 @@ async function handleLoadReplay(encoded: string, viewer: PlayerId): Promise<void
 
   for (let i = 0; i < replay.actions.length; i++) {
     const act = replay.actions[i]!;
-    const summary = formatActionSummary(state, act);
-    const prevRound = state.round;
-    const prevPlayer = state.activePlayer;
     try {
-      state = step(state, act, FORMAT);
+      const prevState = state;
+      state = step(prevState, act, FORMAT);
       states.push(state);
-      logs.push({
-        ply: i + 1,
-        round: prevRound,
-        player: prevPlayer,
-        summary,
-      });
+      logs.push(buildActionLogEntry(prevState, state, act, i + 1));
     } catch {
       break;
     }
