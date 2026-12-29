@@ -9,6 +9,7 @@ on:
       - "packages/bots/**"
       - "packages/card-renderer/**"
       - "apps/web/**"
+      - "assets/generated/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 

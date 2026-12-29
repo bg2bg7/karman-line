@@ -7,3 +7,4 @@ coverage/
 output/
 tmp/
 apps/web/public/api/
+apps/web/public/assets/

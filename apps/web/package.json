@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "pnpm --filter @game/cards run build:registry -- --out ../../apps/web/public/api/v1 && vite build",
+    "build": "pnpm --filter @game/cards run build:registry -- --out ../../apps/web/public/api/v1 && node -e \"const fs=require('fs');if(fs.existsSync('../../assets/generated')){fs.cpSync('../../assets/generated','public/assets/generated',{recursive:true});}\" && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

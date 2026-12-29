@@ -19,6 +19,7 @@ export interface RenderCardSvgOptions {
   width?: number;
   height?: number;
   showBleed?: boolean;
+  artBaseUrl?: string;
 }
 
 export interface RenderCardHtmlOptions {
@@ -296,6 +297,20 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const artScaleX = (228 / 256).toFixed(5);
   const artScaleY = (118 / 192).toFixed(5);
 
+  const artBaseUrl = options?.artBaseUrl ?? "./";
+  let artImageOverlay = "";
+  if (card.artAsset) {
+    const isAbsolute =
+      card.artAsset.startsWith("http://") ||
+      card.artAsset.startsWith("https://") ||
+      card.artAsset.startsWith("data:") ||
+      card.artAsset.startsWith("/");
+    const href = isAbsolute
+      ? card.artAsset
+      : `${artBaseUrl.endsWith("/") ? artBaseUrl : `${artBaseUrl}/`}${card.artAsset.replace(/^\.?\//, "")}`;
+    artImageOverlay = `<image href="${escapeXml(href)}" x="12" y="40" width="228" height="118" preserveAspectRatio="xMidYMid slice"/>`;
+  }
+
   const bleedBackground = showBleed
     ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${palette.bg}"/>`
     : "";
@@ -316,11 +331,12 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     renderTopCostBadge(card, palette.primary, palette.accent),
     aspectIcons,
     renderTopRightBadge(card, palette.primary, palette.accent),
-    // Procedural Art box
+    // Procedural Art box (with optional generated WebP/PNG image overlay)
     `<g clip-path="url(#${clipArtId})">`,
     `<g transform="translate(12,40) scale(${artScaleX},${artScaleY})">`,
     renderCardArtInner(card),
     `</g>`,
+    artImageOverlay,
     `</g>`,
     `<rect x="12" y="40" width="228" height="118" rx="4" fill="none" stroke="${palette.primary}" stroke-width="1.3"/>`,
     // Title & Polity banner
