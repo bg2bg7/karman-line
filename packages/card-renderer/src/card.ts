@@ -23,9 +23,9 @@ export const CARD_BLEED_UNITS = 12;
 export const CARD_BLEED_VIEW_WIDTH = CARD_VIEW_WIDTH + CARD_BLEED_UNITS * 2; // 276
 export const CARD_BLEED_VIEW_HEIGHT = CARD_VIEW_HEIGHT + CARD_BLEED_UNITS * 2; // 376
 
-/** Compact battlefield tile dimensions (for /play dual-arena lanes). */
+/** Compact battlefield tile dimensions (for /play dual-arena lanes, with exact 4:3 art window). */
 export const BOARD_TILE_WIDTH = 164;
-export const BOARD_TILE_HEIGHT = 148;
+export const BOARD_TILE_HEIGHT = 162;
 
 export interface LiveUnitStats {
   atk: number;
@@ -526,7 +526,7 @@ function renderTopRightBadge(card: CardFull, primary: string, accent: string): s
     const bg = isOrbital ? "#0b1e33" : "#26190d";
     const border = isOrbital ? "#38bdf8" : "#f59e0b";
     return [
-      `<g transform="translate(174,10)">`,
+      `<g transform="translate(174,8)">`,
       `<rect x="0" y="0" width="66" height="22" rx="4" fill="${bg}" stroke="${border}" stroke-width="1.2"/>`,
       renderArenaIconInner(card.arena, 3, 3, 16),
       `<text x="42" y="14.2" text-anchor="middle" fill="#f8fafc" font-family="${FONT_MONO}" font-size="7.5" font-weight="700" letter-spacing="0.5">${label}</text>`,
@@ -536,7 +536,7 @@ function renderTopRightBadge(card: CardFull, primary: string, accent: string): s
 
   const typeLabel = card.cardType;
   return [
-    `<g transform="translate(182,10)">`,
+    `<g transform="translate(182,8)">`,
     `<rect x="0" y="0" width="58" height="22" rx="4" fill="#14171f" stroke="${primary}" stroke-width="1.2"/>`,
     `<text x="29" y="14.2" text-anchor="middle" fill="${accent}" font-family="${FONT_MONO}" font-size="7.8" font-weight="700" letter-spacing="0.7">${typeLabel}</text>`,
     `</g>`,
@@ -684,21 +684,21 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   // Aspect icons positioned next to top-left cost/deploy badge
   const aspectStartX = card.cardType === "DIRECTOR" || card.cardType === "COLONY" ? 80 : 50;
   const aspectIcons = card.aspects
-    .map((aspect, idx) => renderAspectIconInner(aspect, aspectStartX + idx * 22, 11, 20))
+    .map((aspect, idx) => renderAspectIconInner(aspect, aspectStartX + idx * 22, 9, 20))
     .join("");
 
   // Card title auto-sizing for long names
   const nameFontSize =
-    card.name.length > 31 ? 10.2 : card.name.length > 26 ? 11.0 : card.name.length > 20 ? 12.2 : 13.4;
+    card.name.length > 31 ? 9.8 : card.name.length > 26 ? 10.6 : card.name.length > 20 ? 11.8 : 12.8;
   const tierSuffix = card.draftTier ? ` · ${card.draftTier}` : "";
   const subtitle = `${palette.label.toUpperCase()} · ${card.cardType}${tierSuffix}`;
 
-  // Rules & keyword layout inside text box (x: 12..240, y: 198..312)
+  // Rules & keyword layout inside text box (x: 12..240, y: 241..317, height: 76)
   const primitives: readonly Primitive[] =
     card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
       ? card.primitives
       : [];
-  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 203, 215);
+  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 245, 215);
 
   // Strip redundant static keywords from body text (already displayed as header pills)
   const cleanRulesText =
@@ -712,21 +712,25 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     (hasCommand && card.commandText ? card.commandText.length + 9 : 0) +
     (cleanRulesText ? cleanRulesText.length + (isDirector ? 10 : 0) : 0);
 
-  let rulesFontSize = 11.2;
-  let lineStep = 13.6;
-  let wrapChars = 29;
-  if (isDirector && combinedLen > 115) {
-    rulesFontSize = 9.2;
-    lineStep = 11.0;
-    wrapChars = 37;
-  } else if (isDirector || combinedLen > 90) {
-    rulesFontSize = 9.8;
-    lineStep = 11.8;
-    wrapChars = 35;
-  } else if (combinedLen > 58 || (primitives.length > 0 && combinedLen > 45)) {
-    rulesFontSize = 10.4;
-    lineStep = 12.6;
-    wrapChars = 32;
+  let rulesFontSize = 10.6;
+  let lineStep = 12.6;
+  let wrapChars = 31;
+  if (isDirector && combinedLen > 160) {
+    rulesFontSize = 8.0;
+    lineStep = 9.4;
+    wrapChars = 44;
+  } else if (isDirector && combinedLen > 110) {
+    rulesFontSize = 8.5;
+    lineStep = 10.1;
+    wrapChars = 41;
+  } else if (isDirector || combinedLen > 95) {
+    rulesFontSize = 9.0;
+    lineStep = 10.8;
+    wrapChars = 38;
+  } else if (combinedLen > 58 || (primitives.length > 0 && combinedLen > 40)) {
+    rulesFontSize = 9.7;
+    lineStep = 11.6;
+    wrapChars = 34;
   }
 
   const LABEL_PREFIX_RE = /^(COMMAND:|DEPLOYED:|On Play:|On Attack:|On Defeat:)\s*(.*)$/;
@@ -740,7 +744,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     return `<text x="19" y="${y.toFixed(1)}" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${rulesFontSize.toFixed(1)}" font-weight="400">${escapeXml(line)}</text>`;
   };
 
-  let cursorY = textStartY + rulesFontSize * 0.92;
+  let cursorY = textStartY + rulesFontSize * 0.9;
   const rulesParts: string[] = [];
 
   if (hasCommand && card.commandText) {
@@ -750,11 +754,11 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       cursorY += lineStep;
     }
     if (cleanRulesText) {
-      const sepY = cursorY - lineStep * 0.52;
+      const sepY = cursorY - lineStep * 0.56;
       rulesParts.push(
         `<line x1="19" y1="${sepY.toFixed(1)}" x2="233" y2="${sepY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.7" opacity="0.65"/>`,
       );
-      cursorY += 3.5;
+      cursorY += 2.6;
       const deployedLines = wrapText(`DEPLOYED: ${cleanRulesText}`, wrapChars, 3);
       for (const line of deployedLines) {
         rulesParts.push(renderStyledLine(line, cursorY));
@@ -762,7 +766,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       }
     }
   } else if (cleanRulesText) {
-    const bodyLines = wrapText(cleanRulesText, wrapChars, 6);
+    const bodyLines = wrapText(cleanRulesText, wrapChars, 5);
     for (const line of bodyLines) {
       rulesParts.push(renderStyledLine(line, cursorY));
       cursorY += lineStep;
@@ -771,56 +775,56 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   const rulesTextSvg = rulesParts.join("");
 
-  // Flavor text if vertical room remains inside text box (y <= 309) without mid-sentence clipping
+  // Flavor text if vertical room remains inside text box (y <= 313) without mid-sentence clipping
   let flavorSvg = "";
-  const effectiveCursor = rulesParts.length === 0 ? textStartY + 4 : cursorY;
-  const availableFlavorSpace = 309 - effectiveCursor;
+  const effectiveCursor = rulesParts.length === 0 ? textStartY + 3 : cursorY;
+  const availableFlavorSpace = 313 - effectiveCursor;
   if (card.flavorText && availableFlavorSpace >= 13) {
     const maxFlavorLines = availableFlavorSpace >= 21 ? 2 : 1;
-    const allFlavorLines = wrapText(card.flavorText, 40);
+    const allFlavorLines = wrapText(card.flavorText, 41);
     if (allFlavorLines.length <= maxFlavorLines) {
       const dividerY = effectiveCursor - 3;
       const flavorNodes = allFlavorLines
         .map((line, idx) => {
-          const fy = dividerY + 9.8 + idx * 9.5;
-          return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="8.0" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
+          const fy = dividerY + 9.4 + idx * 9.2;
+          return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="7.8" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
         })
         .join("");
       flavorSvg = `<line x1="19" y1="${dividerY.toFixed(1)}" x2="233" y2="${dividerY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.6" opacity="0.45"/>${flavorNodes}`;
     }
   }
 
-  // Geometry for Art viewport (12, 42, 228, 118) & Rules box (12, 198, 228, 114)
+  // Geometry for exact 4:3 Art viewport (12, 39, 228, 171) & Rules box (12, 241, 228, 76)
   const artShapeClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 42, 228, 118, 9)}"/>`
-    : `<rect x="12" y="42" width="228" height="118" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(12, 39, 228, 171, 9)}"/>`
+    : `<rect x="12" y="39" width="228" height="171" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
 
   const artBorderSvg = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 42, 228, 118, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
+    ? `<polygon points="${chamferRectPoints(12, 39, 228, 171, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="12" y="42" width="228" height="118" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="13.5" y="43.5" width="225" height="115" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
-      : `<rect x="12" y="42" width="228" height="118" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
+      ? `<rect x="12" y="39" width="228" height="171" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="13.5" y="40.5" width="225" height="168" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
+      : `<rect x="12" y="39" width="228" height="171" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
 
   const rulesShapeClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 198, 228, 114, 9)}"/>`
-    : `<rect x="12" y="198" width="228" height="114" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(12, 241, 228, 76, 8)}"/>`
+    : `<rect x="12" y="241" width="228" height="76" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
 
   const rulesBoxFillSvg = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 198, 228, 114, 9)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.1"/>`
+    ? `<polygon points="${chamferRectPoints(12, 241, 228, 76, 8)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.1"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="12" y="198" width="228" height="114" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.0"/><rect x="13.5" y="199.5" width="225" height="111" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
-      : `<rect x="12" y="198" width="228" height="114" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
+      ? `<rect x="12" y="241" width="228" height="76" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.0"/><rect x="13.5" y="242.5" width="225" height="73" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
+      : `<rect x="12" y="241" width="228" height="76" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
 
   // Micro-texture & watermark behind rules text
   const rulesTextureSvg =
     vis.textureKind === "DOM_HATCH"
-      ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="198" width="228" height="114" fill="url(#${uidPrefix}-hatch)"/></g>`
+      ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="241" width="228" height="76" fill="url(#${uidPrefix}-hatch)"/></g>`
       : vis.textureKind === "SYM_CONTOUR"
-        ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="198" width="228" height="114" fill="url(#${uidPrefix}-contour)"/></g>`
+        ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="241" width="228" height="76" fill="url(#${uidPrefix}-contour)"/></g>`
         : "";
 
   const watermarkSvg = vis.hasWatermark
-    ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 255, vis.accent)}</g>`
+    ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 279, vis.accent)}</g>`
     : "";
 
   // Outer border rail(s)
@@ -840,30 +844,30 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   // Neutral riveted corner dots
   const neutralRivetsSvg = vis.hasNeutralRivets
     ? [
-        `<circle cx="10" cy="40" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
-        `<circle cx="242" cy="40" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
-        `<circle cx="10" cy="314" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
-        `<circle cx="242" cy="314" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="10" cy="37" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="242" cy="37" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="10" cy="319" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="242" cy="319" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
       ].join("")
     : "";
 
   // Title bar accent bars (single, twin for DOUBLE_DOCTRINE, vertical split for DOCTRINE_DOM, or horizontal gradient for MULTI_DOCTRINE)
   const titleAccentSvg = vis.hasTwinTitleBar
-    ? `<rect x="12" y="164" width="3" height="30" rx="1" fill="${vis.primary}"/><rect x="16.5" y="164" width="2.4" height="30" rx="1" fill="${vis.accent}"/>`
+    ? `<rect x="12" y="213" width="3" height="25" rx="1" fill="${vis.primary}"/><rect x="16.5" y="213" width="2.4" height="25" rx="1" fill="${vis.accent}"/>`
     : vis.hasMultiTitleGradient
-      ? `<rect x="12" y="164" width="228" height="3" rx="1.5" fill="url(#${uidPrefix}-tgrad)"/>`
-      : `<rect x="12" y="164" width="3.5" height="30" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
+      ? `<rect x="12" y="213" width="228" height="2.8" rx="1.4" fill="url(#${uidPrefix}-tgrad)"/>`
+      : `<rect x="12" y="213" width="3.5" height="25" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
   const titleTextX = vis.hasTwinTitleBar ? 23.5 : 21;
 
-  // Header tint band behind top bar (y=4..40) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine
-  const headerBandSvg = `<rect x="5" y="5" width="242" height="35" rx="6" fill="${vis.headerFill}" opacity="0.92"/>`;
+  // Header tint band behind top bar (y=5..37) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine
+  const headerBandSvg = `<rect x="5" y="5" width="242" height="32" rx="6" fill="${vis.headerFill}" opacity="0.92"/>`;
 
-  // Art window: x=12, y=42, w=228, h=118
+  // Exact 4:3 Art window: x=12, y=39, w=228, h=171 (228/171 === 4/3, isotropic scale on 256x192 SVG art)
   const artScaleX = (228 / 256).toFixed(5);
-  const artScaleY = (118 / 192).toFixed(5);
+  const artScaleY = (171 / 192).toFixed(5);
   const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
   const artImageOverlay = artHref
-    ? `<image href="${escapeXml(artHref)}" x="12" y="42" width="228" height="118" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<image href="${escapeXml(artHref)}" x="12" y="39" width="228" height="171" preserveAspectRatio="xMidYMid slice"/>`
     : "";
 
   const bleedBackground = showBleed
@@ -889,19 +893,19 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     renderTopCostBadge(card, vis.accent),
     aspectIcons,
     renderTopRightBadge(card, vis.primary, vis.accent),
-    // Art box (procedural SVG fallback + optional generated WebP overlay)
+    // Exact 4:3 Art box (procedural SVG fallback + optional generated WebP overlay)
     `<g clip-path="url(#${clipArtId})">`,
-    `<g transform="translate(12,42) scale(${artScaleX},${artScaleY})">`,
+    `<g transform="translate(12,39) scale(${artScaleX},${artScaleY})">`,
     renderCardArtInner(card),
     `</g>`,
     artImageOverlay,
     `</g>`,
     artBorderSvg,
     // Title & Polity banner
-    `<rect x="12" y="164" width="228" height="30" rx="${vis.isRoundedSym ? 6 : 3}" fill="${vis.headerFill}" stroke="${vis.innerBorder}" stroke-width="0.9"/>`,
+    `<rect x="12" y="213" width="228" height="25" rx="${vis.isRoundedSym ? 6 : 3}" fill="${vis.headerFill}" stroke="${vis.innerBorder}" stroke-width="0.9"/>`,
     titleAccentSvg,
-    `<text x="${titleTextX}" y="179" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
-    `<text x="${titleTextX}" y="189.5" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="7.1" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
+    `<text x="${titleTextX}" y="225.2" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
+    `<text x="${titleTextX}" y="234.5" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.9" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
     // Rules & Flavor text box
     rulesBoxFillSvg,
     rulesTextureSvg,
@@ -956,24 +960,25 @@ export function renderBoardTileSvg(
   for (const kw of allKeywords.slice(0, 3)) {
     const { svg, width: pillW } = renderKeywordBadgeInner(kw, 0, 0, 12.5);
     if (kwX + pillW > BOARD_TILE_WIDTH - 8) break;
-    kwParts.push(`<g transform="translate(${kwX},99)">${svg}</g>`);
+    kwParts.push(`<g transform="translate(${kwX},121)">${svg}</g>`);
     kwX += pillW + 3;
   }
 
   const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
-  const artScaleX = (150 / 256).toFixed(5);
-  const artScaleY = (88 / 192).toFixed(5);
+  // Exact 4:3 art window: x=8, y=7, w=148, h=111 (148/111 === 4/3)
+  const artScaleX = (148 / 256).toFixed(5);
+  const artScaleY = (111 / 192).toFixed(5);
 
-  // Corner geometry on Board Tile art box (7, 7, 150, 88)
+  // Corner geometry on Board Tile art box (8, 7, 148, 111)
   const tileArtClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(7, 7, 150, 88, 7)}"/>`
-    : `<rect x="7" y="7" width="150" height="88" rx="${vis.isRoundedSym ? 9 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(8, 7, 148, 111, 7)}"/>`
+    : `<rect x="8" y="7" width="148" height="111" rx="${vis.isRoundedSym ? 9 : 4}"/>`;
 
   const tileArtBorder = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(7, 7, 150, 88, 7)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.2"/>`
+    ? `<polygon points="${chamferRectPoints(8, 7, 148, 111, 7)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.2"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="7" y="7" width="150" height="88" rx="9" fill="none" stroke="#7BF1E6" stroke-width="1.0" opacity="0.9"/>`
-      : `<rect x="7" y="7" width="150" height="88" rx="4" fill="none" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
+      ? `<rect x="8" y="7" width="148" height="111" rx="9" fill="none" stroke="#7BF1E6" stroke-width="1.0" opacity="0.9"/>`
+      : `<rect x="8" y="7" width="148" height="111" rx="4" fill="none" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
 
   const tileOuterBorder = vis.hasDoubleRail
     ? [
@@ -983,7 +988,7 @@ export function renderBoardTileSvg(
     : `<rect x="1.5" y="1.5" width="${BOARD_TILE_WIDTH - 3}" height="${BOARD_TILE_HEIGHT - 3}" rx="8" fill="none" stroke="${vis.outerStroke}" stroke-width="2.2"/>`;
 
   const tileRivets = vis.hasNeutralRivets
-    ? `<circle cx="10" cy="100" r="1.4" fill="#DCE2E8"/><circle cx="154" cy="100" r="1.4" fill="#DCE2E8"/>`
+    ? `<circle cx="10" cy="122" r="1.4" fill="#DCE2E8"/><circle cx="154" cy="122" r="1.4" fill="#DCE2E8"/>`
     : "";
 
   const shieldOverlay = liveStats.hasShield
@@ -1006,7 +1011,7 @@ export function renderBoardTileSvg(
       : "";
 
   const exhaustedBanner = liveStats.exhausted
-    ? `<rect x="7" y="7" width="150" height="88" fill="#020617" opacity="0.48"/><text x="82" y="54" text-anchor="middle" fill="#cbd5e1" font-family="${FONT_MONO}" font-size="11" font-weight="800" letter-spacing="1.4" opacity="0.9">EXHAUSTED</text>`
+    ? `<rect x="8" y="7" width="148" height="111" fill="#020617" opacity="0.48"/><text x="82" y="64" text-anchor="middle" fill="#cbd5e1" font-family="${FONT_MONO}" font-size="11" font-weight="800" letter-spacing="1.4" opacity="0.9">EXHAUSTED</text>`
     : "";
 
   const shortName = card.name.length > 21 ? `${card.name.slice(0, 20)}…` : card.name;
@@ -1020,16 +1025,16 @@ export function renderBoardTileSvg(
     `<rect x="0" y="0" width="${BOARD_TILE_WIDTH}" height="${BOARD_TILE_HEIGHT}" rx="8" fill="${vis.chassisBg}"/>`,
     tileOuterBorder,
     tileRivets,
-    // 4:3 Art crop
+    // Exact 4:3 Art viewport
     `<g clip-path="url(#${clipId})">`,
-    `<g transform="translate(7,7) scale(${artScaleX},${artScaleY})">`,
+    `<g transform="translate(8,7) scale(${artScaleX},${artScaleY})">`,
     renderCardArtInner(card),
     `</g>`,
     artHref
-      ? `<image href="${escapeXml(artHref)}" x="7" y="7" width="150" height="88" preserveAspectRatio="xMidYMid slice"/>`
+      ? `<image href="${escapeXml(artHref)}" x="8" y="7" width="148" height="111" preserveAspectRatio="xMidYMid slice"/>`
       : "",
-    `<rect x="7" y="72" width="150" height="23" fill="${vis.chassisBg}" opacity="0.86"/>`,
-    `<text x="13" y="88" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="10.5" font-weight="800">${escapeXml(shortName)}</text>`,
+    `<rect x="8" y="96" width="148" height="22" fill="${vis.chassisBg}" opacity="0.86"/>`,
+    `<text x="14" y="111" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="10.5" font-weight="800">${escapeXml(shortName)}</text>`,
     exhaustedBanner,
     `</g>`,
     tileArtBorder,
@@ -1043,8 +1048,8 @@ export function renderBoardTileSvg(
     // Compact keyword strip
     kwParts.join(""),
     // Oversized bottom ATK chevron & Remaining HP hex
-    renderAttackBadge(liveStats.atk, 6, 116, 0.88),
-    renderHpBadge(remHp, liveStats.damage, liveStats.maxHp, 112, 116, 0.88),
+    renderAttackBadge(liveStats.atk, 6, 134, 0.84),
+    renderHpBadge(remHp, liveStats.damage, liveStats.maxHp, 114, 134, 0.84),
     `</svg>`,
   ].join("");
 }

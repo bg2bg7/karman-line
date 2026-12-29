@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Arena, Aspect, CardFull, CardType, Primitive } from "@game/cards";
 import { renderCardArtSvg } from "@game/card-renderer";
 import { ArtLightbox } from "../components/ArtLightbox";
@@ -59,7 +59,19 @@ export function CardsPage() {
   const [costFilter, setCostFilter] = useState<CostFilter>("ALL");
   const [keywordFilter, setKeywordFilter] = useState<Primitive | "ALL">("ALL");
   const [inspected, setInspected] = useState<CardFull | null>(null);
+  const [zoomedCard, setZoomedCard] = useState<CardFull | null>(null);
   const [zoomedArt, setZoomedArt] = useState<CardFull | null>(null);
+
+  useEffect(() => {
+    if (!zoomedCard) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setZoomedCard(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [zoomedCard]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -271,12 +283,14 @@ export function CardsPage() {
               </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: "18px", alignItems: "start" }}>
-              <CardView
-                card={inspected}
-                width={252}
-                interactive
-                onClick={() => setZoomedArt(inspected)}
-              />
+              <div title="Click to enlarge card">
+                <CardView
+                  card={inspected}
+                  width={252}
+                  interactive
+                  onClick={() => setZoomedCard(inspected)}
+                />
+              </div>
               <div>
                 <div
                   className="modal-art-preview"
@@ -359,6 +373,44 @@ export function CardsPage() {
                   </pre>
                 </details>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {zoomedCard && (
+        <div
+          className="card-zoom-backdrop"
+          data-testid="enlarged-card-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Enlarged card view: ${zoomedCard.name}`}
+          onClick={() => setZoomedCard(null)}
+        >
+          <div className="card-zoom-stage" onClick={(e) => e.stopPropagation()}>
+            <div className="card-zoom-frame">
+              <CardView card={zoomedCard} width={504} height={704} />
+            </div>
+            <div className="card-zoom-toolbar">
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={() => {
+                  const target = zoomedCard;
+                  setZoomedCard(null);
+                  setZoomedArt(target);
+                }}
+              >
+                Zoom Art
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm"
+                data-testid="close-enlarged-card-btn"
+                onClick={() => setZoomedCard(null)}
+              >
+                Close (Esc)
+              </button>
             </div>
           </div>
         </div>
