@@ -315,7 +315,7 @@ describe("@game/card-renderer", () => {
           aspects: ["DOMINION"],
           expectedVariant: "PURE_DOM",
           expectedDoctrine: "NEUTRAL",
-          mustContain: ["#0B0A0A", "#E05A2B", "-hatch", "<polygon"], // obsidian + chamfer + hatch
+          mustContain: ["#0B0A0A", "#D61F4B", "-hatch", "<polygon"], // obsidian + crimson-magenta chamfer + hatch
         },
         {
           aspects: ["SYMBIOSIS"],
@@ -333,7 +333,7 @@ describe("@game/card-renderer", () => {
           aspects: ["KINETIC", "DOMINION"],
           expectedVariant: "DOCTRINE_DOM",
           expectedDoctrine: "K",
-          mustContain: ["#D94E34", "#E05A2B", "#0B0A0A", "-hatch", "<polygon"],
+          mustContain: ["#D94E34", "#D61F4B", "#0B0A0A", "-hatch", "-tgrad", "<polygon"],
         },
         {
           aspects: ["LOGISTICS", "SYMBIOSIS"],

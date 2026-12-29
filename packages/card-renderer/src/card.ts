@@ -143,6 +143,7 @@ interface ComputedFrameVisuals {
   hasNeutralRivets: boolean;
   hasTwinTitleBar: boolean;
   hasMultiTitleGradient: boolean;
+  titleBarFill?: string;
   secondaryPrimary: string | null;
   textureKind: "NONE" | "DOM_HATCH" | "SYM_CONTOUR";
   hasWatermark: boolean;
@@ -173,7 +174,7 @@ function buildFrameVisuals(card: CardFull, uidPrefix: string): ComputedFrameVisu
   const addDomHatch = () => {
     defs.push(
       `<pattern id="${hatchPatId}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
-        `<line x1="0" y1="0" x2="0" y2="8" stroke="#E05A2B" stroke-width="1.6" opacity="0.06"/>` +
+        `<line x1="0" y1="0" x2="0" y2="8" stroke="${dom.primary}" stroke-width="1.6" opacity="0.06"/>` +
         `</pattern>`,
     );
     defs.push(
@@ -202,6 +203,14 @@ function buildFrameVisuals(card: CardFull, uidPrefix: string): ComputedFrameVisu
           `<stop offset="100%" stop-color="${dom.primary}"/>` +
           `</linearGradient>`,
       );
+      defs.push(
+        `<linearGradient id="${titleGradId}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+          `<stop offset="0%" stop-color="${dTok.primary}"/>` +
+          `<stop offset="46%" stop-color="${dTok.primary}"/>` +
+          `<stop offset="54%" stop-color="${dom.primary}"/>` +
+          `<stop offset="100%" stop-color="${dom.primary}"/>` +
+          `</linearGradient>`,
+      );
       addDomHatch();
       return {
         frame,
@@ -223,6 +232,7 @@ function buildFrameVisuals(card: CardFull, uidPrefix: string): ComputedFrameVisu
         hasNeutralRivets: false,
         hasTwinTitleBar: false,
         hasMultiTitleGradient: false,
+        titleBarFill: `url(#${titleGradId})`,
         secondaryPrimary: null,
         textureKind: "DOM_HATCH",
         hasWatermark: false,
@@ -837,12 +847,12 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       ].join("")
     : "";
 
-  // Title bar accent bars (single, twin for DOUBLE_DOCTRINE, or gradient for MULTI_DOCTRINE)
+  // Title bar accent bars (single, twin for DOUBLE_DOCTRINE, vertical split for DOCTRINE_DOM, or horizontal gradient for MULTI_DOCTRINE)
   const titleAccentSvg = vis.hasTwinTitleBar
     ? `<rect x="12" y="164" width="3" height="30" rx="1" fill="${vis.primary}"/><rect x="16.5" y="164" width="2.4" height="30" rx="1" fill="${vis.accent}"/>`
     : vis.hasMultiTitleGradient
       ? `<rect x="12" y="164" width="228" height="3" rx="1.5" fill="url(#${uidPrefix}-tgrad)"/>`
-      : `<rect x="12" y="164" width="3.5" height="30" rx="1.5" fill="${vis.primary}"/>`;
+      : `<rect x="12" y="164" width="3.5" height="30" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
   const titleTextX = vis.hasTwinTitleBar ? 23.5 : 21;
 
   // Header tint band behind top bar (y=4..40) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine

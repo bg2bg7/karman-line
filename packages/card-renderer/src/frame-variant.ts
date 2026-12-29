@@ -95,14 +95,14 @@ export const DOCTRINE_FRAME_TOKENS: Record<DoctrineCode, DoctrineFrameTokens> = 
 
 export const STANCE_FRAME_TOKENS = {
   DOMINION: {
-    primary: "#E05A2B",
-    accent: "#FF8A5B",
+    primary: "#D61F4B",
+    accent: "#FF6B8E",
     chassis: "#0B0A0A",
     panel: "#121010",
     headerBg: "#0B0A0A",
-    innerBorder: "#522518",
+    innerBorder: "#5C1428",
     text: "#F9FAFB",
-    mutedText: "#D6B5AA",
+    mutedText: "#DFB8C3",
   },
   SYMBIOSIS: {
     primary: "#2EC4B6",
