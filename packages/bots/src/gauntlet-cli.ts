@@ -1,9 +1,11 @@
+import { writeFileSync } from "node:fs";
 import { STARTER_DECKS, ZERO_MARGIN_FORMAT, ZERO_MARGIN_MECH } from "@game/cards";
 import { compileFormat } from "@game/engine";
 import { runGauntlet } from "./gauntlet.js";
 import { GreedyHeuristicBot } from "./greedy-bot.js";
 import { HybridIsmctsBot } from "./hybrid-bot.js";
 import { RandomBot } from "./random-bot.js";
+import { minePuzzlesFromReplay, type TacticalPuzzle } from "./retrogradeAnalyzer.js";
 import type { BotAgent } from "./types.js";
 
 declare const process: { argv: string[] };
@@ -34,6 +36,7 @@ function parseArgs(argv: string[]): {
   maxIterations: number;
   maxMs: number;
   json: boolean;
+  minePuzzlesPath: string | null;
 } {
   let botA = "hybrid";
   let botB = "greedy";
@@ -42,6 +45,7 @@ function parseArgs(argv: string[]): {
   let maxIterations = 48;
   let maxMs = 50;
   let json = false;
+  let minePuzzlesPath: string | null = null;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -57,12 +61,14 @@ function parseArgs(argv: string[]): {
       maxIterations = Number.parseInt(argv[++i]!, 10);
     } else if (arg === "--max-ms" && argv[i + 1]) {
       maxMs = Number.parseInt(argv[++i]!, 10);
+    } else if (arg === "--mine-puzzles" && argv[i + 1]) {
+      minePuzzlesPath = argv[++i]!;
     } else if (arg === "--json") {
       json = true;
     }
   }
 
-  return { botA, botB, seedCount, baseSeed, maxIterations, maxMs, json };
+  return { botA, botB, seedCount, baseSeed, maxIterations, maxMs, json, minePuzzlesPath };
 }
 
 function pct(v: number): string {
@@ -90,7 +96,31 @@ function main(): void {
     seeds,
     budgetA: { maxIterations: args.maxIterations, maxMs: args.maxMs },
     budgetB: { maxIterations: args.maxIterations, maxMs: args.maxMs },
+    collectReplays: args.minePuzzlesPath !== null,
   });
+
+  if (args.minePuzzlesPath !== null && report.replays) {
+    const mined: TacticalPuzzle[] = [];
+    for (let i = 0; i < report.replays.length; i++) {
+      const replay = report.replays[i]!;
+      const candidates = minePuzzlesFromReplay(replay, format, `seed-${replay.seed}-g${i + 1}`, {
+        maxPlies: 6,
+        maxMsPerPly: 150,
+      });
+      mined.push(...candidates);
+    }
+    const payload = {
+      formatId: format.formatId,
+      formatHash: format.formatHash,
+      minedAt: new Date().toISOString(),
+      count: mined.length,
+      puzzles: mined,
+    };
+    writeFileSync(args.minePuzzlesPath, `${JSON.stringify(payload, null, 2)}\n`, "utf8");
+    if (!args.json) {
+      console.log(`Mined ${mined.length} Ballistic Lock puzzle(s) -> ${args.minePuzzlesPath}`);
+    }
+  }
 
   if (args.json) {
     console.log(JSON.stringify(report, null, 2));
@@ -121,3 +151,4 @@ function main(): void {
 }
 
 main();
+

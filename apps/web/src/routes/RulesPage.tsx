@@ -61,7 +61,7 @@ export function RulesPage() {
             <li>
               <strong>Colony Victory Condition:</strong> Reduce the enemy Colony&apos;s remaining HP
               to 0 (e.g. <CardChip id="COL-01" /> or <CardChip id="COL-03" />). If both Colonies
-              reach 0 simultaneously, the player holding the <strong>Initiative Token</strong> wins.
+              reach 0 simultaneously, the player holding the <strong>Priority Token</strong> wins.
             </li>
             <li>
               <strong>Command Action:</strong> While in the Command Zone, your Director can execute
@@ -86,18 +86,19 @@ export function RulesPage() {
           <h2>3. Alternating Single Actions &amp; Round Structure</h2>
           <p>
             Matches open with a 6-card hand, an optional one-time full <strong>Mulligan</strong>,
-            and selecting <strong>2 cards</strong> face-down as starting Resources.
+            and selecting <strong>2 cards</strong> face-up into your Public Manifest as starting
+            Resources.
           </p>
           <ol>
             <li>
-              <strong>Action Phase:</strong> Starting with the Initiative holder, players alternate
+              <strong>Action Phase:</strong> Starting with the Priority holder, players alternate
               performing <em>one</em> action: <code>PLAY_CARD</code>, <code>ATTACK</code>,{" "}
               <code>ACTIVATE_DIRECTOR</code>, <code>DEPLOY_DIRECTOR</code>,{" "}
-              <code>CLAIM_INITIATIVE</code>, or <code>PASS</code>.
+              <code>CLAIM_PRIORITY</code>, or <code>PASS</code>.
             </li>
             <li>
-              <strong>Claim Initiative:</strong> The first player to Claim Initiative takes the
-              Initiative Token for the next round and automatically passes for the remainder of the
+              <strong>Claim Priority:</strong> The first player to Claim Priority takes the
+              Priority Token for the next round and automatically passes for the remainder of the
               current Action Phase.
             </li>
             <li>

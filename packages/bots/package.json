@@ -18,6 +18,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:strength": "vitest run src/__tests__/strength.test.ts",
+    "verify:puzzles": "tsx src/verify-puzzles.ts",
     "gauntlet": "tsx src/gauntlet-cli.ts"
   },
   "dependencies": {

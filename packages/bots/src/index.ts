@@ -14,3 +14,19 @@ export {
   type GauntletReport,
   type WilsonCI,
 } from "./gauntlet.js";
+export {
+  proveBallisticLock,
+  buildVirtualInteractivePool,
+  isInteractiveDisruptor,
+  type BallisticLockOptions,
+  type BallisticLockResult,
+} from "./ballisticLockProver.js";
+export {
+  analyzeReplayBallisticLock,
+  minePuzzlesFromReplay,
+  type RetrogradeOptions,
+  type RetrogradeAnalysis,
+  type MissedBallisticLock,
+  type TacticalPuzzle,
+} from "./retrogradeAnalyzer.js";
+

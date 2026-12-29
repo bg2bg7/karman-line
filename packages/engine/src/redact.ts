@@ -18,10 +18,16 @@ function cloneUnits(arr: readonly UnitInstance[]): UnitInstance[] {
 
 /**
  * Produces a strictly redacted PlayerObservation for the given viewer (Section 16.2).
- * Hides opponent hand contents, both decks, opponent resourcedCardNumIds,
- * opponent nextPlayDiscount, and the PRNG state.
+ * Hides opponent hand contents, both deck orders, opponent nextPlayDiscount, and PRNG state.
+ * Exposes opponent's face-up Public Manifest (resourcedCardNumIds) and, when openDecklists === true,
+ * exposes opponentDecklist (sorted starting main-deck cardNumIds).
  */
-export function redactStateForPlayer(state: GameState, viewer: PlayerId): PlayerObservation {
+export function redactStateForPlayer(
+  state: GameState,
+  viewer: PlayerId,
+  openDecklists?: boolean,
+): PlayerObservation {
+  const revealDecklist = openDecklists ?? state.openDecklists;
   const oppId = (1 - viewer) as PlayerId;
   const s = state.players[viewer];
   const o = state.players[oppId];
@@ -35,6 +41,8 @@ export function redactStateForPlayer(state: GameState, viewer: PlayerId): Player
     directorDeployedOnce: s.directorDeployedOnce,
     totalResources: s.totalResources,
     readyResources: s.readyResources,
+    capacitor: s.capacitor,
+    hasDeltaVCell: s.hasDeltaVCell,
     resourcedCardNumIds: s.resourcedCardNumIds.slice(),
     hand: s.hand.slice(),
     deckCount: s.deck.length,
@@ -58,6 +66,9 @@ export function redactStateForPlayer(state: GameState, viewer: PlayerId): Player
     directorDeployedOnce: o.directorDeployedOnce,
     totalResources: o.totalResources,
     readyResources: o.readyResources,
+    capacitor: o.capacitor,
+    hasDeltaVCell: o.hasDeltaVCell,
+    resourcedCardNumIds: o.resourcedCardNumIds.slice(),
     handCount: o.hand.length,
     deckCount: o.deck.length,
     discard: o.discard.slice(),
@@ -68,16 +79,17 @@ export function redactStateForPlayer(state: GameState, viewer: PlayerId): Player
     playedEventThisRound: o.playedEventThisRound,
   };
 
-  return {
+  const obs: PlayerObservation = {
     engineSemver: state.engineSemver,
     formatId: state.formatId,
     formatHash: state.formatHash,
+    openDecklists: revealDecklist,
     viewer,
     round: state.round,
     phase: state.phase,
     activePlayer: state.activePlayer,
-    initiativePlayer: state.initiativePlayer,
-    initiativeClaimedBy: state.initiativeClaimedBy,
+    priorityPlayer: state.priorityPlayer,
+    priorityClaimedBy: state.priorityClaimedBy,
     passedConsecutively: state.passedConsecutively,
     winner: state.winner,
     self,
@@ -90,4 +102,10 @@ export function redactStateForPlayer(state: GameState, viewer: PlayerId): Player
     ],
     ply: state.ply,
   };
+
+  if (revealDecklist) {
+    obs.opponentDecklist = o.startingDeck.slice().sort((a, b) => a - b);
+  }
+
+  return obs;
 }

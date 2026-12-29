@@ -47,7 +47,7 @@ function makePuzzleState(opts: {
   p1Resources?: number;
   p0Hand?: string[];
   p1Hand?: string[];
-  initiativePlayer?: PlayerId;
+  priorityPlayer?: PlayerId;
   activePlayer?: PlayerId;
   round?: number;
 }): GameState {
@@ -75,9 +75,9 @@ function makePuzzleState(opts: {
 
   state.round = opts.round ?? 5;
   state.phase = "ACTION";
-  state.initiativePlayer = opts.initiativePlayer ?? 0;
+  state.priorityPlayer = opts.priorityPlayer ?? 0;
   state.activePlayer = opts.activePlayer ?? 0;
-  state.initiativeClaimedBy = null;
+  state.priorityClaimedBy = null;
   state.passedConsecutively = 0;
   state.setupPendingPlayers = [];
   state.nextUid = 10;
@@ -271,17 +271,17 @@ describe("Gate 4 — HybridIsmctsBot Tactical Forced-Lethal & Survival Puzzles",
     expect(s4.winner).toBe(0);
   });
 
-  it("Puzzle 3b: Initiative claim timing wins next-round race", () => {
+  it("Puzzle 3b: Priority claim timing wins next-round race", () => {
     // Both Colonies at 4 HP remaining (26 dmg), both hands empty, 0 ready resources.
     // Both players have an exhausted 5/5 Orbital unit (KIN-13).
-    // Opponent currently holds Initiative (initiativePlayer = 1, initiativeClaimedBy = null).
-    // P0 must CLAIM_INITIATIVE so P0 attacks first next round for lethal instead of passing and dying!
+    // Opponent currently holds Priority (priorityPlayer = 1, priorityClaimedBy = null).
+    // P0 must CLAIM_PRIORITY so P0 attacks first next round for lethal instead of passing and dying!
     const state = makePuzzleState({
       p0Damage: 26,
       p1Damage: 26,
       p0Resources: 0,
       p1Resources: 0,
-      initiativePlayer: 1,
+      priorityPlayer: 1,
       activePlayer: 0,
     });
     state.players[0].orbital.push(makeUnitInstance(40, numId("KIN-13"), 4, FORMAT, true));
@@ -291,7 +291,7 @@ describe("Gate 4 — HybridIsmctsBot Tactical Forced-Lethal & Survival Puzzles",
     const legal = getLegalActions(state, FORMAT);
     const move = hybrid.chooseAction(obs, legal, puzzleBudget, FORMAT);
 
-    expect(move.type).toBe("CLAIM_INITIATIVE");
+    expect(move.type).toBe("CLAIM_PRIORITY");
   });
 
   it("Puzzle 4: Forced survival block when opponent threatens open-board lethal", () => {
@@ -347,7 +347,7 @@ describe("Gate 4 — Paired-Seed Bot Strength Hierarchy", () => {
   it("HybridIsmctsBot outperforms GreedyHeuristicBot (> 50% win rate in paired-seed matches)", () => {
     const hybrid = new HybridIsmctsBot();
     const greedy = new GreedyHeuristicBot();
-    const seeds = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008];
+    const seeds = [1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1011, 1012];
 
     const report = runGauntlet({
       botA: hybrid,

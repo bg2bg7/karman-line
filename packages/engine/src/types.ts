@@ -47,7 +47,10 @@ export interface PlayerState {
   directorDeployedOnce: boolean;
   totalResources: number;
   readyResources: number;
+  capacitor: number;
+  hasDeltaVCell: boolean;
   resourcedCardNumIds: number[];
+  startingDeck: number[];
   hand: number[];
   deck: number[];
   discard: number[];
@@ -63,11 +66,12 @@ export interface GameState {
   engineSemver: string;
   formatId: string;
   formatHash: string;
+  openDecklists: boolean;
   round: number;
   phase: GamePhase;
   activePlayer: PlayerId;
-  initiativePlayer: PlayerId;
-  initiativeClaimedBy: PlayerId | null;
+  priorityPlayer: PlayerId;
+  priorityClaimedBy: PlayerId | null;
   passedConsecutively: number;
   winner: PlayerId | null;
   nextUid: number;
@@ -116,7 +120,7 @@ export type GameAction =
       optionalCostUid?: number;
     }
   | { type: "DEPLOY_DIRECTOR" }
-  | { type: "CLAIM_INITIATIVE" }
+  | { type: "CLAIM_PRIORITY" }
   | { type: "PASS" }
   | {
       type: "AMBUSH_ATTACK";
@@ -139,6 +143,8 @@ export interface PlayerObservationSelf {
   directorDeployedOnce: boolean;
   totalResources: number;
   readyResources: number;
+  capacitor: number;
+  hasDeltaVCell: boolean;
   resourcedCardNumIds: number[];
   hand: number[];
   deckCount: number;
@@ -160,6 +166,10 @@ export interface PlayerObservationOpponent {
   directorDeployedOnce: boolean;
   totalResources: number;
   readyResources: number;
+  capacitor: number;
+  hasDeltaVCell: boolean;
+  /** Face-up Public Manifest of resourced cards */
+  resourcedCardNumIds: number[];
   handCount: number;
   deckCount: number;
   discard: number[];
@@ -174,16 +184,19 @@ export interface PlayerObservation {
   engineSemver: string;
   formatId: string;
   formatHash: string;
+  openDecklists: boolean;
   viewer: PlayerId;
   round: number;
   phase: GamePhase;
   activePlayer: PlayerId;
-  initiativePlayer: PlayerId;
-  initiativeClaimedBy: PlayerId | null;
+  priorityPlayer: PlayerId;
+  priorityClaimedBy: PlayerId | null;
   passedConsecutively: number;
   winner: PlayerId | null;
   self: PlayerObservationSelf;
   opponent: PlayerObservationOpponent;
+  /** Exact starting main-deck cardNumIds of the opponent when openDecklists === true */
+  opponentDecklist?: number[];
   pendingDiscardCount: number;
   pendingAmbushUnitUid: number | null;
   enemyUnitDamagedThisRound: [boolean, boolean];
@@ -214,6 +227,8 @@ export interface MatchDeckConfig {
 export interface MatchSetupConfig {
   seed: number;
   players: [MatchDeckConfig, MatchDeckConfig];
+  /** Defaults to true (Open Decklists); false only for unrated Hidden List seeks */
+  openDecklists?: boolean;
 }
 
 export interface MatchReplay {
@@ -221,6 +236,7 @@ export interface MatchReplay {
   engineSemver: string;
   formatId: string;
   formatHash: string;
+  openDecklists?: boolean;
   seed: number;
   players: [MatchDeckConfig, MatchDeckConfig];
   actions: GameAction[];
@@ -238,7 +254,11 @@ export interface EngineApi {
   cloneState(state: GameState): GameState;
   getLegalActions(state: GameState, format: CompiledFormat): GameAction[];
   step(state: GameState, action: GameAction, format: CompiledFormat): GameState;
-  redactStateForPlayer(state: GameState, viewer: PlayerId): PlayerObservation;
+  redactStateForPlayer(
+    state: GameState,
+    viewer: PlayerId,
+    openDecklists?: boolean,
+  ): PlayerObservation;
   computeEffectiveCost(
     state: GameState,
     playerId: PlayerId,

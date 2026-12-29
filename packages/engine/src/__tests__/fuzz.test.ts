@@ -72,7 +72,7 @@ describe("Gate 3: 2,000-Match Seeded Fuzz & Replay Hash Parity", () => {
           expect("hand" in obs.opponent).toBe(false);
           expect("deck" in obs.self).toBe(false);
           expect("deck" in obs.opponent).toBe(false);
-          expect("resourcedCardNumIds" in obs.opponent).toBe(false);
+          expect(Array.isArray(obs.opponent.resourcedCardNumIds)).toBe(true);
         }
 
         const chosen = legal[nextInt(policyRng, legal.length)]!;

@@ -97,7 +97,7 @@ function assertStrictlyRedacted(update: StateUpdateMessage, expectedSeat: 0 | 1)
 
   expect("deck" in opponent).toBe(false);
   expect("hand" in opponent).toBe(false);
-  expect("resourcedCardNumIds" in opponent).toBe(false);
+  expect(Array.isArray(opponent.resourcedCardNumIds)).toBe(true);
   expect("nextPlayDiscount" in opponent).toBe(false);
   expect(typeof opponent.handCount).toBe("number");
   expect(typeof opponent.deckCount).toBe("number");

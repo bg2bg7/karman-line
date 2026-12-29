@@ -114,16 +114,37 @@ function getDefaultDeck(seat: PlayerId): DeckPayload {
 export class MatchRoom {
   readonly roomId: string;
   readonly format: CompiledFormat;
+  readonly rated: boolean;
+  readonly openDecklists: boolean;
   private seed: number;
   private state: GameState | null = null;
   private readonly actionHistory: GameAction[] = [];
   private readonly seats: [SeatSlot | null, SeatSlot | null] = [null, null];
   private finalReplay: MatchReplay | null = null;
 
-  constructor(roomId: string, format: CompiledFormat, seed?: number) {
+  constructor(
+    roomId: string,
+    format: CompiledFormat,
+    seed?: number,
+    options?: { rated?: boolean; openDecklists?: boolean },
+  ) {
     this.roomId = roomId;
     this.format = format;
+    this.rated = options?.rated ?? true;
+    // Rated matches always enforce Open Decklists; unrated Lobby Seeks may opt into Hidden List
+    this.openDecklists = this.rated ? true : (options?.openDecklists ?? true);
     this.seed = seed !== undefined ? (seed >>> 0) || 1 : ((Date.now() >>> 0) || 1);
+  }
+
+  toLobbySeekInfo() {
+    const creator = this.seats[0]?.participant.displayName ?? "Open Seat";
+    return {
+      roomId: this.roomId,
+      creator,
+      rated: this.rated,
+      openDecklists: this.openDecklists,
+      ...(!this.openDecklists ? { badge: "Hidden List" as const } : {}),
+    };
   }
 
   getState(): GameState | null {
@@ -239,6 +260,8 @@ export class MatchRoom {
       displayName: participant.displayName,
       formatHash: this.format.formatHash,
       engineSemver: this.format.engineSemver,
+      rated: this.rated,
+      openDecklists: this.openDecklists,
       participants: this.getParticipants(),
     };
     sendServerMessage(socket, welcome);
@@ -322,6 +345,7 @@ export class MatchRoom {
     this.state = createMatch(this.format, {
       seed: this.seed,
       players: [seat0.deckConfig, seat1.deckConfig],
+      openDecklists: this.openDecklists,
     });
 
     this.broadcastState();
@@ -338,7 +362,7 @@ export class MatchRoom {
       const slot = this.seats[seat];
       if (!slot) continue;
 
-      const observation = redactStateForPlayer(this.state, seat);
+      const observation = redactStateForPlayer(this.state, seat, this.openDecklists);
       const legalActions =
         this.state.phase !== "GAME_OVER" && this.state.activePlayer === seat
           ? activeLegalActions
@@ -364,6 +388,7 @@ export class MatchRoom {
       engineSemver: this.format.engineSemver,
       formatId: this.format.formatId,
       formatHash: this.format.formatHash,
+      openDecklists: this.openDecklists,
       seed: this.seed,
       players: [seat0.deckConfig, seat1.deckConfig],
       actions: this.actionHistory.slice(),

@@ -170,7 +170,7 @@ function rolloutActionPriority(action: GameAction): number {
       return 3;
     case "ACTIVATE_DIRECTOR":
       return 2;
-    case "CLAIM_INITIATIVE":
+    case "CLAIM_PRIORITY":
       return 1;
     default:
       return 0;

@@ -72,23 +72,28 @@ export async function createMatchServer(
   const addr = wss.address();
   const boundPort = typeof addr === "object" && addr !== null ? addr.port : requestedPort;
 
-  function findOrCreateRoom(requestedRoomId?: string, seed?: number): MatchRoom {
+  function findOrCreateRoom(
+    requestedRoomId?: string,
+    seed?: number,
+    opts?: { rated?: boolean; openDecklists?: boolean },
+  ): MatchRoom {
     if (requestedRoomId !== undefined && requestedRoomId.trim().length > 0) {
       const existing = rooms.get(requestedRoomId);
       if (existing) return existing;
-      const created = new MatchRoom(requestedRoomId, format, seed);
+      const created = new MatchRoom(requestedRoomId, format, seed, opts);
       rooms.set(requestedRoomId, created);
       return created;
     }
 
+    const wantRated = opts?.rated ?? true;
     for (const room of rooms.values()) {
-      if (room.isWaitingForPlayers()) {
+      if (room.isWaitingForPlayers() && room.rated === wantRated) {
         return room;
       }
     }
 
     const roomId = `room-${nextRoomSeq++}`;
-    const created = new MatchRoom(roomId, format, seed);
+    const created = new MatchRoom(roomId, format, seed, opts);
     rooms.set(roomId, created);
     return created;
   }
@@ -104,6 +109,14 @@ export async function createMatchServer(
       }
 
       const msg = parsed.message;
+
+      if (msg.type === "LIST_SEEKS") {
+        const seeks = Array.from(rooms.values())
+          .filter((r) => r.isWaitingForPlayers() && !r.rated)
+          .map((r) => r.toLobbySeekInfo());
+        socket.send(JSON.stringify({ type: "SEEKS_LIST", seeks }));
+        return;
+      }
 
       if (msg.type === "HELLO") {
         if (session !== null) {
@@ -140,7 +153,10 @@ export async function createMatchServer(
           return;
         }
 
-        const room = findOrCreateRoom(msg.roomId, msg.seed);
+        const room = findOrCreateRoom(msg.roomId, msg.seed, {
+          ...(msg.rated !== undefined ? { rated: msg.rated } : {}),
+          ...(msg.openDecklists !== undefined ? { openDecklists: msg.openDecklists } : {}),
+        });
         const seat = room.join(socket, msg);
         if (seat !== null) {
           session = { room, seat };

@@ -28,7 +28,7 @@ export function App() {
 
   const handleNav = (route: RouteName) => {
     navigateTo(route);
-    setParsed({ route, replayParam: null, deckParam: null });
+    setParsed({ route, replayParam: null, deckParam: null, puzzleParam: null });
   };
 
   return (
@@ -73,7 +73,9 @@ export function App() {
         {parsed.route === "rules" && <RulesPage />}
         {parsed.route === "cards" && <CardsPage />}
         {parsed.route === "decks" && <DecksPage initialDeckParam={parsed.deckParam} />}
-        {parsed.route === "play" && <PlayPage replayParam={parsed.replayParam} />}
+        {parsed.route === "play" && (
+          <PlayPage replayParam={parsed.replayParam} puzzleParam={parsed.puzzleParam} />
+        )}
       </main>
     </div>
   );

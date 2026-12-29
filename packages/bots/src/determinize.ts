@@ -1,7 +1,6 @@
-import type { Aspect, ColonyCardMech, DirectorCardMech } from "@game/cards";
 import {
   cloneUnit,
-  getCardMech,
+  computeAspectPenaltyForPool,
   nextUint32,
   seedPrng,
   shuffleInPlace,
@@ -25,38 +24,6 @@ function cloneUnits(arr: readonly UnitInstance[]): UnitInstance[] {
     out[i] = cloneUnit(arr[i]!);
   }
   return out;
-}
-
-function computeAspectPenalty(
-  colonyCardNumId: number,
-  directorCardNumId: number,
-  cardAspects: readonly Aspect[],
-  format: CompiledFormat,
-): number {
-  const colony = getCardMech(colonyCardNumId, format) as ColonyCardMech;
-  const director = getCardMech(directorCardNumId, format) as DirectorCardMech;
-
-  const pool0: Aspect = colony.aspects[0];
-  const pool1: Aspect = director.aspects[0];
-  const pool2: Aspect = director.aspects[1];
-  let used0 = false;
-  let used1 = false;
-  let used2 = false;
-
-  let penalty = 0;
-  for (let i = 0; i < cardAspects.length; i++) {
-    const req = cardAspects[i]!;
-    if (!used0 && pool0 === req) {
-      used0 = true;
-    } else if (!used1 && pool1 === req) {
-      used1 = true;
-    } else if (!used2 && pool2 === req) {
-      used2 = true;
-    } else {
-      penalty += 2;
-    }
-  }
-  return penalty;
 }
 
 interface WeightedCandidate {
@@ -91,10 +58,17 @@ function sampleAspectWeightedCards(
     const remaining = 3 - seen;
     if (remaining <= 0) continue;
 
-    const penalty = computeAspectPenalty(colonyCardNumId, directorCardNumId, card.aspects, format);
+    const penalty = computeAspectPenaltyForPool(
+      colonyCardNumId,
+      directorCardNumId,
+      card.aspects,
+      format,
+    );
     let weight: number;
     if (penalty === 0) {
       weight = card.aspects.length > 0 ? 12.0 : 5.0;
+    } else if (penalty === 1) {
+      weight = 3.0;
     } else if (penalty === 2) {
       weight = 0.5;
     } else {
@@ -113,7 +87,6 @@ function sampleAspectWeightedCards(
 
   for (let s = 0; s < count; s++) {
     if (totalWeight <= 0 || candidates.length === 0) {
-      // Fallback if a tiny custom format runs out of 3-copy slots
       sampled[s] = candidates.length > 0 ? candidates[0]!.cardNumId : 0;
       continue;
     }
@@ -136,7 +109,6 @@ function sampleAspectWeightedCards(
     totalWeight -= chosen.weight;
 
     if (chosen.remaining <= 0) {
-      // Swap-remove depleted candidate
       const last = candidates[candidates.length - 1]!;
       candidates[chosenIdx] = last;
       candidates.pop();
@@ -144,6 +116,37 @@ function sampleAspectWeightedCards(
   }
 
   return sampled;
+}
+
+/**
+ * Samples hidden opponent cards strictly from remaining copies in the declared
+ * `opponentDecklist` minus publicly visible copies (board, discard, Public Manifest).
+ */
+function sampleFromDeclaredDecklist(
+  count: number,
+  declaredDecklist: readonly number[],
+  visibleCounts: Int32Array,
+  rng: RngState,
+): number[] {
+  if (count <= 0) return [];
+  const seenCopy = new Int32Array(visibleCounts);
+  const pool: number[] = [];
+
+  for (let i = 0; i < declaredDecklist.length; i++) {
+    const id = declaredDecklist[i]!;
+    const s = seenCopy[id] ?? 0;
+    if (s > 0) {
+      seenCopy[id] = s - 1;
+    } else {
+      pool.push(id);
+    }
+  }
+
+  shuffleInPlace(rng, pool);
+  if (pool.length >= count) {
+    return pool.slice(0, count);
+  }
+  return pool;
 }
 
 function countBoardCards(
@@ -176,22 +179,22 @@ function reconstructSetupPendingPlayers(
   obs: PlayerObservation,
   format: CompiledFormat,
 ): PlayerId[] {
-  const initP = obs.initiativePlayer;
-  const otherP = (1 - initP) as PlayerId;
+  const prioP = obs.priorityPlayer;
+  const otherP = (1 - prioP) as PlayerId;
 
   switch (obs.phase) {
     case "SETUP_MULLIGAN":
     case "SETUP_RESOURCES":
     case "REGROUP_RESOURCE":
-      return obs.activePlayer === initP ? [initP, otherP] : [obs.activePlayer];
+      return obs.activePlayer === prioP ? [prioP, otherP] : [obs.activePlayer];
 
     case "REGROUP_DISCARD": {
-      if (obs.activePlayer !== initP) {
+      if (obs.activePlayer !== prioP) {
         return [obs.activePlayer];
       }
       const otherHandCount =
         otherP === obs.viewer ? obs.self.hand.length : obs.opponent.handCount;
-      return otherHandCount > format.rulesFlags.maxHandSize ? [initP, otherP] : [initP];
+      return otherHandCount > format.rulesFlags.maxHandSize ? [prioP, otherP] : [prioP];
     }
 
     default:
@@ -200,9 +203,10 @@ function reconstructSetupPendingPlayers(
 }
 
 /**
- * Reconstructs a valid GameState from a redacted PlayerObservation using
- * aspect-aware weighted sampling for hidden zones (opponent's hand & deck,
- * and self's hidden deck). Respects the 3-copy limit minus publicly visible copies.
+ * Reconstructs a valid GameState from a redacted PlayerObservation.
+ * When `obs.opponentDecklist` is present (Open Decklists), samples hidden opponent
+ * hand/deck cards strictly from remaining copies in the declared decklist; otherwise
+ * falls back to aspect-aware weighted sampling respecting the 3-copy limit.
  */
 export function determinizeObservation(
   obs: PlayerObservation,
@@ -229,10 +233,14 @@ export function determinizeObservation(
   }
   const selfMaxUid = countBoardCards(obs.self.surface, obs.self.orbital, selfSeen, format);
 
-  // Count visible cards for opponent
+  // Count visible cards for opponent (board + discard + face-up Public Manifest)
   const oppSeen = new Int32Array(numCards);
   for (let i = 0; i < obs.opponent.discard.length; i++) {
     const id = obs.opponent.discard[i]!;
+    oppSeen[id] = (oppSeen[id] ?? 0) + 1;
+  }
+  for (let i = 0; i < obs.opponent.resourcedCardNumIds.length; i++) {
+    const id = obs.opponent.resourcedCardNumIds[i]!;
     oppSeen[id] = (oppSeen[id] ?? 0) + 1;
   }
   const oppMaxUid = countBoardCards(obs.opponent.surface, obs.opponent.orbital, oppSeen, format);
@@ -253,14 +261,31 @@ export function determinizeObservation(
   // Sample opponent's hidden hand & deck
   const oppHandCount = options?.emptyOpponentHand ? 0 : obs.opponent.handCount;
   const oppTotalHidden = oppHandCount + obs.opponent.deckCount;
-  const oppHidden = sampleAspectWeightedCards(
-    oppTotalHidden,
-    obs.opponent.colonyCardNumId,
-    obs.opponent.directorCardNumId,
-    oppSeen,
-    format,
-    rng,
-  );
+  let oppHidden: number[];
+  if (obs.opponentDecklist && obs.opponentDecklist.length > 0) {
+    oppHidden = sampleFromDeclaredDecklist(oppTotalHidden, obs.opponentDecklist, oppSeen, rng);
+    if (oppHidden.length < oppTotalHidden) {
+      // Pad only if a custom/synthetic observation has fewer declared copies than hidden count
+      const extra = sampleAspectWeightedCards(
+        oppTotalHidden - oppHidden.length,
+        obs.opponent.colonyCardNumId,
+        obs.opponent.directorCardNumId,
+        oppSeen,
+        format,
+        rng,
+      );
+      oppHidden.push(...extra);
+    }
+  } else {
+    oppHidden = sampleAspectWeightedCards(
+      oppTotalHidden,
+      obs.opponent.colonyCardNumId,
+      obs.opponent.directorCardNumId,
+      oppSeen,
+      format,
+      rng,
+    );
+  }
   shuffleInPlace(rng, oppHidden);
 
   const oppHand = oppHidden.slice(0, oppHandCount);
@@ -275,7 +300,10 @@ export function determinizeObservation(
     directorDeployedOnce: obs.self.directorDeployedOnce,
     totalResources: obs.self.totalResources,
     readyResources: obs.self.readyResources,
+    capacitor: obs.self.capacitor,
+    hasDeltaVCell: obs.self.hasDeltaVCell,
     resourcedCardNumIds: obs.self.resourcedCardNumIds.slice(),
+    startingDeck: [...obs.self.hand, ...selfDeck, ...obs.self.discard, ...obs.self.resourcedCardNumIds].sort((a, b) => a - b),
     hand: obs.self.hand.slice(),
     deck: selfDeck,
     discard: obs.self.discard.slice(),
@@ -301,7 +329,12 @@ export function determinizeObservation(
     directorDeployedOnce: obs.opponent.directorDeployedOnce,
     totalResources: obs.opponent.totalResources,
     readyResources: obs.opponent.readyResources,
-    resourcedCardNumIds: new Array<number>(obs.opponent.totalResources).fill(0),
+    capacitor: obs.opponent.capacitor,
+    hasDeltaVCell: obs.opponent.hasDeltaVCell,
+    resourcedCardNumIds: obs.opponent.resourcedCardNumIds.slice(),
+    startingDeck: obs.opponentDecklist
+      ? obs.opponentDecklist.slice()
+      : [...oppHand, ...oppDeck, ...obs.opponent.discard, ...obs.opponent.resourcedCardNumIds].sort((a, b) => a - b),
     hand: oppHand,
     deck: oppDeck,
     discard: obs.opponent.discard.slice(),
@@ -320,11 +353,12 @@ export function determinizeObservation(
     engineSemver: obs.engineSemver,
     formatId: obs.formatId,
     formatHash: obs.formatHash,
+    openDecklists: obs.openDecklists,
     round: obs.round,
     phase: obs.phase,
     activePlayer: obs.activePlayer,
-    initiativePlayer: obs.initiativePlayer,
-    initiativeClaimedBy: obs.initiativeClaimedBy,
+    priorityPlayer: obs.priorityPlayer,
+    priorityClaimedBy: obs.priorityClaimedBy,
     passedConsecutively: obs.passedConsecutively,
     winner: obs.winner,
     nextUid,

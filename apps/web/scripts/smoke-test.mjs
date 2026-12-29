@@ -129,7 +129,7 @@ async function run() {
 
       // Prefer Pass / Skip / Keep Hand / Resource to progress cleanly through 1 full round
       let clicked = false;
-      const preferredLabels = ["Keep Hand", "Pass", "Claim Initiative", "Skip Resource"];
+      const preferredLabels = ["Keep Hand", "Pass", "Claim Priority", "Skip Resource"];
       for (const label of preferredLabels) {
         const match = btns.filter({ hasText: label }).first();
         if ((await match.count()) > 0) {

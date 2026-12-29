@@ -31,6 +31,10 @@ export interface HelloMessage {
   deck?: DeckPayload;
   roomId?: string;
   seed?: number;
+  /** True for Rated queue (always Open Decklists); false for unrated Lobby Seek */
+  rated?: boolean;
+  /** Defaults to true; may only be false when rated === false (displays Hidden List badge) */
+  openDecklists?: boolean;
 }
 
 export interface ActionMessage {
@@ -38,7 +42,19 @@ export interface ActionMessage {
   action: GameAction;
 }
 
-export type ClientMessage = HelloMessage | ActionMessage;
+export interface ListSeeksMessage {
+  type: "LIST_SEEKS";
+}
+
+export type ClientMessage = HelloMessage | ActionMessage | ListSeeksMessage;
+
+export interface LobbySeekInfo {
+  roomId: string;
+  creator: string;
+  rated: boolean;
+  openDecklists: boolean;
+  badge?: "Hidden List";
+}
 
 export interface WelcomeMessage {
   type: "WELCOME";
@@ -47,6 +63,8 @@ export interface WelcomeMessage {
   displayName: string;
   formatHash: string;
   engineSemver: string;
+  rated: boolean;
+  openDecklists: boolean;
   participants: ParticipantInfo[];
 }
 
@@ -62,6 +80,11 @@ export interface MatchOverMessage {
   winner: PlayerId;
   replay: MatchReplay;
   participants: ParticipantInfo[];
+}
+
+export interface SeeksListMessage {
+  type: "SEEKS_LIST";
+  seeks: LobbySeekInfo[];
 }
 
 export type ErrorCode =
@@ -90,6 +113,7 @@ export type ServerMessage =
   | WelcomeMessage
   | StateUpdateMessage
   | MatchOverMessage
+  | SeeksListMessage
   | ErrorMessage;
 
 /**
@@ -227,6 +251,22 @@ export function parseClientMessage(raw: string): ParseClientMessageResult {
       };
     }
 
+    if (parsed.rated !== undefined && typeof parsed.rated !== "boolean") {
+      return {
+        ok: false,
+        code: "INVALID_MESSAGE",
+        message: "HELLO field 'rated' must be a boolean when provided",
+      };
+    }
+
+    if (parsed.openDecklists !== undefined && typeof parsed.openDecklists !== "boolean") {
+      return {
+        ok: false,
+        code: "INVALID_MESSAGE",
+        message: "HELLO field 'openDecklists' must be a boolean when provided",
+      };
+    }
+
     const hello: HelloMessage = {
       type: "HELLO",
       engineSemver: parsed.engineSemver,
@@ -239,8 +279,14 @@ export function parseClientMessage(raw: string): ParseClientMessageResult {
     if (parsed.deck !== undefined) hello.deck = parsed.deck;
     if (parsed.roomId !== undefined) hello.roomId = parsed.roomId;
     if (parsed.seed !== undefined) hello.seed = parsed.seed;
+    if (parsed.rated !== undefined) hello.rated = parsed.rated;
+    if (parsed.openDecklists !== undefined) hello.openDecklists = parsed.openDecklists;
 
     return { ok: true, message: hello };
+  }
+
+  if (parsed.type === "LIST_SEEKS") {
+    return { ok: true, message: { type: "LIST_SEEKS" } };
   }
 
   if (parsed.type === "ACTION") {

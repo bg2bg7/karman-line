@@ -9,12 +9,14 @@ import {
 } from "./effects.js";
 import { shuffleInPlace } from "./prng.js";
 import {
+  canAffordCost,
   checkTerminal,
   cloneState,
   computeEffectiveCost,
   findUnitByUid,
   getCardMech,
   makeUnitInstance,
+  spendResourcesForCost,
   unitHasKeyword,
 } from "./state.js";
 import type { CompiledFormat, GameAction, GameState, PlayerId } from "./types.js";
@@ -168,7 +170,7 @@ export function getLegalActions(state: GameState, format: CompiledFormat): GameA
         const cardNumId = player.hand[h]!;
         const card = getCardMech(cardNumId, format);
         const effCost = computeEffectiveCost(state, active, cardNumId, format);
-        if (effCost > player.readyResources) continue;
+        if (!canAffordCost(player, effCost, card.cardType === "EVENT")) continue;
 
         if (card.cardType === "UNIT") {
           const arenaCount =
@@ -254,7 +256,7 @@ export function getLegalActions(state: GameState, format: CompiledFormat): GameA
       if (player.directorInCommand && !player.directorExhausted) {
         const dir = getCardMech(player.directorCardNumId, format) as DirectorCardMech;
         const resCost = dir.commandAction.cost?.resourceCost ?? 0;
-        if (player.readyResources >= resCost) {
+        if (canAffordCost(player, resCost, true)) {
           const bindings = enumerateAbilityBindings(
             state,
             dir.commandAction,
@@ -281,9 +283,9 @@ export function getLegalActions(state: GameState, format: CompiledFormat): GameA
         }
       }
 
-      // 5. CLAIM_INITIATIVE
-      if (state.initiativeClaimedBy === null) {
-        actions.push({ type: "CLAIM_INITIATIVE" });
+      // 5. CLAIM_PRIORITY
+      if (state.priorityClaimedBy === null) {
+        actions.push({ type: "CLAIM_PRIORITY" });
       }
 
       // 6. PASS
@@ -296,19 +298,19 @@ export function getLegalActions(state: GameState, format: CompiledFormat): GameA
 
 function advanceActionTurn(state: GameState): void {
   state.passedConsecutively = 0;
-  if (state.initiativeClaimedBy === null) {
+  if (state.priorityClaimedBy === null) {
     state.activePlayer = (1 - state.activePlayer) as PlayerId;
   } else {
-    state.activePlayer = (1 - state.initiativeClaimedBy) as PlayerId;
+    state.activePlayer = (1 - state.priorityClaimedBy) as PlayerId;
   }
 }
 
 function enterRegroup(state: GameState, format: CompiledFormat): void {
-  const initP = state.initiativePlayer;
-  const otherP = (1 - initP) as PlayerId;
+  const prioP = state.priorityPlayer;
+  const otherP = (1 - prioP) as PlayerId;
 
   // Both players draw 2 cards (3-damage fatigue per missing card)
-  drawCards(state, initP, 2, format);
+  drawCards(state, prioP, 2, format);
   drawCards(state, otherP, 2, format);
 
   if (checkTerminal(state, format)) {
@@ -317,7 +319,7 @@ function enterRegroup(state: GameState, format: CompiledFormat): void {
 
   const maxHand = format.rulesFlags.maxHandSize;
   const overflow: PlayerId[] = [];
-  if (state.players[initP].hand.length > maxHand) overflow.push(initP);
+  if (state.players[prioP].hand.length > maxHand) overflow.push(prioP);
   if (state.players[otherP].hand.length > maxHand) overflow.push(otherP);
 
   if (overflow.length > 0) {
@@ -330,14 +332,18 @@ function enterRegroup(state: GameState, format: CompiledFormat): void {
   }
 
   state.phase = "REGROUP_RESOURCE";
-  state.setupPendingPlayers = [initP, otherP];
-  state.activePlayer = initP;
+  state.setupPendingPlayers = [prioP, otherP];
+  state.activePlayer = prioP;
   state.pendingDiscardCount = 0;
 }
 
 function finishRegroupAndStartNextRound(state: GameState, format: CompiledFormat): void {
   for (let pIdx = 0; pIdx < 2; pIdx++) {
     const p = state.players[pIdx as PlayerId];
+    // Bank up to 1 unspent ready resource into the Capacitor (cap 2) for Events & Command Actions
+    if (p.readyResources > 0) {
+      p.capacitor = Math.min(2, p.capacitor + 1);
+    }
     p.eventCostTaxThisRound = 0;
     p.nextPlayDiscount = null;
     p.playedOrbitalThisRound = false;
@@ -372,14 +378,14 @@ function finishRegroupAndStartNextRound(state: GameState, format: CompiledFormat
   }
 
   state.enemyUnitDamagedThisRound = [false, false];
-  if (state.initiativeClaimedBy !== null) {
-    state.initiativePlayer = state.initiativeClaimedBy;
+  if (state.priorityClaimedBy !== null) {
+    state.priorityPlayer = state.priorityClaimedBy;
   }
-  state.initiativeClaimedBy = null;
+  state.priorityClaimedBy = null;
   state.passedConsecutively = 0;
   state.round += 1;
   state.phase = "ACTION";
-  state.activePlayer = state.initiativePlayer;
+  state.activePlayer = state.priorityPlayer;
   state.setupPendingPlayers = [];
   state.pendingDiscardCount = 0;
   state.pendingAmbushUnitUid = null;
@@ -421,10 +427,10 @@ export function step(
       if (next.setupPendingPlayers.length > 0) {
         next.activePlayer = next.setupPendingPlayers[0]!;
       } else {
-        const other = (1 - next.initiativePlayer) as PlayerId;
+        const other = (1 - next.priorityPlayer) as PlayerId;
         next.phase = "SETUP_RESOURCES";
-        next.setupPendingPlayers = [next.initiativePlayer, other];
-        next.activePlayer = next.initiativePlayer;
+        next.setupPendingPlayers = [next.priorityPlayer, other];
+        next.activePlayer = next.priorityPlayer;
       }
       break;
     }
@@ -448,9 +454,9 @@ export function step(
         next.activePlayer = next.setupPendingPlayers[0]!;
       } else {
         next.phase = "ACTION";
-        next.activePlayer = next.initiativePlayer;
+        next.activePlayer = next.priorityPlayer;
         next.passedConsecutively = 0;
-        next.initiativeClaimedBy = null;
+        next.priorityClaimedBy = null;
       }
       break;
     }
@@ -498,11 +504,11 @@ export function step(
           next.pendingDiscardCount =
             next.players[nextP].hand.length - format.rulesFlags.maxHandSize;
         } else {
-          const initP = next.initiativePlayer;
-          const otherP = (1 - initP) as PlayerId;
+          const prioP = next.priorityPlayer;
+          const otherP = (1 - prioP) as PlayerId;
           next.phase = "REGROUP_RESOURCE";
-          next.setupPendingPlayers = [initP, otherP];
-          next.activePlayer = initP;
+          next.setupPendingPlayers = [prioP, otherP];
+          next.activePlayer = prioP;
           next.pendingDiscardCount = 0;
         }
       }
@@ -575,13 +581,14 @@ export function step(
           const cardNumId = player.hand[action.handIndex]!;
           const card = getCardMech(cardNumId, format);
           const effCost = computeEffectiveCost(next, active, cardNumId, format);
-          if (effCost > player.readyResources) {
+          const allowCap = card.cardType === "EVENT";
+          if (!canAffordCost(player, effCost, allowCap)) {
             throw new Error(
               `Insufficient ready resources (${player.readyResources} < ${effCost}) for ${card.id}`,
             );
           }
 
-          player.readyResources -= effCost;
+          spendResourcesForCost(player, effCost, allowCap);
           if (
             player.nextPlayDiscount !== null &&
             player.nextPlayDiscount.cardNumId === cardNumId
@@ -690,10 +697,10 @@ export function step(
           }
           const dir = getCardMech(player.directorCardNumId, format) as DirectorCardMech;
           const resCost = dir.commandAction.cost?.resourceCost ?? 0;
-          if (player.readyResources < resCost) {
+          if (!canAffordCost(player, resCost, true)) {
             throw new Error("Insufficient ready resources for Director Command Action");
           }
-          player.readyResources -= resCost;
+          spendResourcesForCost(player, resCost, true);
           if (dir.commandAction.cost?.exhaustDirector !== false) {
             player.directorExhausted = true;
           }
@@ -745,18 +752,18 @@ export function step(
           break;
         }
 
-        case "CLAIM_INITIATIVE": {
-          if (next.initiativeClaimedBy !== null) {
-            throw new Error("Initiative was already claimed this round");
+        case "CLAIM_PRIORITY": {
+          if (next.priorityClaimedBy !== null) {
+            throw new Error("Priority was already claimed this round");
           }
-          next.initiativeClaimedBy = active;
+          next.priorityClaimedBy = active;
           next.passedConsecutively = 0;
           next.activePlayer = (1 - active) as PlayerId;
           break;
         }
 
         case "PASS": {
-          if (next.initiativeClaimedBy !== null) {
+          if (next.priorityClaimedBy !== null) {
             enterRegroup(next, format);
           } else {
             next.passedConsecutively += 1;

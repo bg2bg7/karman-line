@@ -1,3 +1,4 @@
+import type { RetrogradeAnalysis } from "@game/bots";
 import type {
   GameAction,
   MatchSetupConfig,
@@ -22,6 +23,7 @@ export interface ReplayVerificationInfo {
   totalPlies: number;
   currentPly: number;
   error?: string;
+  analysis?: RetrogradeAnalysis;
 }
 
 export type WorkerInboundMessage =
@@ -29,6 +31,10 @@ export type WorkerInboundMessage =
       type: "START_MATCH";
       config: MatchSetupConfig;
       botKind: BotKind;
+    }
+  | {
+      type: "LOAD_PUZZLE";
+      observation: PlayerObservation;
     }
   | {
       type: "HUMAN_ACTION";

@@ -93,12 +93,12 @@ export function evaluateState(
     (effectiveResources(me.totalResources) - effectiveResources(opp.totalResources)) * 1.4;
   const handScore = (me.hand.length - opp.hand.length) * 1.1;
 
-  // 5. Initiative bonus (+1.25 to the player holding or having claimed Initiative)
-  const initiativeHolder =
-    state.initiativeClaimedBy !== null ? state.initiativeClaimedBy : state.initiativePlayer;
-  const initiativeScore = initiativeHolder === perspective ? 1.25 : -1.25;
+  // 5. Priority bonus (+1.25 to the player holding or having claimed Priority)
+  const priorityHolder =
+    state.priorityClaimedBy !== null ? state.priorityClaimedBy : state.priorityPlayer;
+  const priorityScore = priorityHolder === perspective ? 1.25 : -1.25;
 
-  const rawScore = hpScore + boardScore + directorScore + resScore + handScore + initiativeScore;
+  const rawScore = hpScore + boardScore + directorScore + resScore + handScore + priorityScore;
   const squashed = Math.tanh(rawScore / SCORE_SCALE);
 
   if (squashed >= NON_TERMINAL_CLAMP) return NON_TERMINAL_CLAMP;

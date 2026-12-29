@@ -541,7 +541,7 @@ describe("Setup, Mulligan, Aspect Penalty Math, & Regroup", () => {
     const s4 = step(s3, { type: "SETUP_RESOURCE", cardIndices: [1, 2] }, format);
     expect(s4.phase).toBe("ACTION");
     expect(s4.round).toBe(1);
-    expect(s4.activePlayer).toBe(s4.initiativePlayer);
+    expect(s4.activePlayer).toBe(s4.priorityPlayer);
     expect(s4.players[0].totalResources).toBe(2);
     expect(s4.players[0].readyResources).toBe(2);
     expect(s4.players[0].hand.length).toBe(4);
@@ -573,19 +573,19 @@ describe("Setup, Mulligan, Aspect Penalty Math, & Regroup", () => {
   it("enforces max hand size 7 in Regroup, resource step, and cleanup", () => {
     const format = makeTestFormat();
     const s = skipSetup(createMatch(format, makeDefaultConfig()), format);
-    const pInit = s.initiativePlayer;
-    const pOther = (1 - pInit) as PlayerId;
-    // Give initiative player 7 cards so drawing 2 puts them at 9 -> must discard 2
+    const pPrio = s.priorityPlayer;
+    const pOther = (1 - pPrio) as PlayerId;
+    // Give priority player 7 cards so drawing 2 puts them at 9 -> must discard 2
     const vanillaId = format.idToNumId["U-VANILLA"]!;
-    s.players[pInit].hand = [vanillaId, vanillaId, vanillaId, vanillaId, vanillaId, vanillaId, vanillaId];
+    s.players[pPrio].hand = [vanillaId, vanillaId, vanillaId, vanillaId, vanillaId, vanillaId, vanillaId];
     s.players[pOther].hand = [vanillaId];
-    s.players[pInit].eventCostTaxThisRound = 2;
+    s.players[pPrio].eventCostTaxThisRound = 2;
 
-    // Claim initiative + pass -> enters REGROUP_DISCARD
-    let cur = step(s, { type: "CLAIM_INITIATIVE" }, format);
+    // Claim priority + pass -> enters REGROUP_DISCARD
+    let cur = step(s, { type: "CLAIM_PRIORITY" }, format);
     cur = step(cur, { type: "PASS" }, format);
     expect(cur.phase).toBe("REGROUP_DISCARD");
-    expect(cur.activePlayer).toBe(pInit);
+    expect(cur.activePlayer).toBe(pPrio);
     expect(cur.pendingDiscardCount).toBe(2);
 
     cur = step(cur, { type: "DISCARD_CARD", handIndex: 0 }, format);
@@ -593,19 +593,19 @@ describe("Setup, Mulligan, Aspect Penalty Math, & Regroup", () => {
     expect(cur.pendingDiscardCount).toBe(1);
     cur = step(cur, { type: "DISCARD_CARD", handIndex: 0 }, format);
     expect(cur.phase).toBe("REGROUP_RESOURCE");
-    expect(cur.players[pInit].hand.length).toBe(7);
+    expect(cur.players[pPrio].hand.length).toBe(7);
 
     cur = step(cur, { type: "REGROUP_RESOURCE", handIndex: 0 }, format);
     cur = step(cur, { type: "SKIP_RESOURCE" }, format);
     expect(cur.phase).toBe("ACTION");
     expect(cur.round).toBe(2);
-    expect(cur.players[pInit].totalResources).toBe(3);
-    expect(cur.players[pInit].readyResources).toBe(3);
-    expect(cur.players[pInit].eventCostTaxThisRound).toBe(0);
-    expect(cur.initiativePlayer).toBe(pInit);
+    expect(cur.players[pPrio].totalResources).toBe(3);
+    expect(cur.players[pPrio].readyResources).toBe(3);
+    expect(cur.players[pPrio].eventCostTaxThisRound).toBe(0);
+    expect(cur.priorityPlayer).toBe(pPrio);
   });
 
-  it("deals 3 fatigue damage per missing card on empty deck draw and uses Initiative tiebreak on simultaneous lethal", () => {
+  it("deals 3 fatigue damage per missing card on empty deck draw and uses Priority tiebreak on simultaneous lethal", () => {
     const format = makeTestFormat();
     const s = skipSetup(createMatch(format, makeDefaultConfig()), format);
     s.players[0].deck = [];
@@ -617,7 +617,7 @@ describe("Setup, Mulligan, Aspect Penalty Math, & Regroup", () => {
     let cur = step(s, { type: "PASS" }, format);
     cur = step(cur, { type: "PASS" }, format);
     expect(cur.phase).toBe("GAME_OVER");
-    expect(cur.winner).toBe(s.initiativePlayer);
+    expect(cur.winner).toBe(s.priorityPlayer);
   });
 });
 
@@ -1188,35 +1188,42 @@ describe("All 14 AST Opcodes, Director Lifecycle, & On Defeat Ordering", () => {
     expect(cur.players[opp].surface.find((u) => u.uid === 300)).toBeUndefined();
   });
 
-  it("tests simultaneous-lethal Initiative tiebreak via Event", () => {
+  it("tests simultaneous-lethal Priority tiebreak via Event", () => {
     const format = makeTestFormat();
     const s = skipSetup(createMatch(format, makeDefaultConfig()), format);
     s.players[s.activePlayer].hand = [format.idToNumId["E-BOTH-COLONIES"]!];
     const next = step(s, { type: "PLAY_CARD", handIndex: 0 }, format);
     expect(next.phase).toBe("GAME_OVER");
-    expect(next.winner).toBe(s.initiativePlayer);
+    expect(next.winner).toBe(s.priorityPlayer);
   });
 });
 
 describe("Redaction & Replay Verification", () => {
-  it("redacts all hidden state from PlayerObservation", () => {
+  it("redacts hidden state while exposing Public Manifest and openDecklists (when enabled)", () => {
     const format = makeTestFormat();
     const s = skipSetup(createMatch(format, makeDefaultConfig()), format);
     const obs0 = redactStateForPlayer(s, 0);
     const serialized = JSON.stringify(obs0);
 
     expect(obs0.viewer).toBe(0);
+    expect(obs0.openDecklists).toBe(true);
+    expect(obs0.opponentDecklist).toEqual(s.players[1].startingDeck);
     expect(obs0.self.hand).toEqual(s.players[0].hand);
     expect(obs0.self.deckCount).toBe(s.players[0].deck.length);
     expect(obs0.opponent.handCount).toBe(s.players[1].hand.length);
     expect(obs0.opponent.deckCount).toBe(s.players[1].deck.length);
+    expect(obs0.opponent.resourcedCardNumIds).toEqual(s.players[1].resourcedCardNumIds);
     expect("rng" in obs0).toBe(false);
     expect("hand" in obs0.opponent).toBe(false);
     expect("deck" in obs0.self).toBe(false);
     expect("deck" in obs0.opponent).toBe(false);
-    expect("resourcedCardNumIds" in obs0.opponent).toBe(false);
     expect(serialized).not.toContain('"rng"');
     expect(serialized).not.toContain('"deck"');
+
+    // Hidden List mode (openDecklists: false) omits opponentDecklist
+    const obsHidden = redactStateForPlayer(s, 0, false);
+    expect(obsHidden.openDecklists).toBe(false);
+    expect(obsHidden.opponentDecklist).toBeUndefined();
   });
 
   it("computes FIPS 180-4 SHA-256, verifies replays, and round-trips base64url deflate-raw", async () => {

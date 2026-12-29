@@ -199,6 +199,7 @@ export function verifyReplay(
   let state = createMatch(format, {
     seed: replay.seed,
     players: replay.players,
+    ...(replay.openDecklists !== undefined ? { openDecklists: replay.openDecklists } : {}),
   });
 
   if (replay.formatHash !== format.formatHash) {

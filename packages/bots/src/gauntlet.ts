@@ -30,6 +30,7 @@ export interface GauntletOptions {
   budgetB?: Omit<BotBudget, "seed">;
   maxRounds?: number;
   maxActions?: number;
+  collectReplays?: boolean;
 }
 
 export interface WilsonCI {
@@ -69,6 +70,7 @@ export interface GauntletReport {
   avgLatencyMsB: number;
   matches: GauntletMatchResult[];
   anomalies: GauntletAnomaly[];
+  replays?: MatchReplay[];
 }
 
 function nowMs(): number {
@@ -125,6 +127,7 @@ export function runGauntlet(options: GauntletOptions): GauntletReport {
     budgetB = { maxIterations: 48, maxMs: 50 },
     maxRounds = 100,
     maxActions = 1000,
+    collectReplays = false,
   } = options;
 
   if (decks.length === 0) {
@@ -140,6 +143,7 @@ export function runGauntlet(options: GauntletOptions): GauntletReport {
 
   const matches: GauntletMatchResult[] = [];
   const anomalies: GauntletAnomaly[] = [];
+  const replays: MatchReplay[] = [];
 
   for (let sIdx = 0; sIdx < seeds.length; sIdx++) {
     const seed = seeds[sIdx]!;
@@ -252,6 +256,19 @@ export function runGauntlet(options: GauntletOptions): GauntletReport {
           rounds: state.round,
           actions: recordedActions.length,
         });
+        if (collectReplays) {
+          replays.push({
+            v: 1,
+            engineSemver: format.engineSemver,
+            formatId: format.formatId,
+            formatHash: format.formatHash,
+            seed,
+            openDecklists: state.openDecklists,
+            players: playerConfigs,
+            actions: recordedActions,
+            terminalStateHash: hashGameState(state),
+          });
+        }
       }
     }
   }
@@ -274,5 +291,6 @@ export function runGauntlet(options: GauntletOptions): GauntletReport {
     avgLatencyMsB: totalCallsB > 0 ? totalTimeMsB / totalCallsB : 0,
     matches,
     anomalies,
+    ...(collectReplays ? { replays } : {}),
   };
 }

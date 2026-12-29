@@ -12,6 +12,7 @@ import {
   type PlayerObservation,
   type TargetRef,
 } from "@game/engine";
+import { proveBallisticLock } from "./ballisticLockProver.js";
 import { determinizeObservation } from "./determinize.js";
 import { evaluateState } from "./evaluator.js";
 import { chooseEpsilonGreedyAction, chooseSetupOrRegroupAction } from "./greedy-bot.js";
@@ -52,7 +53,7 @@ function actionKey(action: GameAction): string {
     case "KEEP_HAND":
     case "MULLIGAN":
     case "DEPLOY_DIRECTOR":
-    case "CLAIM_INITIATIVE":
+    case "CLAIM_PRIORITY":
     case "PASS":
     case "SKIP_AMBUSH":
     case "SKIP_RESOURCE":
@@ -86,7 +87,7 @@ function tacticalMoveOrder(action: GameAction): number {
       return 6;
     case "ACTIVATE_DIRECTOR":
       return 5;
-    case "CLAIM_INITIATIVE":
+    case "CLAIM_PRIORITY":
       return 2;
     case "PASS":
     case "SKIP_AMBUSH":
@@ -348,8 +349,48 @@ export class HybridIsmctsBot implements BotAgent {
       return picked ?? legalActions[0]!;
     }
 
-    // Step A: Tactical Lethal & Survival Pre-Check (4-ply Alpha-Beta on open board)
-    const preCheckDeadline = startTime + Math.max(5, Math.min(budget.maxMs * 0.35, 45));
+    // Step A-1: Sound Ballistic Lock Prover (bounded budget slice, maxPlies: 6)
+    if (obs.phase === "ACTION") {
+      const oppColony = format.cardsByNumId[obs.opponent.colonyCardNumId];
+      const oppColonyHp =
+        (oppColony && oppColony.cardType === "COLONY" ? oppColony.hp : 30) -
+        obs.opponent.colonyDamage;
+      let boardAtk = 0;
+      for (const u of obs.self.surface) {
+        const m = format.cardsByNumId[u.cardNumId];
+        boardAtk +=
+          (m && (m.cardType === "UNIT" || m.cardType === "DIRECTOR") ? m.atk : 0) +
+          u.plusOneCounters +
+          u.tempAtkMod;
+      }
+      for (const u of obs.self.orbital) {
+        const m = format.cardsByNumId[u.cardNumId];
+        boardAtk +=
+          (m && (m.cardType === "UNIT" || m.cardType === "DIRECTOR") ? m.atk : 0) +
+          u.plusOneCounters +
+          u.tempAtkMod;
+      }
+
+      if (oppColonyHp <= 12 || oppColonyHp <= boardAtk * 2 + 4) {
+        const lockBudgetMs = Math.max(5, Math.min(120, Math.floor(budget.maxMs * 0.25)));
+        const lockResult = proveBallisticLock(obs, format, {
+          maxPlies: 6,
+          maxMs: lockBudgetMs,
+        });
+        if (lockResult.isBallisticLock && lockResult.winningLine.length > 0) {
+          const lockKey = actionKey(lockResult.winningLine[0]!);
+          const matched = legalActions.find((a) => actionKey(a) === lockKey);
+          if (matched) {
+            return matched;
+          }
+          return lockResult.winningLine[0]!;
+        }
+      }
+    }
+
+    // Step A-2: Tactical Lethal & Survival Pre-Check (4-ply Alpha-Beta on open board)
+    const remainingForPreCheck = Math.max(4, Math.min(budget.maxMs * 0.25, 35, hardDeadline - nowMs()));
+    const preCheckDeadline = nowMs() + remainingForPreCheck;
     const preCheck = runTacticalPreCheck(
       obs,
       legalActions,

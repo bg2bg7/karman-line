@@ -215,7 +215,10 @@ function clonePlayerState(p: PlayerState): PlayerState {
     directorDeployedOnce: p.directorDeployedOnce,
     totalResources: p.totalResources,
     readyResources: p.readyResources,
+    capacitor: p.capacitor,
+    hasDeltaVCell: p.hasDeltaVCell,
     resourcedCardNumIds: p.resourcedCardNumIds.slice(),
+    startingDeck: p.startingDeck.slice(),
     hand: p.hand.slice(),
     deck: p.deck.slice(),
     discard: p.discard.slice(),
@@ -238,11 +241,12 @@ export function cloneState(state: GameState): GameState {
     engineSemver: state.engineSemver,
     formatId: state.formatId,
     formatHash: state.formatHash,
+    openDecklists: state.openDecklists,
     round: state.round,
     phase: state.phase,
     activePlayer: state.activePlayer,
-    initiativePlayer: state.initiativePlayer,
-    initiativeClaimedBy: state.initiativeClaimedBy,
+    priorityPlayer: state.priorityPlayer,
+    priorityClaimedBy: state.priorityClaimedBy,
     passedConsecutively: state.passedConsecutively,
     winner: state.winner,
     nextUid: state.nextUid,
@@ -264,6 +268,7 @@ function buildPlayerState(
   cfg: MatchDeckConfig,
   rng: [number, number, number, number],
   format: CompiledFormat,
+  hasDeltaVCell: boolean,
 ): PlayerState {
   const colonyCardNumId = format.idToNumId[cfg.colonyId];
   if (colonyCardNumId === undefined) {
@@ -293,6 +298,7 @@ function buildPlayerState(
     deck[i] = numId;
   }
 
+  const startingDeck = deck.slice().sort((a, b) => a - b);
   shuffleInPlace(rng, deck);
 
   const hand: number[] = [];
@@ -310,7 +316,10 @@ function buildPlayerState(
     directorDeployedOnce: false,
     totalResources: 0,
     readyResources: 0,
+    capacitor: 0,
+    hasDeltaVCell,
     resourcedCardNumIds: [],
+    startingDeck,
     hand,
     deck,
     discard: [],
@@ -328,27 +337,29 @@ function buildPlayerState(
  */
 export function createMatch(format: CompiledFormat, config: MatchSetupConfig): GameState {
   const rng = seedPrng(config.seed);
-  const initiativePlayer = nextInt(rng, 2) as PlayerId;
-  const otherPlayer = (1 - initiativePlayer) as PlayerId;
+  const priorityPlayer = nextInt(rng, 2) as PlayerId;
+  const otherPlayer = (1 - priorityPlayer) as PlayerId;
+  const openDecklists = config.openDecklists ?? true;
 
-  const p0 = buildPlayerState(config.players[0], rng, format);
-  const p1 = buildPlayerState(config.players[1], rng, format);
+  const p0 = buildPlayerState(config.players[0], rng, format, priorityPlayer !== 0);
+  const p1 = buildPlayerState(config.players[1], rng, format, priorityPlayer !== 1);
 
   return {
     engineSemver: format.engineSemver,
     formatId: format.formatId,
     formatHash: format.formatHash,
+    openDecklists,
     round: 1,
     phase: "SETUP_MULLIGAN",
-    activePlayer: initiativePlayer,
-    initiativePlayer,
-    initiativeClaimedBy: null,
+    activePlayer: priorityPlayer,
+    priorityPlayer,
+    priorityClaimedBy: null,
     passedConsecutively: 0,
     winner: null,
     nextUid: 1,
     rng,
     players: [p0, p1],
-    setupPendingPlayers: [initiativePlayer, otherPlayer],
+    setupPendingPlayers: [priorityPlayer, otherPlayer],
     pendingDiscardCount: 0,
     returnPhaseAfterDiscard: "ACTION",
     pendingAmbushUnitUid: null,
@@ -357,11 +368,51 @@ export function createMatch(format: CompiledFormat, config: MatchSetupConfig): G
   };
 }
 
+function isStanceAspect(aspect: Aspect): boolean {
+  return aspect === "DOMINION" || aspect === "SYMBIOSIS";
+}
+
+/**
+ * Asymmetric aspect penalty against a Colony (1 Doctrine) + Director (1 Doctrine + 1 Stance)
+ * 3-icon multiset: +2 per unmatched Doctrine, +1 per unmatched Stance.
+ */
+export function computeAspectPenaltyForPool(
+  colonyCardNumId: number,
+  directorCardNumId: number,
+  cardAspects: readonly Aspect[],
+  format: CompiledFormat,
+): number {
+  const colony = getCardMech(colonyCardNumId, format) as ColonyCardMech;
+  const director = getCardMech(directorCardNumId, format) as DirectorCardMech;
+
+  const pool0: Aspect = colony.aspects[0];
+  const pool1: Aspect = director.aspects[0];
+  const pool2: Aspect = director.aspects[1];
+  let used0 = false;
+  let used1 = false;
+  let used2 = false;
+
+  let penalty = 0;
+  for (let i = 0; i < cardAspects.length; i++) {
+    const req = cardAspects[i]!;
+    if (!used0 && pool0 === req) {
+      used0 = true;
+    } else if (!used1 && pool1 === req) {
+      used1 = true;
+    } else if (!used2 && pool2 === req) {
+      used2 = true;
+    } else {
+      penalty += isStanceAspect(req) ? 1 : 2;
+    }
+  }
+  return penalty;
+}
+
 /**
  * Computes effective resource cost using greedy minimum-penalty matching
  * against the player's Colony (1 Doctrine) + Director (1 Doctrine + 1 Stance)
- * 3-icon multiset (+2 per unmatched icon), followed by round-level discount
- * and event tax modifiers, floored at 0.
+ * 3-icon multiset (+2 per unmatched Doctrine, +1 per unmatched Stance),
+ * followed by round-level discount and event tax modifiers, floored at 0.
  */
 export function computeEffectiveCost(
   state: GameState,
@@ -375,30 +426,12 @@ export function computeEffectiveCost(
   }
 
   const player = state.players[playerId];
-  const colony = getCardMech(player.colonyCardNumId, format) as ColonyCardMech;
-  const director = getCardMech(player.directorCardNumId, format) as DirectorCardMech;
-
-  const pool0: Aspect = colony.aspects[0];
-  const pool1: Aspect = director.aspects[0];
-  const pool2: Aspect = director.aspects[1];
-  let used0 = false;
-  let used1 = false;
-  let used2 = false;
-
-  let penalty = 0;
-  const cardAspects = card.aspects;
-  for (let i = 0; i < cardAspects.length; i++) {
-    const req = cardAspects[i]!;
-    if (!used0 && pool0 === req) {
-      used0 = true;
-    } else if (!used1 && pool1 === req) {
-      used1 = true;
-    } else if (!used2 && pool2 === req) {
-      used2 = true;
-    } else {
-      penalty += 2;
-    }
-  }
+  const penalty = computeAspectPenaltyForPool(
+    player.colonyCardNumId,
+    player.directorCardNumId,
+    card.aspects,
+    format,
+  );
 
   let cost = card.cost + penalty;
 
@@ -413,8 +446,54 @@ export function computeEffectiveCost(
 }
 
 /**
+ * Returns true if the player can pay `cost` using readyResources, plus capacitor
+ * (when `allowCapacitor === true`, i.e., Events & Director Command Actions),
+ * plus single-use Delta-V Cell (+1).
+ */
+export function canAffordCost(
+  player: Pick<PlayerState, "readyResources" | "capacitor" | "hasDeltaVCell">,
+  cost: number,
+  allowCapacitor: boolean,
+): boolean {
+  const cap = allowCapacitor ? player.capacitor : 0;
+  const deltaV = player.hasDeltaVCell ? 1 : 0;
+  return player.readyResources + cap + deltaV >= cost;
+}
+
+/**
+ * Auto-spends capacitor first (for Events & Command Actions), then readyResources,
+ * then consumes the single-use Delta-V Cell if needed.
+ */
+export function spendResourcesForCost(
+  player: PlayerState,
+  cost: number,
+  allowCapacitor: boolean,
+): void {
+  let remaining = cost;
+  if (allowCapacitor && player.capacitor > 0 && remaining > 0) {
+    const useCap = Math.min(player.capacitor, remaining);
+    player.capacitor -= useCap;
+    remaining -= useCap;
+  }
+  if (remaining > 0) {
+    const useReady = Math.min(player.readyResources, remaining);
+    player.readyResources -= useReady;
+    remaining -= useReady;
+  }
+  if (remaining === 1 && player.hasDeltaVCell) {
+    player.hasDeltaVCell = false;
+    remaining = 0;
+  }
+  if (remaining > 0) {
+    throw new Error(
+      `Insufficient resources to pay cost ${cost} (ready=${player.readyResources}, cap=${player.capacitor}, deltaV=${player.hasDeltaVCell})`,
+    );
+  }
+}
+
+/**
  * Checks Colony HP and transitions to GAME_OVER if either Colony reached <= 0 HP.
- * On simultaneous lethal, initiativePlayer wins (binary outcome, no draws).
+ * On simultaneous lethal, priorityPlayer wins (binary outcome, no draws).
  */
 export function checkTerminal(state: GameState, format: CompiledFormat): boolean {
   if (state.phase === "GAME_OVER") return true;
@@ -429,7 +508,7 @@ export function checkTerminal(state: GameState, format: CompiledFormat): boolean
   }
 
   if (p0Dead && p1Dead) {
-    state.winner = state.initiativePlayer;
+    state.winner = state.priorityPlayer;
   } else if (p0Dead) {
     state.winner = 1;
   } else {

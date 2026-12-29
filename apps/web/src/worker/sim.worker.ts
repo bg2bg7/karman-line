@@ -1,6 +1,13 @@
 /// <reference lib="webworker" />
 
-import { GreedyHeuristicBot, HybridIsmctsBot, RandomBot, type BotAgent } from "@game/bots";
+import {
+  analyzeReplayBallisticLock,
+  determinizeObservation,
+  GreedyHeuristicBot,
+  HybridIsmctsBot,
+  RandomBot,
+  type BotAgent,
+} from "@game/bots";
 import { ZERO_MARGIN_FORMAT, ZERO_MARGIN_MECH } from "@game/cards";
 import {
   compileFormat,
@@ -19,6 +26,7 @@ import {
   type MatchReplay,
   type MatchSetupConfig,
   type PlayerId,
+  type PlayerObservation,
 } from "@game/engine";
 import type {
   ActionLogEntry,
@@ -83,14 +91,14 @@ function formatActionSummary(state: GameState, action: GameAction): string {
       return `Activated Director (${cardLabel(actor.directorCardNumId)})`;
     case "DEPLOY_DIRECTOR":
       return `Deployed Director (${cardLabel(actor.directorCardNumId)})`;
-    case "CLAIM_INITIATIVE":
-      return "Claimed Initiative";
+    case "CLAIM_PRIORITY":
+      return "Claimed Priority";
     case "PASS":
       return "Passed";
     case "AMBUSH_ATTACK":
-      return `Ambush attacked Unit #${action.defenderUid}`;
+      return `Hot-Drop attacked Unit #${action.defenderUid}`;
     case "SKIP_AMBUSH":
-      return "Skipped Ambush";
+      return "Skipped Hot-Drop";
     case "DISCARD_CARD": {
       const cardNumId = actor.hand[action.handIndex];
       return `Discarded ${cardNumId !== undefined ? cardLabel(cardNumId) : `hand[${action.handIndex}]`}`;
@@ -216,6 +224,42 @@ async function handleStartMatch(config: MatchSetupConfig, botKind: BotKind): Pro
   await runBotLoopIfNeeded();
 }
 
+async function handleLoadPuzzle(observation: PlayerObservation): Promise<void> {
+  replayStates = [];
+  replayActionLog = [];
+  replayVerification = null;
+
+  const detState = determinizeObservation(observation, FORMAT, 0x50555a5a);
+  currentState = detState;
+  currentConfig = {
+    seed: 0x50555a5a,
+    openDecklists: observation.openDecklists,
+    players: [
+      {
+        name: "Commander (Puzzle)",
+        isBot: false,
+        colonyId: cardLabel(detState.players[0].colonyCardNumId),
+        directorId: cardLabel(detState.players[0].directorCardNumId),
+        mainDeck: detState.players[0].startingDeck.map(cardLabel),
+      },
+      {
+        name: "Adversary (Puzzle)",
+        isBot: true,
+        botId: "ismcts",
+        colonyId: cardLabel(detState.players[1].colonyCardNumId),
+        directorId: cardLabel(detState.players[1].directorCardNumId),
+        mainDeck: detState.players[1].startingDeck.map(cardLabel),
+      },
+    ],
+  };
+  currentBot = new HybridIsmctsBot();
+  botStepCounter = 0;
+  actionHistory = [];
+  actionLog = [];
+
+  await emitLiveState(false);
+}
+
 async function handleHumanAction(action: GameAction): Promise<void> {
   if (!currentState || !currentConfig) {
     throw new Error("No active match running.");
@@ -260,6 +304,7 @@ async function handleExportReplay(): Promise<void> {
     formatId: FORMAT.formatId,
     formatHash: FORMAT.formatHash,
     seed: currentConfig.seed,
+    openDecklists: currentState.openDecklists,
     players: currentConfig.players,
     actions: actionHistory,
     terminalStateHash,
@@ -302,6 +347,7 @@ async function handleLoadReplay(encoded: string, viewer: PlayerId): Promise<void
   const logs: ActionLogEntry[] = [];
   let state = createMatch(FORMAT, {
     seed: replay.seed,
+    openDecklists: replay.openDecklists ?? true,
     players: replay.players,
   });
   states.push(state);
@@ -325,6 +371,17 @@ async function handleLoadReplay(encoded: string, viewer: PlayerId): Promise<void
     }
   }
 
+  let analysis: ReplayVerificationInfo["analysis"];
+  try {
+    analysis = analyzeReplayBallisticLock(replay, FORMAT, {
+      maxPlies: 6,
+      maxMsPerPly: 50,
+      fullScan: true,
+    });
+  } catch {
+    // Non-fatal if replay is truncated or incompatible
+  }
+
   replayStates = states;
   replayActionLog = logs;
   const info: ReplayVerificationInfo = {
@@ -338,6 +395,9 @@ async function handleLoadReplay(encoded: string, viewer: PlayerId): Promise<void
   if (verification.error !== undefined) {
     info.error = verification.error;
   }
+  if (analysis !== undefined) {
+    info.analysis = analysis;
+  }
   replayVerification = info;
 
   emitReplayPly(states.length - 1, viewer);
@@ -350,6 +410,9 @@ ctx.onmessage = (event: MessageEvent<WorkerInboundMessage>) => {
       switch (msg.type) {
         case "START_MATCH":
           await handleStartMatch(msg.config, msg.botKind);
+          break;
+        case "LOAD_PUZZLE":
+          await handleLoadPuzzle(msg.observation);
           break;
         case "HUMAN_ACTION":
           await handleHumanAction(msg.action);

@@ -17,7 +17,14 @@ import {
   STARTER_DECKS,
   ZERO_MARGIN_COMPILED_FORMAT,
 } from "../lib/cards";
-import { buildReplayUrl, navigateTo } from "../lib/router";
+import { buildPuzzleUrl, buildReplayUrl, navigateTo } from "../lib/router";
+import {
+  buildOpponentManifestRows,
+  buildPreMulliganBriefing,
+  findPuzzleById,
+  PLAYABLE_PUZZLES,
+  type CuratedPuzzle,
+} from "../lib/puzzles";
 import type {
   ActionLogEntry,
   BotKind,
@@ -28,6 +35,7 @@ import type {
 
 export interface PlayPageProps {
   replayParam?: string | null;
+  puzzleParam?: string | null;
 }
 
 function getUnitDisplayStats(unit: UnitInstance) {
@@ -128,14 +136,14 @@ function describeAction(action: GameAction, obs: PlayerObservation): string {
       const dir = getCardFullByNumId(obs.self.directorCardNumId);
       return `Deploy Director: ${dir.name}`;
     }
-    case "CLAIM_INITIATIVE":
-      return "Claim Initiative";
+    case "CLAIM_PRIORITY":
+      return "Claim Priority";
     case "PASS":
       return "Pass";
     case "AMBUSH_ATTACK":
-      return `Ambush → ${formatTargetRef({ kind: "UNIT", uid: action.defenderUid }, obs)}`;
+      return `Hot-Drop → ${formatTargetRef({ kind: "UNIT", uid: action.defenderUid }, obs)}`;
     case "SKIP_AMBUSH":
-      return "Skip Ambush";
+      return "Skip Hot-Drop";
     case "DISCARD_CARD": {
       const numId = obs.self.hand[action.handIndex];
       const name = numId !== undefined ? getCardFullByNumId(numId).name : `#${action.handIndex}`;
@@ -151,7 +159,7 @@ function describeAction(action: GameAction, obs: PlayerObservation): string {
   }
 }
 
-export function PlayPage({ replayParam }: PlayPageProps) {
+export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const workerRef = useRef<Worker | null>(null);
 
   const availableDecks: DeckList[] = useMemo(() => {
@@ -165,6 +173,13 @@ export function PlayPage({ replayParam }: PlayPageProps) {
   );
   const [botKind, setBotKind] = useState<BotKind>("greedy");
   const [seedInput, setSeedInput] = useState<number>(42);
+  const [openDecklists, setOpenDecklists] = useState<boolean>(true);
+  const [manifestOpen, setManifestOpen] = useState<boolean>(true);
+  const [activePuzzle, setActivePuzzle] = useState<CuratedPuzzle | null>(null);
+  const [selectedLockLine, setSelectedLockLine] = useState<{
+    label: string;
+    actions: GameAction[];
+  } | null>(null);
 
   const [obs, setObs] = useState<PlayerObservation | null>(null);
   const [legalActions, setLegalActions] = useState<GameAction[]>([]);
@@ -188,13 +203,36 @@ export function PlayPage({ replayParam }: PlayPageProps) {
     workerRef.current?.postMessage(msg);
   }, []);
 
+  const loadPuzzle = useCallback(
+    (puzzle: CuratedPuzzle) => {
+      setActivePuzzle(puzzle);
+      setSelectedLockLine(null);
+      setSelectedAttackerUid(null);
+      setSelectedHandIdx(null);
+      setSetupResourceSelection([]);
+      setWorkerError(null);
+      setReplayInfo(null);
+      setReplayEncoded(undefined);
+      setTerminalHash(undefined);
+      postToWorker({ type: "LOAD_PUZZLE", observation: puzzle.observation });
+    },
+    [postToWorker],
+  );
+
   const startMatch = useCallback(
-    (pDeckId = playerDeckId, bDeckId = botDeckId, bKind = botKind, seed = seedInput) => {
+    (
+      pDeckId = playerDeckId,
+      bDeckId = botDeckId,
+      bKind = botKind,
+      seed = seedInput,
+      isOpenDecklists = openDecklists,
+    ) => {
       const pDeck = availableDecks.find((d) => d.id === pDeckId) ?? STARTER_DECKS[0]!;
       const bDeck = availableDecks.find((d) => d.id === bDeckId) ?? STARTER_DECKS[1] ?? STARTER_DECKS[0]!;
 
       const config: MatchSetupConfig = {
         seed: Number.isFinite(seed) ? Math.floor(seed) : 42,
+        openDecklists: isOpenDecklists,
         players: [
           {
             name: `Human (${pDeck.name})`,
@@ -214,6 +252,8 @@ export function PlayPage({ replayParam }: PlayPageProps) {
         ],
       };
 
+      setActivePuzzle(null);
+      setSelectedLockLine(null);
       setSelectedAttackerUid(null);
       setSelectedHandIdx(null);
       setSetupResourceSelection([]);
@@ -224,7 +264,7 @@ export function PlayPage({ replayParam }: PlayPageProps) {
 
       postToWorker({ type: "START_MATCH", config, botKind: bKind });
     },
-    [availableDecks, botDeckId, botKind, playerDeckId, postToWorker, seedInput],
+    [availableDecks, botDeckId, botKind, openDecklists, playerDeckId, postToWorker, seedInput],
   );
 
   // Initialize Web Worker
@@ -273,17 +313,26 @@ export function PlayPage({ replayParam }: PlayPageProps) {
     };
   }, []);
 
-  // Boot match or load replay when worker is ready / replayParam changes
+  // Boot match, load puzzle, or load replay when worker is ready / URL hash changes
   useEffect(() => {
     if (!workerRef.current) return;
     if (replayParam) {
+      setActivePuzzle(null);
+      setSelectedLockLine(null);
       setWorkerError(null);
       postToWorker({ type: "LOAD_REPLAY", encoded: replayParam, viewer: 0 });
+    } else if (puzzleParam) {
+      const found = findPuzzleById(puzzleParam);
+      if (found) {
+        loadPuzzle(found);
+      } else {
+        setWorkerError(`Unknown puzzle ID: "${puzzleParam}"`);
+      }
     } else {
       startMatch();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [replayParam]);
+  }, [replayParam, puzzleParam]);
 
   const sendAction = useCallback(
     (action: GameAction) => {
@@ -429,10 +478,19 @@ export function PlayPage({ replayParam }: PlayPageProps) {
 
   const deployAction = legalActions.find((a) => a.type === "DEPLOY_DIRECTOR");
   const directorActions = legalActions.filter((a) => a.type === "ACTIVATE_DIRECTOR");
-  const claimInitAction = legalActions.find((a) => a.type === "CLAIM_INITIATIVE");
+  const claimPriorityAction = legalActions.find((a) => a.type === "CLAIM_PRIORITY");
   const passAction = legalActions.find((a) => a.type === "PASS");
   const skipResourceAction = legalActions.find((a) => a.type === "SKIP_RESOURCE");
   const skipAmbushAction = legalActions.find((a) => a.type === "SKIP_AMBUSH");
+
+  const opponentManifestRows = useMemo(
+    () => (obs ? buildOpponentManifestRows(obs) : []),
+    [obs],
+  );
+  const preMulliganBriefing = useMemo(
+    () => (obs && obs.phase === "SETUP_MULLIGAN" ? buildPreMulliganBriefing(obs) : null),
+    [obs],
+  );
 
   const renderUnitTile = (unit: UnitInstance, isFriendly: boolean) => {
     const { card, atk, maxHp } = getUnitDisplayStats(unit);
@@ -524,8 +582,13 @@ export function PlayPage({ replayParam }: PlayPageProps) {
             {obs ? obs.phase : "INITIALIZING"}
           </span>
           {obs && (
-            <span className={`badge ${obs.initiativePlayer === obs.viewer ? "badge-emerald" : ""}`}>
-              INITIATIVE: {obs.initiativePlayer === obs.viewer ? "YOU" : "OPPONENT"}
+            <span className={`badge ${obs.priorityPlayer === obs.viewer ? "badge-emerald" : ""}`}>
+              PRIORITY: {obs.priorityPlayer === obs.viewer ? "YOU" : "OPPONENT"}
+            </span>
+          )}
+          {obs && !obs.openDecklists && (
+            <span className="badge badge-amber" title="Unrated Hidden List custom match">
+              HIDDEN LIST
             </span>
           )}
           {botThinking && <span className="badge badge-amber">BOT COMPUTING…</span>}
@@ -579,12 +642,48 @@ export function PlayPage({ replayParam }: PlayPageProps) {
             title="Deterministic PRNG Seed"
           />
 
+          <label
+            className="mono"
+            style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", cursor: "pointer" }}
+            title="Unrated custom match option: hide opponent decklist"
+          >
+            <input
+              type="checkbox"
+              checked={!openDecklists}
+              onChange={(e) => setOpenDecklists(!e.target.checked)}
+            />
+            Hidden List
+          </label>
+
+          <select
+            className="select"
+            value={activePuzzle?.id ?? ""}
+            onChange={(e) => {
+              const id = e.target.value;
+              if (!id) {
+                navigateTo("play");
+                startMatch();
+              } else {
+                navigateTo("play", `puzzle=${id}`);
+              }
+            }}
+            aria-label="Ballistic Lock Puzzle"
+            title="Load a Ballistic Lock tactical puzzle"
+          >
+            <option value="">Puzzles…</option>
+            {PLAYABLE_PUZZLES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title} (≤{p.maxActions})
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
             className="btn btn-primary btn-sm"
             onClick={() => {
-              if (replayParam) navigateTo("play");
-              startMatch(playerDeckId, botDeckId, botKind, seedInput);
+              if (replayParam || puzzleParam) navigateTo("play");
+              startMatch(playerDeckId, botDeckId, botKind, seedInput, openDecklists);
             }}
           >
             New Match
@@ -595,6 +694,69 @@ export function PlayPage({ replayParam }: PlayPageProps) {
           </button>
         </div>
       </section>
+
+      {/* Active Ballistic Lock Puzzle Banner */}
+      {activePuzzle && (
+        <section
+          className="panel"
+          data-testid="puzzle-banner"
+          style={{
+            marginBottom: "12px",
+            borderColor: "var(--accent-amber)",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "10px",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+              <span className="badge badge-amber">
+                BALLISTIC LOCK IN ≤ {activePuzzle.maxActions} ACTIONS
+              </span>
+              <strong className="mono" style={{ fontSize: "13px" }}>
+                {activePuzzle.title}
+              </strong>
+            </div>
+            <p style={{ fontSize: "12px", color: "var(--text-secondary)", margin: "4px 0 0" }}>
+              {activePuzzle.description}
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "6px" }}>
+            <button
+              type="button"
+              className="btn btn-amber btn-sm"
+              onClick={() => loadPuzzle(activePuzzle)}
+            >
+              Reset Puzzle
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                const url = buildPuzzleUrl(activePuzzle.id);
+                navigator.clipboard
+                  ?.writeText(url)
+                  .then(() => setToast("Copied #puzzle= URL to clipboard!"))
+                  .catch(() => setToast(url));
+              }}
+            >
+              Copy Link
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => {
+                navigateTo("play");
+                startMatch();
+              }}
+            >
+              Exit Puzzle
+            </button>
+          </div>
+        </section>
+      )}
 
       {workerError && (
         <div className="panel" style={{ borderColor: "var(--accent-crimson)", marginBottom: "12px" }}>
@@ -699,6 +861,79 @@ export function PlayPage({ replayParam }: PlayPageProps) {
               </button>
             </div>
           </div>
+
+          {/* Ballistic Lock Scrubber Markers */}
+          {replayInfo.analysis &&
+            (replayInfo.analysis.pointOfNoReturnPly !== null ||
+              replayInfo.analysis.missedBallisticLocks.length > 0) && (
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: "6px",
+                  marginTop: "8px",
+                  paddingTop: "8px",
+                  borderTop: "1px solid var(--border-subtle)",
+                }}
+              >
+                <span className="mono" style={{ fontSize: "10px", color: "var(--text-muted)" }}>
+                  BALLISTIC LOCK MARKERS:
+                </span>
+                {replayInfo.analysis.pointOfNoReturnPly !== null && (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ borderColor: "var(--accent-emerald)", color: "var(--accent-emerald)" }}
+                    onClick={() => {
+                      const ply = replayInfo.analysis!.pointOfNoReturnPly!;
+                      handleSeekReplay(ply, replayInfo.analysis!.winner ?? replayViewer);
+                      setSelectedLockLine({
+                        label: `Point of No Return (Ply #${ply})`,
+                        actions: replayInfo.analysis!.winningLineAtPointOfNoReturn,
+                      });
+                    }}
+                  >
+                    ◆ Point of No Return (Ply #{replayInfo.analysis.pointOfNoReturnPly})
+                  </button>
+                )}
+                {replayInfo.analysis.missedBallisticLocks.slice(0, 4).map((m) => (
+                  <button
+                    key={`${m.ply}-${m.player}`}
+                    type="button"
+                    className="btn btn-sm"
+                    style={{ borderColor: "var(--accent-amber)", color: "var(--accent-amber)" }}
+                    onClick={() => {
+                      handleSeekReplay(m.ply, m.player);
+                      setSelectedLockLine({
+                        label: `Missed Ballistic Lock — P${m.player + 1} (Ply #${m.ply})`,
+                        actions: m.winningLine,
+                      });
+                    }}
+                  >
+                    ▲ Missed Lock P{m.player + 1} (Ply #{m.ply})
+                  </button>
+                ))}
+              </div>
+            )}
+
+          {selectedLockLine && selectedLockLine.actions.length > 0 && obs && (
+            <div
+              className="mono"
+              style={{
+                marginTop: "6px",
+                padding: "6px 10px",
+                fontSize: "11px",
+                background: "rgba(15, 23, 42, 0.7)",
+                borderRadius: "6px",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <strong>{selectedLockLine.label}:</strong>{" "}
+              {selectedLockLine.actions.map((a) => describeAction(a, obs)).join(" → ")}
+            </div>
+          )}
+
           {replayInfo.error && (
             <div className="mono" style={{ color: "var(--accent-crimson)", fontSize: "11px", marginTop: "6px" }}>
               {replayInfo.error}
@@ -909,6 +1144,16 @@ export function PlayPage({ replayParam }: PlayPageProps) {
                 <span className="badge badge-cyan">
                   RES {obs.self.readyResources}/{obs.self.totalResources}
                 </span>
+                {obs.self.capacitor > 0 && (
+                  <span className="badge badge-emerald" title="Banked Capacitor (Events / Command Actions)">
+                    CAP {obs.self.capacitor}
+                  </span>
+                )}
+                {obs.self.hasDeltaVCell && (
+                  <span className="badge badge-amber" title="Single-use +1 Delta-V Cell">
+                    ΔV +1
+                  </span>
+                )}
                 <span className="badge">DECK {obs.self.deckCount}</span>
                 <span className="badge">DISC {obs.self.discard.length}</span>
 
@@ -930,13 +1175,13 @@ export function PlayPage({ replayParam }: PlayPageProps) {
                     Command Action
                   </button>
                 )}
-                {claimInitAction && (
+                {claimPriorityAction && (
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"
-                    onClick={() => sendAction(claimInitAction)}
+                    onClick={() => sendAction(claimPriorityAction)}
                   >
-                    Claim Initiative
+                    Claim Priority
                   </button>
                 )}
                 {passAction && (
@@ -963,11 +1208,46 @@ export function PlayPage({ replayParam }: PlayPageProps) {
                     className="btn btn-sm"
                     onClick={() => sendAction(skipAmbushAction)}
                   >
-                    Skip Ambush
+                    Skip Hot-Drop
                   </button>
                 )}
               </div>
             </div>
+          )}
+
+          {/* Pre-Mulligan Briefing (Turn-0 Open Decklists) */}
+          {obs && preMulliganBriefing && (
+            <section
+              className="panel"
+              data-testid="pre-mulligan-briefing"
+              style={{ borderColor: "var(--accent-cyan)", padding: "10px 14px" }}
+            >
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                <span className="badge badge-cyan">PRE-MULLIGAN BRIEFING</span>
+                <span className="mono" style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+                  VS {oppColony?.name} / {oppDirector?.name}
+                </span>
+              </div>
+              <div
+                className="mono"
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  marginTop: "8px",
+                  fontSize: "11px",
+                }}
+              >
+                <span className="badge">CURVE 0–2: {preMulliganBriefing.lowCostCount}</span>
+                <span className="badge">CURVE 3–4: {preMulliganBriefing.midCostCount}</span>
+                <span className="badge">CURVE 5+: {preMulliganBriefing.highCostCount}</span>
+                <span className="badge badge-amber">REMOVAL: {preMulliganBriefing.removalCount}</span>
+                <span className="badge badge-crimson">SWEEPERS: {preMulliganBriefing.sweeperCount}</span>
+                <span className="badge badge-emerald">HEALING: {preMulliganBriefing.healingCount}</span>
+                <span className="badge">INTERCEPT: {preMulliganBriefing.interceptCount}</span>
+                <span className="badge">HOT-DROP: {preMulliganBriefing.hotDropCount}</span>
+              </div>
+            </section>
           )}
 
           {/* Player Hand & Contextual Action Controls */}
@@ -1065,7 +1345,7 @@ export function PlayPage({ replayParam }: PlayPageProps) {
           )}
         </div>
 
-        {/* Right Sidebar: Telemetry Inspector & Action Log */}
+        {/* Right Sidebar: Telemetry Inspector, Opponent Manifest Drawer & Action Log */}
         <aside style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <section className="panel">
             <div className="panel-header">
@@ -1084,6 +1364,119 @@ export function PlayPage({ replayParam }: PlayPageProps) {
               </p>
             )}
           </section>
+
+          {/* Collapsible Opponent Manifest Drawer (Open Decklists) */}
+          {obs && obs.openDecklists && opponentManifestRows.length > 0 && (
+            <section className="panel" data-testid="opponent-manifest-drawer">
+              <div
+                className="panel-header"
+                style={{ cursor: "pointer", userSelect: "none" }}
+                onClick={() => setManifestOpen((v) => !v)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") setManifestOpen((v) => !v);
+                }}
+              >
+                <h2 className="panel-title">
+                  Opponent Manifest ({opponentManifestRows.reduce((s, r) => s + r.remainingCopies, 0)} left)
+                </h2>
+                <span className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                  {manifestOpen ? "▾ HIDE" : "▸ SHOW"}
+                </span>
+              </div>
+              {manifestOpen && (
+                <div
+                  style={{
+                    maxHeight: "260px",
+                    overflowY: "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "3px",
+                  }}
+                >
+                  <div
+                    className="mono"
+                    style={{
+                      fontSize: "10px",
+                      color: "var(--text-muted)",
+                      marginBottom: "4px",
+                      display: "flex",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <span>
+                      OPP RES {obs.opponent.readyResources}/{obs.opponent.totalResources}
+                      {obs.opponent.capacitor > 0 ? ` · CAP ${obs.opponent.capacitor}` : ""}
+                      {obs.opponent.hasDeltaVCell ? " · ΔV" : ""}
+                    </span>
+                    <span style={{ color: "var(--accent-emerald)" }}>● Affordable</span>
+                  </div>
+                  {opponentManifestRows.map((row) => (
+                    <div
+                      key={row.cardNumId}
+                      onMouseEnter={() => setInspectedCard(row.card)}
+                      onClick={() => setInspectedCard(row.card)}
+                      className="mono"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "6px",
+                        padding: "3px 6px",
+                        borderRadius: "4px",
+                        fontSize: "11px",
+                        cursor: "pointer",
+                        opacity: row.remainingCopies === 0 ? 0.42 : 1,
+                        background: row.affordableNow
+                          ? "rgba(16, 185, 129, 0.14)"
+                          : "rgba(15, 23, 42, 0.45)",
+                        border: row.affordableNow
+                          ? "1px solid rgba(16, 185, 129, 0.45)"
+                          : "1px solid transparent",
+                      }}
+                      title={`${row.card.name} — Cost ${row.effectiveCost} (${row.publicCopies} public, ${row.remainingCopies} remaining)`}
+                    >
+                      <span
+                        style={{
+                          minWidth: "20px",
+                          textAlign: "center",
+                          color: row.affordableNow ? "var(--accent-emerald)" : "var(--accent-cyan)",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {row.effectiveCost}
+                      </span>
+                      <span
+                        style={{
+                          flex: 1,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          textDecoration: row.remainingCopies === 0 ? "line-through" : "none",
+                        }}
+                      >
+                        {row.card.name}
+                      </span>
+                      <span
+                        style={{
+                          color:
+                            row.remainingCopies === 0
+                              ? "var(--text-muted)"
+                              : row.affordableNow
+                                ? "var(--accent-emerald)"
+                                : "var(--text-secondary)",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {row.remainingCopies}/{row.totalCopies}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="panel">
             <div className="panel-header">
