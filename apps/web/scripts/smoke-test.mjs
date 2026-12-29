@@ -160,10 +160,23 @@ async function run() {
     assert(Boolean(decksHeading && decksHeading.trim().length > 0), "/decks did not render heading");
     console.log(`[Gate 5] Verified /rules (8 TOC anchors, ${chipCount} CardChips, hover SVG, mobile TOC) and /decks`);
 
-    // 5. Mount /play and play 1 full human-vs-Web-Worker-bot round
+    // 5. Mount /play, verify interactive staging + Undo/Cancel + Action Space drawer, and complete Round 1 -> Round 2
     await page.goto(`${baseUrl}/play`, { waitUntil: "networkidle" });
     await page.waitForSelector('[data-testid="play-table"]', { timeout: 10000 });
-    await page.waitForSelector('[data-testid="legal-action-btn"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="drawer-actions-btn"]', { timeout: 10000 });
+
+    // Verify Action Space drawer opens and shows raw legal actions, then close with Escape
+    await page.locator('[data-testid="drawer-actions-btn"]').click();
+    await page.waitForSelector('[data-testid="play-drawer-actions"]', { timeout: 5000 });
+    const rawActionCount = await page.locator('[data-testid="legal-action-btn"]').count();
+    assert(rawActionCount > 0, `Expected Action Space drawer to show legal actions, found ${rawActionCount}`);
+    await page.keyboard.press("Escape");
+
+    // Verify interactive partial-mulligan staging + Undo/Clear
+    await page.locator('[data-testid="hand-card-0"]').click();
+    await page.waitForSelector('[data-testid="action-staging-bar"]', { timeout: 5000 });
+    await page.locator('[data-testid="staging-undo-btn"]').click();
+    assert((await page.locator('[data-testid="action-staging-bar"]').count()) === 0, "Expected Undo to clear 1-card mulligan selection");
 
     let actionsTaken = 0;
     let reachedRound2 = false;
@@ -180,36 +193,64 @@ async function run() {
         break;
       }
 
-      // Wait briefly if bot is thinking (no enabled legal-action-btn yet)
-      const btns = page.locator('[data-testid="legal-action-btn"]:not([disabled])');
-      let count = await btns.count();
-      if (count === 0) {
-        await page.waitForTimeout(150);
-        continue;
+      if (phaseText.includes("SETUP_MULLIGAN")) {
+        const keepBtn = page.locator('[data-testid="turn-hub-mulligan-btn"]');
+        if ((await keepBtn.count()) > 0) {
+          await keepBtn.click();
+          actionsTaken++;
+          await page.waitForTimeout(120);
+          continue;
+        }
       }
 
-      // Prefer Pass / Skip / Keep Hand / Resource to progress cleanly through 1 full round
+      if (phaseText.includes("SETUP_RESOURCES")) {
+        const confirmBtn = page.locator('[data-testid="turn-hub-confirm-res-btn"]');
+        if ((await confirmBtn.count()) > 0) {
+          await page.locator('[data-testid="hand-card-0"]').click();
+          await page.locator('[data-testid="hand-card-1"]').click();
+          await confirmBtn.click();
+          actionsTaken++;
+          await page.waitForTimeout(120);
+          continue;
+        }
+      }
+
+      const preferredTurnHubSelectors = [
+        '[data-testid="turn-hub-pass-btn"]',
+        '[data-testid="turn-hub-priority-btn"]',
+        '[data-testid="turn-hub-skip-res-btn"]',
+        '[data-testid="turn-hub-skip-ambush-btn"]',
+      ];
       let clicked = false;
-      const preferredLabels = ["Keep Hand", "Pass", "Claim Priority", "Skip Resource"];
-      for (const label of preferredLabels) {
-        const match = btns.filter({ hasText: label }).first();
-        if ((await match.count()) > 0) {
-          await match.click();
+      for (const sel of preferredTurnHubSelectors) {
+        const btn = page.locator(sel);
+        if ((await btn.count()) > 0 && (await btn.isEnabled())) {
+          await btn.click();
           clicked = true;
           break;
         }
       }
+
       if (!clicked) {
-        await btns.first().click();
+        // Fallback: check if waiting for bot or open Action Space drawer for discard/etc.
+        const firstPlayableHand = page.locator(".play-hand-card.playable").first();
+        if ((await firstPlayableHand.count()) > 0) {
+          await firstPlayableHand.click();
+          clicked = true;
+        } else {
+          await page.waitForTimeout(150);
+          continue;
+        }
       }
+
       actionsTaken++;
-      await page.waitForTimeout(100);
+      await page.waitForTimeout(120);
     }
 
     assert(reachedRound2, `Did not complete Round 1 within ${maxSteps} steps (actionsTaken=${actionsTaken})`);
     assert(consoleErrors.length === 0, `Console errors detected:\n${consoleErrors.join("\n")}`);
     assert(pageErrors.length === 0, `Page errors detected:\n${pageErrors.join("\n")}`);
-    console.log(`[Gate 5] Verified /play human-vs-Web-Worker-bot completed Round 1 -> Round 2 (${actionsTaken} human actions, 0 console/page errors)`);
+    console.log(`[Gate 5] Verified /play interactive tabletop + Action Space drawer completed Round 1 -> Round 2 (${actionsTaken} human actions, 0 console/page errors)`);
   } finally {
     await browser.close();
     server.close();

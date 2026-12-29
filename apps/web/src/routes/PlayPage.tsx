@@ -159,6 +159,255 @@ function describeAction(action: GameAction, obs: PlayerObservation): string {
   }
 }
 
+type PendingAction =
+  | {
+      kind: "PLAY_CARD";
+      handIndex: number;
+      cardName: string;
+      pickedOptionalCost: boolean;
+      optionalCostUid?: number | undefined;
+      targets: TargetRef[];
+    }
+  | {
+      kind: "ACTIVATE_DIRECTOR";
+      cardName: string;
+      pickedOptionalCost: boolean;
+      optionalCostUid?: number | undefined;
+      targets: TargetRef[];
+    }
+  | {
+      kind: "ATTACK";
+      attackerUid: number;
+      attackerName: string;
+      defender?: { kind: "UNIT"; uid: number } | { kind: "COLONY" } | undefined;
+      pickedOptional: boolean;
+      takeOptional?: boolean | undefined;
+      pickedOptionalCost: boolean;
+      optionalCostUid?: number | undefined;
+      targets: TargetRef[];
+    }
+  | {
+      kind: "AMBUSH_ATTACK";
+      defenderUid: number;
+      defenderName: string;
+      pickedOptional: boolean;
+      takeOptional?: boolean | undefined;
+      pickedOptionalCost: boolean;
+      optionalCostUid?: number | undefined;
+      targets: TargetRef[];
+    };
+
+function targetRefKey(t: TargetRef): string {
+  if (t.kind === "UNIT") return `UNIT:${t.uid}`;
+  if (t.kind === "COLONY") return `COLONY:${t.player}`;
+  return "ENEMY_RESOURCE";
+}
+
+function subtractPickedTargets(
+  actionTargets: readonly TargetRef[] | undefined,
+  picked: readonly TargetRef[],
+): TargetRef[] | null {
+  const pool = [...(actionTargets ?? [])];
+  for (const p of picked) {
+    const pk = targetRefKey(p);
+    const idx = pool.findIndex((t) => targetRefKey(t) === pk);
+    if (idx === -1) return null;
+    pool.splice(idx, 1);
+  }
+  return pool;
+}
+
+interface ResolvedPendingStage {
+  stage:
+    | "PICK_DEFENDER"
+    | "PICK_OPTIONAL_TRIGGER"
+    | "PICK_OPTIONAL_COST"
+    | "PICK_TARGETS"
+    | "READY";
+  validDefenderUnitUids: Set<number>;
+  canHitEnemyColony: boolean;
+  validOptionalCostUids: Set<number>;
+  canSkipOptionalCost: boolean;
+  validEffectUnitUids: Set<number>;
+  canTargetSelfColony: boolean;
+  canTargetEnemyColony: boolean;
+  canTargetEnemyResource: boolean;
+  exactAction: GameAction | null;
+  hasMoreTargets: boolean;
+  minTotalTargets: number;
+  maxTotalTargets: number;
+}
+
+function resolvePendingStage(
+  pending: PendingAction | null,
+  legalActions: GameAction[],
+  viewer: PlayerId,
+): ResolvedPendingStage | null {
+  if (!pending) return null;
+
+  const empty: ResolvedPendingStage = {
+    stage: "READY",
+    validDefenderUnitUids: new Set(),
+    canHitEnemyColony: false,
+    validOptionalCostUids: new Set(),
+    canSkipOptionalCost: false,
+    validEffectUnitUids: new Set(),
+    canTargetSelfColony: false,
+    canTargetEnemyColony: false,
+    canTargetEnemyResource: false,
+    exactAction: null,
+    hasMoreTargets: false,
+    minTotalTargets: 0,
+    maxTotalTargets: 0,
+  };
+
+  let candidates = legalActions.filter((a) => {
+    if (pending.kind === "PLAY_CARD") {
+      return a.type === "PLAY_CARD" && a.handIndex === pending.handIndex;
+    }
+    if (pending.kind === "ACTIVATE_DIRECTOR") {
+      return a.type === "ACTIVATE_DIRECTOR";
+    }
+    if (pending.kind === "ATTACK") {
+      return a.type === "ATTACK" && a.attackerUid === pending.attackerUid;
+    }
+    return a.type === "AMBUSH_ATTACK" && a.defenderUid === pending.defenderUid;
+  });
+
+  if (candidates.length === 0) return empty;
+
+  // Step 1: Attack defender
+  if (pending.kind === "ATTACK") {
+    if (!pending.defender) {
+      const unitUids = new Set<number>();
+      let canHitColony = false;
+      for (const a of candidates) {
+        if (a.type !== "ATTACK") continue;
+        if (a.defender.kind === "COLONY") canHitColony = true;
+        else unitUids.add(a.defender.uid);
+      }
+      return {
+        ...empty,
+        stage: "PICK_DEFENDER",
+        validDefenderUnitUids: unitUids,
+        canHitEnemyColony: canHitColony,
+      };
+    }
+    candidates = candidates.filter((a) => {
+      if (a.type !== "ATTACK") return false;
+      if (pending.defender!.kind === "COLONY") return a.defender.kind === "COLONY";
+      return a.defender.kind === "UNIT" && a.defender.uid === pending.defender!.uid;
+    });
+  }
+
+  // Step 2: Optional On Attack trigger (takeOptional true vs false)
+  if (pending.kind === "ATTACK" || pending.kind === "AMBUSH_ATTACK") {
+    const hasTrue = candidates.some(
+      (a) => (a.type === "ATTACK" || a.type === "AMBUSH_ATTACK") && a.takeOptional === true,
+    );
+    const hasFalse = candidates.some(
+      (a) => (a.type === "ATTACK" || a.type === "AMBUSH_ATTACK") && !a.takeOptional,
+    );
+    if (!pending.pickedOptional && hasTrue && hasFalse) {
+      return { ...empty, stage: "PICK_OPTIONAL_TRIGGER" };
+    }
+    if (pending.pickedOptional) {
+      candidates = candidates.filter((a) => {
+        if (a.type !== "ATTACK" && a.type !== "AMBUSH_ATTACK") return false;
+        return Boolean(a.takeOptional) === Boolean(pending.takeOptional);
+      });
+    }
+  }
+
+  // Step 3: Optional cost unit (optionalCostUid)
+  const costUids = new Set<number>();
+  let hasNoCost = false;
+  for (const a of candidates) {
+    if (
+      a.type === "PLAY_CARD" ||
+      a.type === "ACTIVATE_DIRECTOR" ||
+      a.type === "ATTACK" ||
+      a.type === "AMBUSH_ATTACK"
+    ) {
+      if (a.optionalCostUid !== undefined) costUids.add(a.optionalCostUid);
+      else hasNoCost = true;
+    }
+  }
+  if (!pending.pickedOptionalCost && costUids.size > 0) {
+    return {
+      ...empty,
+      stage: "PICK_OPTIONAL_COST",
+      validOptionalCostUids: costUids,
+      canSkipOptionalCost: hasNoCost,
+    };
+  }
+  if (pending.pickedOptionalCost) {
+    candidates = candidates.filter((a) => {
+      if (
+        a.type === "PLAY_CARD" ||
+        a.type === "ACTIVATE_DIRECTOR" ||
+        a.type === "ATTACK" ||
+        a.type === "AMBUSH_ATTACK"
+      ) {
+        return a.optionalCostUid === pending.optionalCostUid;
+      }
+      return false;
+    });
+  }
+
+  // Step 4: Target picking (order-independent multiset matching)
+  let exactAction: GameAction | null = null;
+  const validUnitUids = new Set<number>();
+  let canSelfColony = false;
+  let canOppColony = false;
+  let canOppRes = false;
+  let hasMore = false;
+  let minTotal = Infinity;
+  let maxTotal = 0;
+
+  for (const a of candidates) {
+    const tList =
+      a.type === "PLAY_CARD" ||
+      a.type === "ACTIVATE_DIRECTOR" ||
+      a.type === "ATTACK" ||
+      a.type === "AMBUSH_ATTACK"
+        ? a.targets
+        : undefined;
+    const rem = subtractPickedTargets(tList, pending.targets);
+    if (rem === null) continue;
+    const totalLen = tList?.length ?? 0;
+    if (totalLen < minTotal) minTotal = totalLen;
+    if (totalLen > maxTotal) maxTotal = totalLen;
+    if (rem.length === 0) {
+      if (!exactAction) exactAction = a;
+    } else {
+      hasMore = true;
+      for (const t of rem) {
+        if (t.kind === "UNIT") validUnitUids.add(t.uid);
+        else if (t.kind === "COLONY") {
+          if (t.player === viewer) canSelfColony = true;
+          else canOppColony = true;
+        } else if (t.kind === "ENEMY_RESOURCE") {
+          canOppRes = true;
+        }
+      }
+    }
+  }
+
+  return {
+    ...empty,
+    stage: hasMore ? "PICK_TARGETS" : "READY",
+    validEffectUnitUids: validUnitUids,
+    canTargetSelfColony: canSelfColony,
+    canTargetEnemyColony: canOppColony,
+    canTargetEnemyResource: canOppRes,
+    exactAction,
+    hasMoreTargets: hasMore,
+    minTotalTargets: Number.isFinite(minTotal) ? minTotal : 0,
+    maxTotalTargets: maxTotal,
+  };
+}
+
 export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const workerRef = useRef<Worker | null>(null);
 
@@ -174,7 +423,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const [botKind, setBotKind] = useState<BotKind>("greedy");
   const [seedInput, setSeedInput] = useState<number>(42);
   const [openDecklists, setOpenDecklists] = useState<boolean>(true);
-  const [activeDrawer, setActiveDrawer] = useState<null | "setup" | "manifest" | "log">(null);
+  const [activeDrawer, setActiveDrawer] = useState<null | "setup" | "manifest" | "log" | "actions">(null);
   const [activePuzzle, setActivePuzzle] = useState<CuratedPuzzle | null>(null);
   const [selectedLockLine, setSelectedLockLine] = useState<{
     label: string;
@@ -193,9 +442,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const [workerError, setWorkerError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Interactive selection states
-  const [selectedAttackerUid, setSelectedAttackerUid] = useState<number | null>(null);
-  const [selectedHandIdx, setSelectedHandIdx] = useState<number | null>(null);
+  // Interactive staging states (uncommitted until confirmed / completed)
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [mulliganSelection, setMulliganSelection] = useState<number[]>([]);
   const [setupResourceSelection, setSetupResourceSelection] = useState<number[]>([]);
   const [hoverPreview, setHoverPreview] = useState<{
@@ -213,18 +461,19 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     setHoverPreview({ card, side });
   }, []);
 
-  // Close drawer with Escape
+  // Close drawer or cancel staged action with Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (activeDrawer) setActiveDrawer(null);
-        else if (selectedAttackerUid !== null) setSelectedAttackerUid(null);
-        else if (selectedHandIdx !== null) setSelectedHandIdx(null);
+        else if (pendingAction) setPendingAction(null);
+        else if (mulliganSelection.length > 0) setMulliganSelection([]);
+        else if (setupResourceSelection.length > 0) setSetupResourceSelection([]);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeDrawer, selectedAttackerUid, selectedHandIdx]);
+  }, [activeDrawer, pendingAction, mulliganSelection.length, setupResourceSelection.length]);
 
   const postToWorker = useCallback((msg: WorkerInboundMessage) => {
     workerRef.current?.postMessage(msg);
@@ -234,8 +483,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     (puzzle: CuratedPuzzle) => {
       setActivePuzzle(puzzle);
       setSelectedLockLine(null);
-      setSelectedAttackerUid(null);
-      setSelectedHandIdx(null);
+      setPendingAction(null);
+      setMulliganSelection([]);
       setSetupResourceSelection([]);
       setWorkerError(null);
       setReplayInfo(null);
@@ -281,8 +530,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
 
       setActivePuzzle(null);
       setSelectedLockLine(null);
-      setSelectedAttackerUid(null);
-      setSelectedHandIdx(null);
+      setPendingAction(null);
+      setMulliganSelection([]);
       setSetupResourceSelection([]);
       setWorkerError(null);
       setReplayInfo(null);
@@ -312,8 +561,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         setTerminalHash(msg.terminalStateHash);
         if (msg.replayEncoded) setReplayEncoded(msg.replayEncoded);
         setReplayInfo(msg.replayInfo ?? null);
-        setSelectedAttackerUid(null);
-        setSelectedHandIdx(null);
+        setPendingAction(null);
+        setMulliganSelection([]);
         setSetupResourceSelection([]);
       } else if (msg.type === "REPLAY_EXPORTED") {
         setReplayEncoded(msg.encoded);
@@ -364,8 +613,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const sendAction = useCallback(
     (action: GameAction) => {
       if (botThinking || replayInfo) return;
-      setSelectedAttackerUid(null);
-      setSelectedHandIdx(null);
+      setPendingAction(null);
+      setMulliganSelection([]);
       setSetupResourceSelection([]);
       setHoverPreview(null);
       postToWorker({ type: "HUMAN_ACTION", action });
@@ -414,27 +663,65 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     return set;
   }, [legalActions]);
 
-  const validAttackDefendersForSelected = useMemo(() => {
-    const unitUids = new Set<number>();
-    let canHitColony = false;
-    if (selectedAttackerUid === null) return { unitUids, canHitColony };
-    for (const a of legalActions) {
-      if (a.type === "ATTACK" && a.attackerUid === selectedAttackerUid) {
-        if (a.defender.kind === "COLONY") canHitColony = true;
-        else unitUids.add(a.defender.uid);
-      }
-    }
-    return { unitUids, canHitColony };
-  }, [legalActions, selectedAttackerUid]);
+  const resolvedPending = useMemo(
+    () => (obs ? resolvePendingStage(pendingAction, legalActions, obs.viewer) : null),
+    [legalActions, obs, pendingAction],
+  );
 
-  const selectedHandActions = useMemo(() => {
-    if (selectedHandIdx === null) return [];
-    return legalActions.filter(
-      (a) =>
-        (a.type === "PLAY_CARD" || a.type === "DISCARD_CARD" || a.type === "REGROUP_RESOURCE") &&
-        a.handIndex === selectedHandIdx,
-    );
-  }, [legalActions, selectedHandIdx]);
+  /**
+   * Advances pendingAction to `next` and auto-commits immediately if `next` resolves
+   * to a single unambiguous complete GameAction with no further targets/options.
+   */
+  const commitOrStage = useCallback(
+    (next: PendingAction) => {
+      if (!obs) return;
+      const res = resolvePendingStage(next, legalActions, obs.viewer);
+      if (res && res.stage === "READY" && res.exactAction && !res.hasMoreTargets) {
+        sendAction(res.exactAction);
+      } else {
+        setPendingAction(next);
+      }
+    },
+    [legalActions, obs, sendAction],
+  );
+
+  const undoPendingStep = useCallback(() => {
+    if (!pendingAction) return;
+    if (pendingAction.targets.length > 0) {
+      setPendingAction({
+        ...pendingAction,
+        targets: pendingAction.targets.slice(0, -1),
+      });
+      return;
+    }
+    if (pendingAction.pickedOptionalCost) {
+      setPendingAction({
+        ...pendingAction,
+        pickedOptionalCost: false,
+        optionalCostUid: undefined,
+      });
+      return;
+    }
+    if (
+      (pendingAction.kind === "ATTACK" || pendingAction.kind === "AMBUSH_ATTACK") &&
+      pendingAction.pickedOptional
+    ) {
+      setPendingAction({
+        ...pendingAction,
+        pickedOptional: false,
+        takeOptional: undefined,
+      });
+      return;
+    }
+    if (pendingAction.kind === "ATTACK" && pendingAction.defender) {
+      setPendingAction({
+        ...pendingAction,
+        defender: undefined,
+      });
+      return;
+    }
+    setPendingAction(null);
+  }, [pendingAction]);
 
   const handleHandCardClick = (handIndex: number) => {
     if (!obs || botThinking || replayInfo) return;
@@ -455,6 +742,12 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       return;
     }
 
+    // Clicking the currently staged hand card cancels it
+    if (pendingAction?.kind === "PLAY_CARD" && pendingAction.handIndex === handIndex) {
+      setPendingAction(null);
+      return;
+    }
+
     const matching = legalActions.filter(
       (a) =>
         (a.type === "PLAY_CARD" || a.type === "DISCARD_CARD" || a.type === "REGROUP_RESOURCE") &&
@@ -463,7 +756,15 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     if (matching.length === 1) {
       sendAction(matching[0]!);
     } else if (matching.length > 1) {
-      setSelectedHandIdx((prev) => (prev === handIndex ? null : handIndex));
+      const numId = obs.self.hand[handIndex];
+      const cardName = numId !== undefined ? getCardFullByNumId(numId).name : `Card #${handIndex + 1}`;
+      commitOrStage({
+        kind: "PLAY_CARD",
+        handIndex,
+        cardName,
+        pickedOptionalCost: false,
+        targets: [],
+      });
     }
   };
 
@@ -489,36 +790,148 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     if (match) sendAction(match);
   };
 
-  const handleEnemyUnitClick = (uid: number) => {
+  const handleTargetRefPick = useCallback(
+    (ref: TargetRef) => {
+      if (!pendingAction || !resolvedPending) return;
+      const key = targetRefKey(ref);
+
+      // If this target is already picked and NOT valid as an additional repeat target, toggle it off
+      const existingIdx = pendingAction.targets.findIndex((t) => targetRefKey(t) === key);
+      const isValidNext =
+        (ref.kind === "UNIT" && resolvedPending.validEffectUnitUids.has(ref.uid)) ||
+        (ref.kind === "COLONY" &&
+          obs &&
+          (ref.player === obs.viewer
+            ? resolvedPending.canTargetSelfColony
+            : resolvedPending.canTargetEnemyColony)) ||
+        (ref.kind === "ENEMY_RESOURCE" && resolvedPending.canTargetEnemyResource);
+
+      if (existingIdx !== -1 && !isValidNext) {
+        setPendingAction({
+          ...pendingAction,
+          targets: pendingAction.targets.filter((_, i) => i !== existingIdx),
+        });
+        return;
+      }
+
+      if (!isValidNext) return;
+      commitOrStage({
+        ...pendingAction,
+        targets: [...pendingAction.targets, ref],
+      });
+    },
+    [commitOrStage, obs, pendingAction, resolvedPending],
+  );
+
+  const handleUnitClick = (unit: UnitInstance, isFriendly: boolean) => {
     if (!obs || botThinking || replayInfo) return;
-    if (obs.phase === "PENDING_AMBUSH") {
-      const ambush = legalActions.find(
-        (a) => a.type === "AMBUSH_ATTACK" && a.defenderUid === uid,
+
+    // 1. If staging an action, route clicks to the active staging step
+    if (pendingAction && resolvedPending) {
+      if (
+        pendingAction.kind === "ATTACK" &&
+        resolvedPending.stage === "PICK_DEFENDER" &&
+        !isFriendly &&
+        resolvedPending.validDefenderUnitUids.has(unit.uid)
+      ) {
+        commitOrStage({
+          ...pendingAction,
+          defender: { kind: "UNIT", uid: unit.uid },
+        });
+        return;
+      }
+
+      if (
+        resolvedPending.stage === "PICK_OPTIONAL_COST" &&
+        resolvedPending.validOptionalCostUids.has(unit.uid)
+      ) {
+        commitOrStage({
+          ...pendingAction,
+          pickedOptionalCost: true,
+          optionalCostUid: unit.uid,
+        });
+        return;
+      }
+
+      if (resolvedPending.stage === "PICK_TARGETS") {
+        const ref: TargetRef = { kind: "UNIT", uid: unit.uid };
+        const alreadyPicked = pendingAction.targets.some(
+          (t) => t.kind === "UNIT" && t.uid === unit.uid,
+        );
+        if (resolvedPending.validEffectUnitUids.has(unit.uid) || alreadyPicked) {
+          handleTargetRefPick(ref);
+          return;
+        }
+      }
+
+      // Clicking the already-selected attacker cancels the staged attack
+      if (pendingAction.kind === "ATTACK" && pendingAction.attackerUid === unit.uid) {
+        setPendingAction(null);
+        return;
+      }
+    }
+
+    // 2. Hot-Drop ambush phase (direct click on enemy unit)
+    if (!isFriendly && obs.phase === "PENDING_AMBUSH") {
+      const ambushMatches = legalActions.filter(
+        (a) => a.type === "AMBUSH_ATTACK" && a.defenderUid === unit.uid,
       );
-      if (ambush) sendAction(ambush);
+      if (ambushMatches.length === 1) {
+        sendAction(ambushMatches[0]!);
+      } else if (ambushMatches.length > 1) {
+        const defCard = getCardFullByNumId(unit.cardNumId);
+        commitOrStage({
+          kind: "AMBUSH_ATTACK",
+          defenderUid: unit.uid,
+          defenderName: defCard.name,
+          pickedOptional: false,
+          pickedOptionalCost: false,
+          targets: [],
+        });
+      }
       return;
     }
-    if (selectedAttackerUid !== null) {
-      const atk = legalActions.find(
-        (a) =>
-          a.type === "ATTACK" &&
-          a.attackerUid === selectedAttackerUid &&
-          a.defender.kind === "UNIT" &&
-          a.defender.uid === uid,
-      );
-      if (atk) sendAction(atk);
+
+    // 3. Start an attack with a friendly ready unit
+    if (isFriendly && attackingUnitUids.has(unit.uid)) {
+      const atkCard = getCardFullByNumId(unit.cardNumId);
+      setPendingAction({
+        kind: "ATTACK",
+        attackerUid: unit.uid,
+        attackerName: atkCard.name,
+        pickedOptional: false,
+        pickedOptionalCost: false,
+        targets: [],
+      });
     }
   };
 
-  const handleEnemyColonyClick = () => {
-    if (selectedAttackerUid === null || botThinking || replayInfo) return;
-    const atk = legalActions.find(
-      (a) =>
-        a.type === "ATTACK" &&
-        a.attackerUid === selectedAttackerUid &&
-        a.defender.kind === "COLONY",
-    );
-    if (atk) sendAction(atk);
+  const handleColonyClick = (isEnemy: boolean) => {
+    if (!obs || botThinking || replayInfo || !pendingAction || !resolvedPending) return;
+    if (
+      isEnemy &&
+      pendingAction.kind === "ATTACK" &&
+      resolvedPending.stage === "PICK_DEFENDER" &&
+      resolvedPending.canHitEnemyColony
+    ) {
+      commitOrStage({
+        ...pendingAction,
+        defender: { kind: "COLONY" },
+      });
+      return;
+    }
+    if (resolvedPending.stage === "PICK_TARGETS") {
+      const targetPlayer: PlayerId = isEnemy ? (obs.viewer === 0 ? 1 : 0) : obs.viewer;
+      const canHit = isEnemy
+        ? resolvedPending.canTargetEnemyColony
+        : resolvedPending.canTargetSelfColony;
+      const alreadyPicked = pendingAction.targets.some(
+        (t) => t.kind === "COLONY" && t.player === targetPlayer,
+      );
+      if (canHit || alreadyPicked) {
+        handleTargetRefPick({ kind: "COLONY", player: targetPlayer });
+      }
+    }
   };
 
   const deployAction = legalActions.find((a) => a.type === "DEPLOY_DIRECTOR");
@@ -527,6 +940,25 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const passAction = legalActions.find((a) => a.type === "PASS");
   const skipResourceAction = legalActions.find((a) => a.type === "SKIP_RESOURCE");
   const skipAmbushAction = legalActions.find((a) => a.type === "SKIP_AMBUSH");
+
+  const handleDirectorCommandClick = () => {
+    if (!obs || botThinking || replayInfo || directorActions.length === 0) return;
+    if (pendingAction?.kind === "ACTIVATE_DIRECTOR") {
+      setPendingAction(null);
+      return;
+    }
+    if (directorActions.length === 1) {
+      sendAction(directorActions[0]!);
+    } else {
+      const dir = getCardFullByNumId(obs.self.directorCardNumId);
+      commitOrStage({
+        kind: "ACTIVATE_DIRECTOR",
+        cardName: dir.name,
+        pickedOptionalCost: false,
+        targets: [],
+      });
+    }
+  };
 
   const opponentManifestRows = useMemo(
     () => (obs ? buildOpponentManifestRows(obs) : []),
@@ -543,13 +975,28 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
 
   const renderUnitTile = (unit: UnitInstance, isFriendly: boolean) => {
     const { card, atk, maxHp } = getUnitDisplayStats(unit);
-    const canAttack = isFriendly && attackingUnitUids.has(unit.uid);
-    const isSelected = isFriendly && selectedAttackerUid === unit.uid;
-    const isValidTarget =
+    const canAttack = !pendingAction && isFriendly && attackingUnitUids.has(unit.uid);
+    const isSelectedAttacker =
+      isFriendly && pendingAction?.kind === "ATTACK" && pendingAction.attackerUid === unit.uid;
+    const isValidAttackTarget =
       !isFriendly &&
-      (validAttackDefendersForSelected.unitUids.has(unit.uid) ||
-        (obs?.phase === "PENDING_AMBUSH" &&
+      ((pendingAction?.kind === "ATTACK" &&
+        resolvedPending?.stage === "PICK_DEFENDER" &&
+        resolvedPending.validDefenderUnitUids.has(unit.uid)) ||
+        (!pendingAction &&
+          obs?.phase === "PENDING_AMBUSH" &&
           legalActions.some((a) => a.type === "AMBUSH_ATTACK" && a.defenderUid === unit.uid)));
+    const isValidCostTarget =
+      resolvedPending?.stage === "PICK_OPTIONAL_COST" &&
+      resolvedPending.validOptionalCostUids.has(unit.uid);
+    const isValidEffectTarget =
+      resolvedPending?.stage === "PICK_TARGETS" &&
+      resolvedPending.validEffectUnitUids.has(unit.uid);
+    const pickedTargetIdx = pendingAction
+      ? pendingAction.targets.findIndex((t) => t.kind === "UNIT" && t.uid === unit.uid)
+      : -1;
+    const isPickedCost =
+      pendingAction?.pickedOptionalCost && pendingAction.optionalCostUid === unit.uid;
 
     const basePrimitives: readonly Primitive[] =
       card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
@@ -586,23 +1033,30 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         key={unit.uid}
         className={`unit-tile unit-board-tile ${unit.exhausted ? "exhausted" : ""} ${
           canAttack ? "can-attack" : ""
-        } ${isSelected ? "selected" : ""} ${isValidTarget ? "valid-target" : ""}`}
+        } ${isSelectedAttacker ? "selected" : ""} ${
+          isValidAttackTarget ? "valid-target" : ""
+        } ${isValidEffectTarget ? "valid-effect-target" : ""} ${
+          isValidCostTarget ? "valid-cost-target" : ""
+        } ${pickedTargetIdx !== -1 || isPickedCost ? "picked-target" : ""}`}
         data-testid={`board-tile-${card.id}`}
         data-doctrine={frame.doctrine}
         data-frame-variant={frame.variant}
         style={{ padding: 0, background: "transparent", border: "none", width: "130px" }}
-        onClick={() => {
-          if (isFriendly && canAttack) {
-            setSelectedAttackerUid((prev) => (prev === unit.uid ? null : unit.uid));
-          } else if (!isFriendly && isValidTarget) {
-            handleEnemyUnitClick(unit.uid);
-          }
-        }}
+        onClick={() => handleUnitClick(unit, isFriendly)}
         onMouseEnter={(e) => showPreview(card, e.clientX)}
         onMouseLeave={() => showPreview(null)}
         title={`${card.name} — ${atk}/${Math.max(0, maxHp - unit.damage)}`}
-        dangerouslySetInnerHTML={{ __html: tileSvg }}
-      />
+      >
+        <div dangerouslySetInnerHTML={{ __html: tileSvg }} />
+        {pickedTargetIdx !== -1 && (
+          <span className="target-order-badge" data-testid="target-order-badge">
+            #{pickedTargetIdx + 1}
+          </span>
+        )}
+        {isPickedCost && (
+          <span className="target-order-badge target-cost-badge">COST</span>
+        )}
+      </div>
     );
   };
 
@@ -616,11 +1070,55 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const oppColonyHp = obs ? Math.max(0, oppColonyMaxHp - obs.opponent.colonyDamage) : 30;
   const oppDirector = obs ? getCardFullByNumId(obs.opponent.directorCardNumId) : null;
 
-  // Compact legal action buttons for keyboard/quick play & Gate 5 smoke test
-  const quickLegalActions = useMemo(() => legalActions.slice(0, 12), [legalActions]);
-
   const isPlayerTurn = Boolean(obs && obs.activePlayer === obs.viewer && obs.phase !== "GAME_OVER");
   const isOpponentTurn = Boolean(obs && obs.activePlayer !== obs.viewer && obs.phase !== "GAME_OVER");
+
+  const enemyColonyAttackable = Boolean(
+    pendingAction?.kind === "ATTACK" &&
+      resolvedPending?.stage === "PICK_DEFENDER" &&
+      resolvedPending.canHitEnemyColony,
+  );
+  const enemyColonyEffectTargetable = Boolean(
+    resolvedPending?.stage === "PICK_TARGETS" && resolvedPending.canTargetEnemyColony,
+  );
+  const selfColonyEffectTargetable = Boolean(
+    resolvedPending?.stage === "PICK_TARGETS" && resolvedPending.canTargetSelfColony,
+  );
+
+  const pendingSummary = useMemo(() => {
+    if (!pendingAction || !resolvedPending || !obs) return null;
+    const label =
+      pendingAction.kind === "PLAY_CARD"
+        ? `Playing ${pendingAction.cardName}`
+        : pendingAction.kind === "ACTIVATE_DIRECTOR"
+          ? `Command: ${pendingAction.cardName}`
+          : pendingAction.kind === "ATTACK"
+            ? `Attacking with ${pendingAction.attackerName}`
+            : `Hot-Drop → ${pendingAction.defenderName}`;
+
+    let stepText = "";
+    if (resolvedPending.stage === "PICK_DEFENDER") {
+      stepText = "Click a highlighted enemy unit or Enemy Colony";
+    } else if (resolvedPending.stage === "PICK_OPTIONAL_TRIGGER") {
+      stepText = "Trigger optional On Attack ability?";
+    } else if (resolvedPending.stage === "PICK_OPTIONAL_COST") {
+      stepText = resolvedPending.canSkipOptionalCost
+        ? "Click a highlighted unit to pay optional cost, or Skip"
+        : "Click a highlighted unit to pay cost";
+    } else if (resolvedPending.stage === "PICK_TARGETS") {
+      const pickedCount = pendingAction.targets.length;
+      const totalStr =
+        resolvedPending.minTotalTargets === resolvedPending.maxTotalTargets
+          ? `${pickedCount + 1} of ${resolvedPending.maxTotalTargets}`
+          : `${pickedCount + 1} (up to ${resolvedPending.maxTotalTargets})`;
+      stepText = `Click highlighted target ${totalStr}`;
+    } else {
+      stepText = "Ready to confirm";
+    }
+
+    const pickedNames = pendingAction.targets.map((t) => formatTargetRef(t, obs));
+    return { label, stepText, pickedNames };
+  }, [obs, pendingAction, resolvedPending]);
 
   const phasePrompt = useMemo(() => {
     if (!obs) return "Initializing simulation…";
@@ -628,7 +1126,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       return obs.winner === obs.viewer ? "Victory — Enemy Colony neutralized" : "Defeat — Colony lost";
     }
     if (botThinking) return "Bot computing tactical response…";
-    if (selectedAttackerUid !== null) return "Click an enemy unit in the same arena or the Enemy Colony";
+    if (pendingSummary) return `${pendingSummary.label} — ${pendingSummary.stepText}`;
     switch (obs.phase) {
       case "SETUP_MULLIGAN":
         return "Click cards to mark for partial mulligan, then confirm";
@@ -646,7 +1144,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
           ? "Play a card, click a ready unit to attack, or Pass / Claim Priority"
           : "Waiting for opponent…";
     }
-  }, [botThinking, isPlayerTurn, obs, selectedAttackerUid, setupResourceSelection.length]);
+  }, [botThinking, isPlayerTurn, obs, pendingSummary, setupResourceSelection.length]);
 
   const handCardWidth = obs && obs.self.hand.length >= 7 ? 104 : 114;
 
@@ -701,6 +1199,17 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
           >
             Log ({actionLog.length})
           </button>
+          {!replayInfo && (
+            <button
+              type="button"
+              className={`btn btn-sm ${activeDrawer === "actions" ? "btn-primary" : ""}`}
+              onClick={() => setActiveDrawer((d) => (d === "actions" ? null : "actions"))}
+              data-testid="drawer-actions-btn"
+              title="Inspect or execute raw legal action space (AI / debug view)"
+            >
+              Action Space ({legalActions.length})
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-primary btn-sm"
@@ -955,9 +1464,9 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
           {obs && (
             <div
               className={`colony-plate opp-colony ${
-                validAttackDefendersForSelected.canHitColony ? "valid-target" : ""
-              }`}
-              onClick={handleEnemyColonyClick}
+                enemyColonyAttackable ? "valid-target" : ""
+              } ${enemyColonyEffectTargetable ? "valid-effect-target" : ""}`}
+              onClick={() => handleColonyClick(true)}
               onMouseEnter={(e) => oppColony && showPreview(oppColony, e.clientX)}
               onMouseLeave={() => showPreview(null)}
             >
@@ -973,8 +1482,11 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                   style={{ width: `${Math.round((oppColonyHp / oppColonyMaxHp) * 100)}%` }}
                 />
               </div>
-              {validAttackDefendersForSelected.canHitColony && (
+              {enemyColonyAttackable && (
                 <div className="colony-attack-cta mono">CLICK TO ATTACK COLONY</div>
+              )}
+              {enemyColonyEffectTargetable && (
+                <div className="colony-effect-cta mono">CLICK TO TARGET COLONY</div>
               )}
             </div>
           )}
@@ -1037,6 +1549,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
+                      data-testid="turn-hub-mulligan-btn"
                       onClick={handleConfirmMulligan}
                     >
                       {mulliganSelection.length === 0
@@ -1048,6 +1561,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
+                      data-testid="turn-hub-confirm-res-btn"
                       disabled={setupResourceSelection.length !== 2}
                       onClick={handleConfirmSetupResources}
                     >
@@ -1058,16 +1572,18 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-amber btn-sm"
+                      data-testid="turn-hub-deploy-btn"
                       onClick={() => sendAction(deployAction)}
                     >
                       {obs?.self.directorDeployCount === 1 ? "Redeploy (+2)" : "Deploy Director"}
                     </button>
                   )}
-                  {directorActions.length === 1 && (
+                  {directorActions.length > 0 && (
                     <button
                       type="button"
-                      className="btn btn-sm"
-                      onClick={() => sendAction(directorActions[0]!)}
+                      className={`btn btn-sm ${pendingAction?.kind === "ACTIVATE_DIRECTOR" ? "btn-amber" : ""}`}
+                      data-testid="turn-hub-command-btn"
+                      onClick={handleDirectorCommandClick}
                     >
                       Command Action
                     </button>
@@ -1076,6 +1592,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-primary btn-sm"
+                      data-testid="turn-hub-priority-btn"
                       onClick={() => sendAction(claimPriorityAction)}
                     >
                       Claim Priority
@@ -1085,6 +1602,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-sm"
+                      data-testid="turn-hub-pass-btn"
                       onClick={() => sendAction(passAction)}
                     >
                       Pass
@@ -1094,6 +1612,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-sm"
+                      data-testid="turn-hub-skip-res-btn"
                       onClick={() => sendAction(skipResourceAction)}
                     >
                       Skip Resource
@@ -1103,6 +1622,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <button
                       type="button"
                       className="btn btn-sm"
+                      data-testid="turn-hub-skip-ambush-btn"
                       onClick={() => sendAction(skipAmbushAction)}
                     >
                       Skip Hot-Drop
@@ -1118,9 +1638,9 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
             <div
               className={`director-plate self-director ${obs.self.directorExhausted ? "exhausted" : ""} ${
                 deployAction || directorActions.length > 0 ? "actionable" : ""
-              }`}
+              } ${pendingAction?.kind === "ACTIVATE_DIRECTOR" ? "is-staged" : ""}`}
               onClick={() => {
-                if (directorActions.length === 1) sendAction(directorActions[0]!);
+                if (directorActions.length > 0) handleDirectorCommandClick();
                 else if (deployAction) sendAction(deployAction);
               }}
               onMouseEnter={(e) => selfDirector && showPreview(selfDirector, e.clientX)}
@@ -1140,7 +1660,10 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
           {/* Your Colony */}
           {obs && (
             <div
-              className="colony-plate self-colony"
+              className={`colony-plate self-colony ${
+                selfColonyEffectTargetable ? "valid-effect-target" : ""
+              }`}
+              onClick={() => handleColonyClick(false)}
               onMouseEnter={(e) => selfColony && showPreview(selfColony, e.clientX)}
               onMouseLeave={() => showPreview(null)}
             >
@@ -1156,6 +1679,9 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                   style={{ width: `${Math.round((selfColonyHp / selfColonyMaxHp) * 100)}%` }}
                 />
               </div>
+              {selfColonyEffectTargetable && (
+                <div className="colony-effect-cta mono">CLICK TO TARGET COLONY</div>
+              )}
             </div>
           )}
         </aside>
@@ -1183,9 +1709,174 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         </section>
       </div>
 
-      {/* Bottom Dock: Your Economy + Pre-Mulligan Briefing + Horizontal Hand + Quick Legal Actions */}
+      {/* Bottom Dock: Your Economy + Interactive Staging Bar + Horizontal Hand */}
       {obs && (
         <div className="play-bottom-dock">
+          {/* Interactive Action Staging Bar (floating cleanly above economy/hand whenever an uncommitted action is in progress) */}
+          {(pendingSummary ||
+            (obs.phase === "SETUP_MULLIGAN" && mulliganSelection.length > 0) ||
+            (obs.phase === "SETUP_RESOURCES" && setupResourceSelection.length > 0)) && (
+            <div className="action-staging-bar" data-testid="action-staging-bar">
+              {pendingAction && pendingSummary && resolvedPending ? (
+                <>
+                  <div className="play-hud-group">
+                    <span className="badge badge-cyan">{pendingSummary.label}</span>
+                    <span className="mono" style={{ fontSize: "11px", color: "var(--text-primary)" }}>
+                      {pendingSummary.stepText}
+                    </span>
+                    {pendingSummary.pickedNames.length > 0 && (
+                      <span className="mono" style={{ fontSize: "10px", color: "var(--accent-emerald)" }}>
+                        Picked: {pendingSummary.pickedNames.map((n, i) => `#${i + 1} ${n}`).join(" · ")}
+                      </span>
+                    )}
+                  </div>
+                  <div className="play-hud-group">
+                    {resolvedPending.stage === "PICK_OPTIONAL_TRIGGER" &&
+                      (pendingAction.kind === "ATTACK" || pendingAction.kind === "AMBUSH_ATTACK") && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() =>
+                              commitOrStage({ ...pendingAction, pickedOptional: true, takeOptional: true })
+                            }
+                          >
+                            Use Optional Ability
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() =>
+                              commitOrStage({ ...pendingAction, pickedOptional: true, takeOptional: false })
+                            }
+                          >
+                            Skip Optional
+                          </button>
+                        </>
+                      )}
+                    {resolvedPending.stage === "PICK_OPTIONAL_COST" &&
+                      resolvedPending.canSkipOptionalCost && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={() =>
+                            commitOrStage({
+                              ...pendingAction,
+                              pickedOptionalCost: true,
+                              optionalCostUid: undefined,
+                            })
+                          }
+                        >
+                          Skip Optional Cost
+                        </button>
+                      )}
+                    {resolvedPending.stage === "PICK_TARGETS" &&
+                      resolvedPending.canTargetEnemyResource && (
+                        <button
+                          type="button"
+                          className="btn btn-amber btn-sm"
+                          onClick={() => handleTargetRefPick({ kind: "ENEMY_RESOURCE" })}
+                        >
+                          Target Enemy Resource
+                        </button>
+                      )}
+                    {resolvedPending.exactAction && resolvedPending.hasMoreTargets && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        data-testid="staging-confirm-btn"
+                        onClick={() => sendAction(resolvedPending.exactAction!)}
+                      >
+                        Confirm ({pendingAction.targets.length} target
+                        {pendingAction.targets.length === 1 ? "" : "s"})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      data-testid="staging-undo-btn"
+                      onClick={undoPendingStep}
+                    >
+                      ↩ Undo
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      data-testid="staging-cancel-btn"
+                      onClick={() => setPendingAction(null)}
+                    >
+                      ✕ Cancel
+                    </button>
+                  </div>
+                </>
+              ) : obs.phase === "SETUP_MULLIGAN" ? (
+                <>
+                  <span className="mono" style={{ fontSize: "11px", color: "var(--text-primary)" }}>
+                    Partial Mulligan: {mulliganSelection.length} card
+                    {mulliganSelection.length === 1 ? "" : "s"} marked to redraw
+                  </span>
+                  <div className="play-hud-group">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleConfirmMulligan}
+                    >
+                      Confirm Mulligan ({mulliganSelection.length})
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      data-testid="staging-undo-btn"
+                      onClick={() => setMulliganSelection((prev) => prev.slice(0, -1))}
+                    >
+                      ↩ Undo
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      data-testid="staging-cancel-btn"
+                      onClick={() => setMulliganSelection([])}
+                    >
+                      ✕ Clear
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="mono" style={{ fontSize: "11px", color: "var(--text-primary)" }}>
+                    Initial Public Manifest: {setupResourceSelection.length}/2 cards selected
+                  </span>
+                  <div className="play-hud-group">
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      disabled={setupResourceSelection.length !== 2}
+                      onClick={handleConfirmSetupResources}
+                    >
+                      Confirm 2 Resources
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      data-testid="staging-undo-btn"
+                      onClick={() => setSetupResourceSelection((prev) => prev.slice(0, -1))}
+                    >
+                      ↩ Undo
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      data-testid="staging-cancel-btn"
+                      onClick={() => setSetupResourceSelection([])}
+                    >
+                      ✕ Clear
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           {/* Your Economy & Prompt Strip */}
           <div className={`play-econ-strip self-econ ${isPlayerTurn ? "is-active" : ""}`}>
             <div className="play-hud-group">
@@ -1243,32 +1934,6 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
             </div>
           </div>
 
-          {/* Multi-target floating picker when a clicked hand card has >1 legal target */}
-          {selectedHandActions.length > 1 && (
-            <div className="target-picker-bar">
-              <span className="mono" style={{ fontSize: "11px", color: "var(--accent-amber)", fontWeight: 700 }}>
-                CHOOSE TARGET:
-              </span>
-              {selectedHandActions.map((act, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => sendAction(act)}
-                >
-                  {describeAction(act, obs)}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setSelectedHandIdx(null)}
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-
           {/* Horizontal Single-Row Hand */}
           <div className="play-hand-row">
             {obs.self.hand.length === 0 ? (
@@ -1289,8 +1954,9 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                   obs.phase === "SETUP_MULLIGAN" && mulliganSelection.includes(idx);
                 const isMarkedResource =
                   obs.phase === "SETUP_RESOURCES" && setupResourceSelection.includes(idx);
-                const isSelected =
-                  selectedHandIdx === idx || isMarkedResource || isMarkedMulligan;
+                const isStagedCard =
+                  pendingAction?.kind === "PLAY_CARD" && pendingAction.handIndex === idx;
+                const isSelected = isStagedCard || isMarkedResource || isMarkedMulligan;
 
                 return (
                   <div
@@ -1298,6 +1964,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     className={`play-hand-card ${isPlayable ? "playable" : ""} ${
                       isSelected ? "selected" : ""
                     }`}
+                    data-testid={`hand-card-${idx}`}
                     style={{ width: `${handCardWidth}px` }}
                     onClick={() => handleHandCardClick(idx)}
                     onMouseEnter={(e) => showPreview(card, e.clientX)}
@@ -1311,11 +1978,19 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     <div className="play-hand-card-foot">
                       <span
                         className={`badge ${
-                          isMarkedMulligan || isMarkedResource ? "badge-amber" : "badge-cyan"
+                          isMarkedMulligan || isMarkedResource || isStagedCard
+                            ? "badge-amber"
+                            : "badge-cyan"
                         }`}
                         style={{ fontSize: "9px", padding: "1px 5px" }}
                       >
-                        {isMarkedMulligan ? "REDRAW" : isMarkedResource ? "RES" : `COST ${effCost}`}
+                        {isMarkedMulligan
+                          ? "REDRAW"
+                          : isMarkedResource
+                            ? "RES"
+                            : isStagedCard
+                              ? "TARGETING"
+                              : `COST ${effCost}`}
                       </span>
                       <span className="mono" style={{ fontSize: "9px", color: "var(--text-muted)" }}>
                         #{idx + 1}
@@ -1326,28 +2001,6 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
               })
             )}
           </div>
-
-          {/* Single-Row Scrollable Legal Actions Strip (1-click access & Gate 5 smoke test) */}
-          {!replayInfo && legalActions.length > 0 && (
-            <div className="play-quick-actions">
-              <span className="mono" style={{ fontSize: "10px", color: "var(--text-muted)", flexShrink: 0 }}>
-                ACTIONS ({legalActions.length}):
-              </span>
-              {quickLegalActions.map((act, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className="btn btn-sm"
-                  data-testid="legal-action-btn"
-                  disabled={botThinking}
-                  onClick={() => sendAction(act)}
-                  style={{ flexShrink: 0 }}
-                >
-                  {describeAction(act, obs)}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       )}
 
@@ -1367,7 +2020,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         </div>
       )}
 
-      {/* Slide-Over Drawers (Setup & Puzzles / Opponent Manifest / Telemetry Log) */}
+      {/* Slide-Over Drawers (Setup & Puzzles / Opponent Manifest / Telemetry Log / AI Action Space) */}
       {activeDrawer && (
         <div className="play-drawer-backdrop" onClick={() => setActiveDrawer(null)}>
           <aside
@@ -1380,6 +2033,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                 {activeDrawer === "setup" && "Match Setup & Puzzles"}
                 {activeDrawer === "manifest" && `Opponent Manifest (${opponentRemainingCount} left)`}
                 {activeDrawer === "log" && `Telemetry Log (${actionLog.length})`}
+                {activeDrawer === "actions" && `Legal Action Space (${legalActions.length})`}
               </h2>
               <button
                 type="button"
@@ -1598,6 +2252,34 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                         </span>{" "}
                         <strong>{entry.player === 0 ? "YOU" : "BOT"}:</strong> {entry.summary}
                       </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {activeDrawer === "actions" && obs && (
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <p className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
+                    Raw deterministic legal action space ({legalActions.length} actions). Click any entry to execute directly.
+                  </p>
+                  {legalActions.length === 0 ? (
+                    <div className="action-log-item">No legal actions available.</div>
+                  ) : (
+                    legalActions.map((act, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="btn btn-sm"
+                        data-testid="legal-action-btn"
+                        disabled={botThinking}
+                        style={{ justifyContent: "flex-start", textAlign: "left" }}
+                        onClick={() => {
+                          sendAction(act);
+                          setActiveDrawer(null);
+                        }}
+                      >
+                        {describeAction(act, obs)}
+                      </button>
                     ))
                   )}
                 </div>
