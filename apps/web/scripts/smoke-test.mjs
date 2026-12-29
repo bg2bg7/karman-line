@@ -83,12 +83,27 @@ async function run() {
       pageErrors.push(err.message);
     });
 
-    // 3. Check /cards renders all 120 procedurally generated SVG cards
+    // 3. Check /cards renders all 120 procedurally generated SVG cards + filtered modal carousel navigation
     await page.goto(`${baseUrl}/cards`, { waitUntil: "networkidle" });
     await page.waitForSelector("svg", { timeout: 10000 });
     const cardSvgCount = await page.locator('svg[viewBox="0 0 252 352"]').count();
     assert(cardSvgCount === 120, `Expected 120 rendered card SVGs on /cards, found ${cardSvgCount}`);
-    console.log(`[Gate 5] Verified /cards renders all ${cardSvgCount} procedurally generated SVG cards`);
+    await page.locator('select[aria-label="Filter by card type"]').selectOption("DIRECTOR");
+    await page.waitForTimeout(80);
+    await page.locator(".cards-grid .card-tile-wrap").first().click();
+    await page.waitForSelector('[data-testid="card-detail-modal"]', { timeout: 5000 });
+    const title1 = await page.locator('[data-testid="modal-card-title"]').textContent();
+    const pos1 = await page.locator('[data-testid="modal-card-position"]').textContent();
+    assert(pos1?.trim() === "1 / 8", `Expected modal position "1 / 8" for Directors, got "${pos1}"`);
+    await page.locator('[data-testid="modal-next-card-btn"]').click();
+    const title2 = await page.locator('[data-testid="modal-card-title"]').textContent();
+    const pos2 = await page.locator('[data-testid="modal-card-position"]').textContent();
+    assert(pos2?.trim() === "2 / 8" && title2 !== title1, `Expected Next button to advance modal (got ${pos2}: ${title2})`);
+    await page.keyboard.press("ArrowLeft");
+    const posBack = await page.locator('[data-testid="modal-card-position"]').textContent();
+    assert(posBack?.trim() === "1 / 8", `Expected ArrowLeft to return to "1 / 8", got "${posBack}"`);
+    await page.keyboard.press("Escape");
+    console.log(`[Gate 5] Verified /cards renders all ${cardSvgCount} SVG cards + filtered modal carousel navigation`);
 
     // 4. Check /rules (8 TOC anchors, CardChip hover preview, mobile TOC collapse) and /decks
     await page.goto(`${baseUrl}/rules`, { waitUntil: "networkidle" });
