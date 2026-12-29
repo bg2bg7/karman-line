@@ -67,21 +67,32 @@ export function chooseSetupOrRegroupAction(
 
   switch (state.phase) {
     case "SETUP_MULLIGAN": {
+      // Lightweight curve heuristic: keep low-cost units/answers (<= 3), toss clunky late-game cards (>= 5, or >= 4 if lacking early plays)
       let earlyUnits = 0;
-      let playableEarly = 0;
+      const effCosts: number[] = [];
       for (let i = 0; i < player.hand.length; i++) {
         const cardNumId = player.hand[i]!;
         const card = getCardMech(cardNumId, format);
         const effCost = computeEffectiveCost(state, active, cardNumId, format);
+        effCosts.push(effCost);
         if (effCost <= 2 && card.cardType === "UNIT") earlyUnits++;
-        if (effCost <= 3) playableEarly++;
       }
-      const wantKeep = earlyUnits >= 1 && playableEarly >= 2;
-      const targetType = wantKeep ? "KEEP_HAND" : "MULLIGAN";
-      for (let i = 0; i < legalActions.length; i++) {
-        if (legalActions[i]!.type === targetType) return legalActions[i]!;
+
+      const tossIndices: number[] = [];
+      for (let i = 0; i < player.hand.length; i++) {
+        const card = getCardMech(player.hand[i]!, format);
+        const effCost = effCosts[i]!;
+        const isHighCost = effCost >= 5 || (earlyUnits === 0 && effCost >= 4);
+        const isClunkyEvent = earlyUnits === 0 && card.cardType === "EVENT" && effCost >= 3;
+        if (isHighCost || isClunkyEvent) {
+          tossIndices.push(i);
+        }
       }
-      return legalActions[0]!;
+
+      if (tossIndices.length === 0) {
+        return { type: "KEEP_HAND" };
+      }
+      return { type: "MULLIGAN", cardIndices: tossIndices };
     }
 
     case "SETUP_RESOURCES": {

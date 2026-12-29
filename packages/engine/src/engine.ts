@@ -100,8 +100,21 @@ export function getLegalActions(state: GameState, format: CompiledFormat): GameA
     case "GAME_OVER":
       return actions;
 
-    case "SETUP_MULLIGAN":
-      return [{ type: "KEEP_HAND" }, { type: "MULLIGAN" }];
+    case "SETUP_MULLIGAN": {
+      const actions: GameAction[] = [{ type: "KEEP_HAND" }];
+      const n = player.hand.length;
+      const maxMask = 1 << n;
+      for (let mask = 1; mask < maxMask; mask++) {
+        const cardIndices: number[] = [];
+        for (let i = 0; i < n; i++) {
+          if ((mask & (1 << i)) !== 0) {
+            cardIndices.push(i);
+          }
+        }
+        actions.push({ type: "MULLIGAN", cardIndices });
+      }
+      return actions;
+    }
 
     case "SETUP_RESOURCES": {
       const n = player.hand.length;
@@ -270,13 +283,14 @@ export function getLegalActions(state: GameState, format: CompiledFormat): GameA
         }
       }
 
-      // 4. DEPLOY_DIRECTOR
-      if (player.directorInCommand && !player.directorDeployedOnce) {
+      // 4. DEPLOY_DIRECTOR (initial deploy at deployCost, 2nd deploy at deployCost + 2)
+      if (player.directorInCommand && player.directorDeployCount < 2) {
         const dir = getCardMech(player.directorCardNumId, format) as DirectorCardMech;
+        const requiredResources = dir.deployCost + (player.directorDeployCount === 1 ? 2 : 0);
         const arenaCount =
           dir.arena === "SURFACE" ? player.surface.length : player.orbital.length;
         if (
-          player.totalResources >= dir.deployCost &&
+          player.totalResources >= requiredResources &&
           arenaCount < format.rulesFlags.maxArenaUnits
         ) {
           actions.push({ type: "DEPLOY_DIRECTOR" });
@@ -340,10 +354,8 @@ function enterRegroup(state: GameState, format: CompiledFormat): void {
 function finishRegroupAndStartNextRound(state: GameState, format: CompiledFormat): void {
   for (let pIdx = 0; pIdx < 2; pIdx++) {
     const p = state.players[pIdx as PlayerId];
-    // Bank up to 1 unspent ready resource into the Capacitor (cap 2) for Events & Command Actions
-    if (p.readyResources > 0) {
-      p.capacitor = Math.min(2, p.capacitor + 1);
-    }
+    // One-Slot Capacitor: if readyResources >= 1, charge to 1; otherwise reset to 0 (no multi-round hoarding)
+    p.capacitor = p.readyResources >= 1 ? 1 : 0;
     p.eventCostTaxThisRound = 0;
     p.nextPlayDiscount = null;
     p.playedOrbitalThisRound = false;
@@ -410,14 +422,37 @@ export function step(
   switch (next.phase) {
     case "SETUP_MULLIGAN": {
       if (action.type === "MULLIGAN") {
-        for (let i = 0; i < player.hand.length; i++) {
-          player.deck.push(player.hand[i]!);
+        const handLen = player.hand.length;
+        const indices =
+          action.cardIndices !== undefined
+            ? action.cardIndices
+            : Array.from({ length: handLen }, (_, i) => i);
+
+        // Validate unique in-bounds indices
+        const seen = new Set<number>();
+        for (let i = 0; i < indices.length; i++) {
+          const idx = indices[i]!;
+          if (!Number.isInteger(idx) || idx < 0 || idx >= handLen || seen.has(idx)) {
+            throw new Error(`Invalid MULLIGAN cardIndices: [${indices.join(", ")}]`);
+          }
+          seen.add(idx);
         }
-        player.hand = [];
-        shuffleInPlace(next.rng, player.deck);
-        const drawCount = Math.min(6, player.deck.length);
-        for (let i = 0; i < drawCount; i++) {
-          player.hand.push(player.deck.pop()!);
+
+        if (seen.size > 0) {
+          const kept: number[] = [];
+          for (let i = 0; i < handLen; i++) {
+            if (seen.has(i)) {
+              player.deck.push(player.hand[i]!);
+            } else {
+              kept.push(player.hand[i]!);
+            }
+          }
+          player.hand = kept;
+          shuffleInPlace(next.rng, player.deck);
+          const drawCount = Math.min(seen.size, player.deck.length);
+          for (let i = 0; i < drawCount; i++) {
+            player.hand.push(player.deck.pop()!);
+          }
         }
       } else if (action.type !== "KEEP_HAND") {
         throw new Error(`Invalid action ${action.type} in SETUP_MULLIGAN`);
@@ -723,12 +758,15 @@ export function step(
         }
 
         case "DEPLOY_DIRECTOR": {
-          if (!player.directorInCommand || player.directorDeployedOnce) {
+          if (!player.directorInCommand || player.directorDeployCount >= 2) {
             throw new Error("Director cannot be deployed");
           }
           const dir = getCardMech(player.directorCardNumId, format) as DirectorCardMech;
-          if (player.totalResources < dir.deployCost) {
-            throw new Error("Insufficient total resources to deploy Director");
+          const requiredResources = dir.deployCost + (player.directorDeployCount === 1 ? 2 : 0);
+          if (player.totalResources < requiredResources) {
+            throw new Error(
+              `Insufficient total resources to deploy Director (need ${requiredResources}, have ${player.totalResources})`,
+            );
           }
           const arenaArr = dir.arena === "SURFACE" ? player.surface : player.orbital;
           if (arenaArr.length >= format.rulesFlags.maxArenaUnits) {
@@ -737,7 +775,7 @@ export function step(
 
           player.directorInCommand = false;
           player.directorExhausted = false;
-          player.directorDeployedOnce = true;
+          player.directorDeployCount = (player.directorDeployCount + 1) as 0 | 1 | 2;
 
           // Newly deployed Director enters READY
           const dirUnit = makeUnitInstance(

@@ -89,9 +89,9 @@ describe("Ballistic Lock Prover & Retrograde Analyzer", () => {
     state.players[1].readyResources = 1;
     state.players[1].hand = [numId("KIN-02")];
     state.players[0].directorExhausted = true;
-    state.players[0].directorDeployedOnce = true;
+    state.players[0].directorDeployCount = 2;
     state.players[1].directorExhausted = true;
-    state.players[1].directorDeployedOnce = true;
+    state.players[1].directorDeployCount = 2;
 
     const openObs = redactStateForPlayer(state, 0, true);
     const hiddenObs = redactStateForPlayer(state, 0, false);

@@ -212,7 +212,7 @@ function clonePlayerState(p: PlayerState): PlayerState {
     directorCardNumId: p.directorCardNumId,
     directorInCommand: p.directorInCommand,
     directorExhausted: p.directorExhausted,
-    directorDeployedOnce: p.directorDeployedOnce,
+    directorDeployCount: p.directorDeployCount,
     totalResources: p.totalResources,
     readyResources: p.readyResources,
     capacitor: p.capacitor,
@@ -313,7 +313,7 @@ function buildPlayerState(
     directorCardNumId,
     directorInCommand: true,
     directorExhausted: false,
-    directorDeployedOnce: false,
+    directorDeployCount: 0,
     totalResources: 0,
     readyResources: 0,
     capacitor: 0,
@@ -470,10 +470,9 @@ export function spendResourcesForCost(
   allowCapacitor: boolean,
 ): void {
   let remaining = cost;
-  if (allowCapacitor && player.capacitor > 0 && remaining > 0) {
-    const useCap = Math.min(player.capacitor, remaining);
-    player.capacitor -= useCap;
-    remaining -= useCap;
+  if (allowCapacitor && player.capacitor === 1 && remaining > 0) {
+    player.capacitor = 0;
+    remaining -= 1;
   }
   if (remaining > 0) {
     const useReady = Math.min(player.readyResources, remaining);

@@ -196,6 +196,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   // Interactive selection states
   const [selectedAttackerUid, setSelectedAttackerUid] = useState<number | null>(null);
   const [selectedHandIdx, setSelectedHandIdx] = useState<number | null>(null);
+  const [mulliganSelection, setMulliganSelection] = useState<number[]>([]);
   const [setupResourceSelection, setSetupResourceSelection] = useState<number[]>([]);
   const [inspectedCard, setInspectedCard] = useState<CardFull | null>(null);
 
@@ -411,6 +412,13 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const handleHandCardClick = (handIndex: number) => {
     if (!obs || botThinking || replayInfo) return;
 
+    if (obs.phase === "SETUP_MULLIGAN") {
+      setMulliganSelection((prev) =>
+        prev.includes(handIndex) ? prev.filter((i) => i !== handIndex) : [...prev, handIndex],
+      );
+      return;
+    }
+
     if (obs.phase === "SETUP_RESOURCES") {
       setSetupResourceSelection((prev) => {
         if (prev.includes(handIndex)) return prev.filter((i) => i !== handIndex);
@@ -430,6 +438,16 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     } else if (matching.length > 1) {
       setSelectedHandIdx((prev) => (prev === handIndex ? null : handIndex));
     }
+  };
+
+  const handleConfirmMulligan = () => {
+    if (mulliganSelection.length === 0) {
+      sendAction({ type: "KEEP_HAND" });
+    } else {
+      const sorted = [...mulliganSelection].sort((a, b) => a - b);
+      sendAction({ type: "MULLIGAN", cardIndices: sorted });
+    }
+    setMulliganSelection([]);
   };
 
   const handleConfirmSetupResources = () => {
@@ -1044,9 +1062,51 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                 <span className="badge badge-cyan">
                   RES {obs.opponent.readyResources}/{obs.opponent.totalResources}
                 </span>
+                <span
+                  className={`badge ${obs.opponent.capacitor === 1 ? "badge-emerald" : ""}`}
+                  title="Opponent One-Slot Capacitor (Events / Command Actions only)"
+                >
+                  CAP [{obs.opponent.capacitor}/1]
+                </span>
+                {obs.opponent.hasDeltaVCell && (
+                  <span className="badge badge-amber" title="Player 2 single-use +1 Delta-V Cell">
+                    ΔV +1
+                  </span>
+                )}
                 <span className="badge">HAND {obs.opponent.handCount}</span>
                 <span className="badge">DECK {obs.opponent.deckCount}</span>
               </div>
+              {obs.opponent.resourcedCardNumIds.length > 0 && (
+                <div
+                  className="mono"
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: "4px",
+                    marginTop: "6px",
+                    fontSize: "10px",
+                  }}
+                >
+                  <span style={{ color: "var(--text-muted)" }}>OPPONENT PUBLIC MANIFEST:</span>
+                  {obs.opponent.resourcedCardNumIds.map((numId, i) => {
+                    const c = getCardFullByNumId(numId);
+                    return (
+                      <span
+                        key={`${numId}-${i}`}
+                        className="badge"
+                        style={{ cursor: "pointer", fontSize: "10px", padding: "1px 6px" }}
+                        onMouseEnter={() => setInspectedCard(c)}
+                        onClick={() => setInspectedCard(c)}
+                        title={`Resourced face-up: ${c.name}`}
+                      >
+                        {c.name}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -1144,13 +1204,14 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                 <span className="badge badge-cyan">
                   RES {obs.self.readyResources}/{obs.self.totalResources}
                 </span>
-                {obs.self.capacitor > 0 && (
-                  <span className="badge badge-emerald" title="Banked Capacitor (Events / Command Actions)">
-                    CAP {obs.self.capacitor}
-                  </span>
-                )}
+                <span
+                  className={`badge ${obs.self.capacitor === 1 ? "badge-emerald" : ""}`}
+                  title="One-Slot Capacitor (auto-spent first on Events & Command Actions)"
+                >
+                  CAP [{obs.self.capacitor}/1]
+                </span>
                 {obs.self.hasDeltaVCell && (
-                  <span className="badge badge-amber" title="Single-use +1 Delta-V Cell">
+                  <span className="badge badge-amber" title="Single-use +1 Delta-V Cell (auto-consumed when 1 short)">
                     ΔV +1
                   </span>
                 )}
@@ -1163,7 +1224,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     className="btn btn-amber btn-sm"
                     onClick={() => sendAction(deployAction)}
                   >
-                    Deploy Director
+                    {obs.self.directorDeployCount === 1 ? "Redeploy Director (+2)" : "Deploy Director"}
                   </button>
                 )}
                 {directorActions.length === 1 && (
@@ -1212,6 +1273,37 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                   </button>
                 )}
               </div>
+              {obs.self.resourcedCardNumIds.length > 0 && (
+                <div
+                  className="mono"
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: "4px",
+                    marginTop: "6px",
+                    fontSize: "10px",
+                  }}
+                >
+                  <span style={{ color: "var(--text-muted)" }}>YOUR PUBLIC MANIFEST:</span>
+                  {obs.self.resourcedCardNumIds.map((numId, i) => {
+                    const c = getCardFullByNumId(numId);
+                    return (
+                      <span
+                        key={`${numId}-${i}`}
+                        className="badge"
+                        style={{ cursor: "pointer", fontSize: "10px", padding: "1px 6px" }}
+                        onMouseEnter={() => setInspectedCard(c)}
+                        onClick={() => setInspectedCard(c)}
+                        title={`Resourced face-up: ${c.name}`}
+                      >
+                        {c.name}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -1256,11 +1348,25 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
               <div className="panel-header" style={{ marginBottom: "8px", paddingBottom: "8px" }}>
                 <h2 className="panel-title">
                   Your Hand ({obs.self.hand.length})
-                  {obs.phase === "SETUP_RESOURCES" && " — Select 2 Cards to Resource"}
+                  {obs.phase === "SETUP_MULLIGAN" && " — Click Cards to Mark for Partial Mulligan"}
+                  {obs.phase === "SETUP_RESOURCES" && " — Select 2 Cards to Resource (Face-Up)"}
                   {obs.phase === "REGROUP_RESOURCE" && " — Click 1 Card to Resource or Skip"}
                   {(obs.phase === "PENDING_DISCARD" || obs.phase === "REGROUP_DISCARD") &&
                     ` — Discard ${obs.pendingDiscardCount} Card(s)`}
                 </h2>
+                {obs.phase === "SETUP_MULLIGAN" && (
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleConfirmMulligan}
+                    >
+                      {mulliganSelection.length === 0
+                        ? "Keep Hand (0 Redraw)"
+                        : `Mulligan ${mulliganSelection.length} Card${mulliganSelection.length === 1 ? "" : "s"}`}
+                    </button>
+                  </div>
+                )}
                 {obs.phase === "SETUP_RESOURCES" && (
                   <button
                     type="button"
@@ -1277,9 +1383,16 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                 {obs.self.hand.map((numId, idx) => {
                   const card = getCardFullByNumId(numId);
                   const effCost = effectiveCosts[numId] ?? (card.cardType === "UNIT" || card.cardType === "EVENT" ? card.cost : 0);
-                  const isPlayable = playableHandIndices.has(idx) || obs.phase === "SETUP_RESOURCES";
+                  const isPlayable =
+                    playableHandIndices.has(idx) ||
+                    obs.phase === "SETUP_RESOURCES" ||
+                    obs.phase === "SETUP_MULLIGAN";
+                  const isMarkedMulligan =
+                    obs.phase === "SETUP_MULLIGAN" && mulliganSelection.includes(idx);
                   const isSelected =
-                    selectedHandIdx === idx || setupResourceSelection.includes(idx);
+                    selectedHandIdx === idx ||
+                    setupResourceSelection.includes(idx) ||
+                    isMarkedMulligan;
 
                   return (
                     <div
@@ -1292,7 +1405,9 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                     >
                       <CardView card={card} />
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span className="badge badge-cyan">COST {effCost}</span>
+                        <span className={`badge ${isMarkedMulligan ? "badge-amber" : "badge-cyan"}`}>
+                          {isMarkedMulligan ? "REDRAW" : `COST ${effCost}`}
+                        </span>
                         <span className="mono" style={{ fontSize: "10px", color: "var(--text-muted)" }}>
                           #{idx}
                         </span>

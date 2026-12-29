@@ -120,16 +120,16 @@ export function computeAspectPenalty(
   for (const a of providedAspects) {
     available.set(a, (available.get(a) ?? 0) + 1);
   }
-  let unmatched = 0;
+  let penalty = 0;
   for (const req of cardAspects) {
     const count = available.get(req) ?? 0;
     if (count > 0) {
       available.set(req, count - 1);
     } else {
-      unmatched++;
+      penalty += req === "DOMINION" || req === "SYMBIOSIS" ? 1 : 2;
     }
   }
-  return unmatched * 2;
+  return penalty;
 }
 
 export function getCardPrintedCost(card: CardFull): number {

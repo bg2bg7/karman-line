@@ -941,11 +941,11 @@ describe("All 14 AST Opcodes, Director Lifecycle, & On Defeat Ordering", () => {
     s.players[p0].totalResources = 4;
     s.players[p0].readyResources = 1; // Only 1 ready, but totalResources=4 meets deployCost=4!
 
-    // Deploy Director: does NOT exhaust resources, enters READY
+    // Deploy Director (1st time): does NOT exhaust resources, enters READY
     const s1 = step(s, { type: "DEPLOY_DIRECTOR" }, format);
     expect(s1.players[p0].readyResources).toBe(1);
     expect(s1.players[p0].directorInCommand).toBe(false);
-    expect(s1.players[p0].directorDeployedOnce).toBe(true);
+    expect(s1.players[p0].directorDeployCount).toBe(1);
     expect(s1.players[p0].surface.length).toBe(1);
     const dirUnit = s1.players[p0].surface[0]!;
     expect(dirUnit.exhausted).toBe(false);
@@ -961,7 +961,7 @@ describe("All 14 AST Opcodes, Director Lifecycle, & On Defeat Ordering", () => {
     );
     expect(s2.players[p0].surface.length).toBe(1);
 
-    // Defeat Director -> returns to Command Zone EXHAUSTED, cannot deploy a second time
+    // Defeat Director -> returns to Command Zone EXHAUSTED, cannot redeploy at totalResources=4 (needs deployCost+2 = 6)
     const s3 = cloneState(s2);
     s3.activePlayer = p0;
     s3.players[p0].readyResources = 5;
@@ -981,9 +981,107 @@ describe("All 14 AST Opcodes, Director Lifecycle, & On Defeat Ordering", () => {
     expect(cur.players[p0].surface.length).toBe(0);
     expect(cur.players[p0].directorInCommand).toBe(true);
     expect(cur.players[p0].directorExhausted).toBe(true);
-    expect(cur.players[p0].directorDeployedOnce).toBe(true);
+    expect(cur.players[p0].directorDeployCount).toBe(1);
     cur.activePlayer = p0;
     expect(getLegalActions(cur, format).some((a) => a.type === "DEPLOY_DIRECTOR")).toBe(false);
+
+    // At totalResources = deployCost + 2 (6), Director CAN redeploy a 2nd time without exhausting resources!
+    cur.players[p0].totalResources = 6;
+    cur.players[p0].readyResources = 0;
+    expect(getLegalActions(cur, format).some((a) => a.type === "DEPLOY_DIRECTOR")).toBe(true);
+    const s4 = step(cur, { type: "DEPLOY_DIRECTOR" }, format);
+    expect(s4.players[p0].directorDeployCount).toBe(2);
+    expect(s4.players[p0].directorInCommand).toBe(false);
+    expect(s4.players[p0].surface.length).toBe(1);
+
+    // Defeat Director a 2nd time -> returns to Command Zone, CANNOT deploy a 3rd time even with 10 resources
+    const dirUnit2 = s4.players[p0].surface[0]!;
+    s4.activePlayer = p0;
+    s4.players[p0].totalResources = 10;
+    s4.players[p0].readyResources = 10;
+    s4.players[p0].hand = [pingId, pingId];
+    let cur2 = step(
+      s4,
+      { type: "PLAY_CARD", handIndex: 0, targets: [{ kind: "UNIT", uid: dirUnit2.uid }] },
+      format,
+    );
+    cur2.activePlayer = p0;
+    cur2 = step(
+      cur2,
+      { type: "PLAY_CARD", handIndex: 0, targets: [{ kind: "UNIT", uid: dirUnit2.uid }] },
+      format,
+    );
+    expect(cur2.players[p0].directorInCommand).toBe(true);
+    expect(cur2.players[p0].directorDeployCount).toBe(2);
+    cur2.activePlayer = p0;
+    expect(getLegalActions(cur2, format).some((a) => a.type === "DEPLOY_DIRECTOR")).toBe(false);
+  });
+
+  it("supports Partial Mulligan (0..6 indices), 1-slot Capacitor auto-spend/reset, and Player 2 Delta-V Cell", () => {
+    const format = makeTestFormat();
+    const s0 = createMatch(format, makeDefaultConfig());
+    const prio = s0.priorityPlayer;
+    const second = (1 - prio) as PlayerId;
+
+    // Delta-V Cell: false for Priority player, true for non-Priority player
+    expect(s0.players[prio].hasDeltaVCell).toBe(false);
+    expect(s0.players[second].hasDeltaVCell).toBe(true);
+
+    // Partial Mulligan: keep indices 0, 2, 4 and redraw indices 1, 3, 5
+    const origHand = s0.players[prio].hand.slice();
+    const s1 = step(s0, { type: "MULLIGAN", cardIndices: [1, 3, 5] }, format);
+    expect(s1.players[prio].hand.length).toBe(6);
+    // Kept cards appear first in exact order
+    expect(s1.players[prio].hand[0]).toBe(origHand[0]);
+    expect(s1.players[prio].hand[1]).toBe(origHand[2]);
+    expect(s1.players[prio].hand[2]).toBe(origHand[4]);
+
+    // Advance to ACTION phase
+    const actionState = skipSetup(s1, format);
+
+    // Test 1-slot Capacitor: charged to 1 during Regroup if readyResources >= 1, reset to 0 if readyResources === 0
+    actionState.players[prio].totalResources = 3;
+    actionState.players[prio].readyResources = 2; // >= 1 unspent
+    actionState.players[second].totalResources = 3;
+    actionState.players[second].readyResources = 0; // 0 unspent -> capacitor must be 0
+    actionState.players[second].capacitor = 1; // had capacitor last round, must reset to 0 (no hoarding)
+
+    // Pass twice to trigger Regroup
+    let reg = step(actionState, { type: "PASS" }, format);
+    reg = step(reg, { type: "PASS" }, format);
+    while (reg.phase !== "ACTION") {
+      const legal = getLegalActions(reg, format);
+      const skip = legal.find((a) => a.type === "SKIP_RESOURCE") ?? legal[0]!;
+      reg = step(reg, skip, format);
+    }
+    expect(reg.players[prio].capacitor).toBe(1);
+    expect(reg.players[second].capacitor).toBe(0);
+
+    // Auto-spend Capacitor on Event first (never on Units)
+    const pingId = format.idToNumId["E-PING"]!; // cost 1 Neutral Event
+    const unitId = format.idToNumId["U-VANILLA"]!; // cost 2 Unit
+    reg.activePlayer = prio;
+    reg.players[prio].readyResources = 2;
+    reg.players[prio].capacitor = 1;
+    reg.players[prio].hand = [pingId, unitId];
+    // Play Event: auto-spends capacitor (1 -> 0), preserves readyResources = 2!
+    const afterEvent = step(
+      reg,
+      { type: "PLAY_CARD", handIndex: 0, targets: [{ kind: "COLONY", player: second }] },
+      format,
+    );
+    expect(afterEvent.players[prio].capacitor).toBe(0);
+    expect(afterEvent.players[prio].readyResources).toBe(2);
+
+    // Player 2 Delta-V Cell: auto-consumed when 1 resource short of cost
+    afterEvent.activePlayer = second;
+    afterEvent.players[second].readyResources = 0;
+    afterEvent.players[second].capacitor = 0;
+    afterEvent.players[second].hasDeltaVCell = true;
+    afterEvent.players[second].hand = [unitId]; // cost 1 (1 short -> consumes Delta-V Cell!)
+    const afterDeltaV = step(afterEvent, { type: "PLAY_CARD", handIndex: 0 }, format);
+    expect(afterDeltaV.players[second].readyResources).toBe(0);
+    expect(afterDeltaV.players[second].hasDeltaVCell).toBe(false);
   });
 
   it("tests DIR-06 CONTROLS_UNIT(SHIELDED) + DRAW_CARDS(thenDiscard) -> PENDING_DISCARD and auto-skip on empty hand", () => {

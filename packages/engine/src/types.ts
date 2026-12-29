@@ -44,10 +44,10 @@ export interface PlayerState {
   directorCardNumId: number;
   directorInCommand: boolean;
   directorExhausted: boolean;
-  directorDeployedOnce: boolean;
+  directorDeployCount: 0 | 1 | 2;
   totalResources: number;
   readyResources: number;
-  capacitor: number;
+  capacitor: 0 | 1;
   hasDeltaVCell: boolean;
   resourcedCardNumIds: number[];
   startingDeck: number[];
@@ -83,7 +83,7 @@ export interface GameState {
   pendingDiscardCount: number;
   /** Phase to return to after PENDING_DISCARD finishes */
   returnPhaseAfterDiscard: "ACTION" | "REGROUP_RESOURCE";
-  /** UID of unit currently offered an Ambush attack in PENDING_AMBUSH */
+  /** UID of unit currently offered a Hot-Drop (Ambush) attack in PENDING_AMBUSH */
   pendingAmbushUnitUid: number | null;
   /** Per-player flag: whether an enemy unit took damage this round (KIN-17) */
   enemyUnitDamagedThisRound: [boolean, boolean];
@@ -98,7 +98,7 @@ export type TargetRef =
 
 export type GameAction =
   | { type: "KEEP_HAND" }
-  | { type: "MULLIGAN" }
+  | { type: "MULLIGAN"; cardIndices?: number[] }
   | { type: "SETUP_RESOURCE"; cardIndices: [number, number] }
   | {
       type: "PLAY_CARD";
@@ -140,10 +140,10 @@ export interface PlayerObservationSelf {
   directorCardNumId: number;
   directorInCommand: boolean;
   directorExhausted: boolean;
-  directorDeployedOnce: boolean;
+  directorDeployCount: 0 | 1 | 2;
   totalResources: number;
   readyResources: number;
-  capacitor: number;
+  capacitor: 0 | 1;
   hasDeltaVCell: boolean;
   resourcedCardNumIds: number[];
   hand: number[];
@@ -163,10 +163,10 @@ export interface PlayerObservationOpponent {
   directorCardNumId: number;
   directorInCommand: boolean;
   directorExhausted: boolean;
-  directorDeployedOnce: boolean;
+  directorDeployCount: 0 | 1 | 2;
   totalResources: number;
   readyResources: number;
-  capacitor: number;
+  capacitor: 0 | 1;
   hasDeltaVCell: boolean;
   /** Face-up Public Manifest of resourced cards */
   resourcedCardNumIds: number[];

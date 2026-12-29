@@ -66,14 +66,14 @@ export function escapeXml(text: string): string {
 }
 
 /**
- * Strips leading static keyword sentences (e.g. "Sentinel, Shielded, Armor 1.")
+ * Strips leading static keyword sentences (e.g. "Intercept, Shielded, Armor 1.")
  * from rulesText because those keywords are already rendered as header pills.
  */
 export function stripStaticKeywordsFromRulesText(rulesText: string): string {
   const trimmed = rulesText.trim();
   if (!trimmed || trimmed === "—" || trimmed === "-") return "";
   const staticKwPrefixRe =
-    /^(?:(?:Sentinel|Shielded|Overwhelm|Ambush|Saboteur|Elusive|Armor\s+\d+|Raid\s+\d+|Restore\s+\d+)(?:\s*,\s*)?)+\.\s*/i;
+    /^(?:(?:Intercept|Hot-Drop|Bypass|Breach|Salvo\s+\d+|Triage\s+\d+|Sentinel|Shielded|Overwhelm|Ambush|Saboteur|Elusive|Armor\s+\d+|Raid\s+\d+|Restore\s+\d+)(?:\s*,\s*)?)+\.\s*/i;
   return trimmed.replace(staticKwPrefixRe, "").trim();
 }
 

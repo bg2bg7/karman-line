@@ -99,9 +99,9 @@ function makePuzzleState(opts: {
   p1.orbital = [];
   // Exhaust directors by default so puzzle lines stay focused on the board units/events
   p0.directorExhausted = true;
-  p0.directorDeployedOnce = true;
+  p0.directorDeployCount = 2;
   p1.directorExhausted = true;
-  p1.directorDeployedOnce = true;
+  p1.directorDeployCount = 2;
 
   return state;
 }

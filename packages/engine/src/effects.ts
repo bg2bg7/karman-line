@@ -831,7 +831,9 @@ export function defeatSweep(
       if (card.cardType === "DIRECTOR") {
         ownerState.directorInCommand = true;
         ownerState.directorExhausted = true;
-        ownerState.directorDeployedOnce = true;
+        if (ownerState.directorDeployCount === 0) {
+          ownerState.directorDeployCount = 1;
+        }
       } else if (card.cardType === "UNIT") {
         ownerState.discard.push(unit.cardNumId);
       }

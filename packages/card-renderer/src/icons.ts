@@ -2,18 +2,18 @@ import type { Arena, Aspect, Primitive } from "@game/cards";
 import { ASPECT_COLORS } from "./palettes.js";
 
 const KEYWORD_LABELS: Record<Primitive, string> = {
-  SENTINEL: "SENTINEL",
+  SENTINEL: "INTERCEPT",
   SHIELDED: "SHIELDED",
-  OVERWHELM: "OVERWHELM",
-  AMBUSH: "AMBUSH",
-  SABOTEUR: "SABOTEUR",
+  OVERWHELM: "BREACH",
+  AMBUSH: "HOT-DROP",
+  SABOTEUR: "BYPASS",
   ELUSIVE: "ELUSIVE",
   ARMOR_1: "ARMOR 1",
   ARMOR_2: "ARMOR 2",
-  RAID_1: "RAID 1",
-  RAID_2: "RAID 2",
-  RESTORE_1: "RESTORE 1",
-  RESTORE_2: "RESTORE 2",
+  RAID_1: "SALVO 1",
+  RAID_2: "SALVO 2",
+  RESTORE_1: "TRIAGE 1",
+  RESTORE_2: "TRIAGE 2",
 };
 
 const KEYWORD_COLORS: Record<Primitive, { bg: string; border: string; fg: string }> = {

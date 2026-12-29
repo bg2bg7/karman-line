@@ -73,8 +73,10 @@ function formatActionSummary(state: GameState, action: GameAction): string {
   switch (action.type) {
     case "KEEP_HAND":
       return "Kept opening hand";
-    case "MULLIGAN":
-      return "Mulliganed opening hand";
+    case "MULLIGAN": {
+      const count = action.cardIndices ? action.cardIndices.length : 6;
+      return `Mulliganed ${count} card${count === 1 ? "" : "s"}`;
+    }
     case "SETUP_RESOURCE":
       return `Resourced 2 starting cards (${action.cardIndices.join(", ")})`;
     case "PLAY_CARD": {

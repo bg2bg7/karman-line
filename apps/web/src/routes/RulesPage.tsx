@@ -122,8 +122,8 @@ export function RulesPage() {
               <h3>Orbital Arena</h3>
               <p>
                 Orbital units like <CardChip id="CYB-01" /> and <CardChip id="SUB-04" /> can only
-                attack opposing Orbital units or the enemy Colony. Surface Sentinels cannot block
-                Orbital raids.
+                attack opposing Orbital units or the enemy Colony. Surface Intercept units cannot
+                block Orbital attacks.
               </p>
             </div>
             <div className="sub-card">
@@ -141,21 +141,21 @@ export function RulesPage() {
           <h2>5. Four Doctrines, Two Stances &amp; Aspect Penalties</h2>
           <p>
             Your Colony (1 aspect) and Director (2 aspects) establish 3 active aspect icons. Any
-            card in the 120-card pool may be included in your 40–50 card deck, but each card aspect
-            not matched greedily against your Colony + Director icons incurs a{" "}
-            <span className="badge badge-amber">+2 RESOURCE PENALTY</span> per unmatched icon (up to{" "}
-            <span className="badge badge-amber">+4</span> for double off-aspect cards).
+            card in the 120-card pool may be included in your 40–50 card deck, but each unmatched
+            card aspect incurs an asymmetric penalty:{" "}
+            <span className="badge badge-amber">+2 PER UNMATCHED DOCTRINE</span> and{" "}
+            <span className="badge badge-amber">+1 PER UNMATCHED STANCE</span>.
           </p>
           <div className="rules-grid-2">
             <div className="sub-card">
               <h3>Doctrines</h3>
               <ul>
                 <li>
-                  <strong>Kinetic</strong> (Drop-Foundries): Direct damage, Raid, Overwhelm —{" "}
+                  <strong>Kinetic</strong> (Drop-Foundries): Direct damage, Salvo, Breach —{" "}
                   <CardChip id="KIN-06" />
                 </li>
                 <li>
-                  <strong>Logistics</strong> (Steward Grid): Ramp, Restore, Shields, Armor —{" "}
+                  <strong>Logistics</strong> (Steward Grid): Ramp, Triage, Shields, Armor —{" "}
                   <CardChip id="LOG-04" />
                 </li>
                 <li>
@@ -163,7 +163,7 @@ export function RulesPage() {
                   <CardChip id="CYB-01" />
                 </li>
                 <li>
-                  <strong>Subversion</strong> (The Blindspot): Saboteur, Ambush, Elusive, Bounce —{" "}
+                  <strong>Subversion</strong> (The Blindspot): Bypass, Hot-Drop, Elusive, Bounce —{" "}
                   <CardChip id="SUB-04" />
                 </li>
               </ul>
@@ -195,23 +195,23 @@ export function RulesPage() {
               <h3>Static Combat Keywords</h3>
               <ul>
                 <li>
-                  <strong>SENTINEL:</strong> Opposing units in the same arena must attack a Sentinel
-                  before attacking non-Sentinel units or the Colony.
+                  <strong>INTERCEPT:</strong> Opposing units in the same arena must attack an
+                  Intercept unit before attacking non-Intercept units or the Colony.
                 </li>
                 <li>
                   <strong>SHIELDED:</strong> Enters play with a Shield token that absorbs the next
                   source of damage completely.
                 </li>
                 <li>
-                  <strong>OVERWHELM:</strong> Excess combat damage beyond a defending unit&apos;s
+                  <strong>BREACH:</strong> Excess combat damage beyond a defending unit&apos;s
                   remaining HP carries over to the enemy Colony.
                 </li>
                 <li>
-                  <strong>AMBUSH:</strong> Upon entering play, may immediately attack an enemy unit
-                  in the same arena (even while exhausted).
+                  <strong>HOT-DROP:</strong> Upon entering play, may immediately attack an enemy
+                  unit in the same arena (even while exhausted).
                 </li>
                 <li>
-                  <strong>SABOTEUR:</strong> Ignores Sentinel when declaring attacks and strips
+                  <strong>BYPASS:</strong> Ignores Intercept when declaring attacks and strips
                   Shield tokens from the defender before damage is dealt.
                 </li>
                 <li>
@@ -228,10 +228,10 @@ export function RulesPage() {
                   0).
                 </li>
                 <li>
-                  <strong>RAID X:</strong> Gains +X Attack while attacking.
+                  <strong>SALVO X:</strong> Gains +X Attack while attacking.
                 </li>
                 <li>
-                  <strong>RESTORE X:</strong> Heals your Colony for X damage whenever this unit
+                  <strong>TRIAGE X:</strong> Heals your Colony for X damage whenever this unit
                   declares an attack.
                 </li>
               </ul>
@@ -244,19 +244,19 @@ export function RulesPage() {
           <ol>
             <li>
               <strong>Declare &amp; Exhaust:</strong> Exhaust the ready attacker and choose a legal
-              target in the same arena (obeying Sentinel unless attacker has Saboteur).
+              target in the same arena (obeying Intercept unless attacker has Bypass).
             </li>
             <li>
-              <strong>On-Attack Triggers &amp; Restore:</strong> Apply Restore X to the attacking
+              <strong>On-Attack Triggers &amp; Triage:</strong> Apply Triage X to the attacking
               Colony and resolve any <code>ON_ATTACK</code> AST effects.
             </li>
             <li>
-              <strong>Saboteur Shield Strip:</strong> If the attacker has Saboteur and the defender
+              <strong>Bypass Shield Strip:</strong> If the attacker has Bypass and the defender
               is a Shielded unit, remove the defender&apos;s Shield before damage calculation.
             </li>
             <li>
               <strong>Compute Effective Damage:</strong> Attacker deals{" "}
-              <code>ATK + Raid</code>; defending unit simultaneously deals its <code>ATK</code>{" "}
+              <code>ATK + Salvo</code>; defending unit simultaneously deals its <code>ATK</code>{" "}
               back (Colonies do not deal counter-damage).
             </li>
             <li>
@@ -264,14 +264,14 @@ export function RulesPage() {
               damage instance; otherwise Armor X reduces damage before it is marked.
             </li>
             <li>
-              <strong>Overwhelm Carry-Through:</strong> If the attacker has Overwhelm and destroys a
+              <strong>Breach Carry-Through:</strong> If the attacker has Breach and destroys a
               defending unit, excess damage beyond its remaining HP is dealt to the enemy Colony.
             </li>
             <li>
               <strong>Defeat &amp; On-Defeat Cleanup:</strong> Units with{" "}
-              <code>damage &gt;= maxHp</code> are defeated (Directors return to Command Zone;
-              Tokens vanish; other units move to Discard) and any <code>ON_DEFEAT</code> triggers
-              resolve.
+              <code>damage &gt;= maxHp</code> are defeated (Directors return to Command Zone and
+              may redeploy once more at <code>deployCost + 2</code>; Tokens vanish; other units move
+              to Discard) and any <code>ON_DEFEAT</code> triggers resolve.
             </li>
           </ol>
         </section>
