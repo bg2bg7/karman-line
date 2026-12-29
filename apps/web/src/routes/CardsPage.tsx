@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import type { Arena, Aspect, CardFull, CardType, Primitive } from "@game/cards";
+import { renderCardArtSvg } from "@game/card-renderer";
+import { ArtLightbox } from "../components/ArtLightbox";
 import { CardView } from "../components/CardView";
 import {
   ALL_ASPECTS,
@@ -22,6 +24,7 @@ export function CardsPage() {
   const [costFilter, setCostFilter] = useState<CostFilter>("ALL");
   const [keywordFilter, setKeywordFilter] = useState<Primitive | "ALL">("ALL");
   const [inspected, setInspected] = useState<CardFull | null>(null);
+  const [zoomedArt, setZoomedArt] = useState<CardFull | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -181,12 +184,25 @@ export function CardsPage() {
 
       <div className="cards-grid">
         {filtered.map((card) => (
-          <CardView
-            key={card.id}
-            card={card}
-            interactive
-            onClick={() => setInspected(card)}
-          />
+          <div key={card.id} className="card-tile-wrap">
+            <CardView
+              card={card}
+              interactive
+              onClick={() => setInspected(card)}
+            />
+            <button
+              type="button"
+              className="card-zoom-fab"
+              data-testid={`zoom-art-${card.id}`}
+              title={`Zoom artwork for ${card.name}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomedArt(card);
+              }}
+            >
+              Zoom Art
+            </button>
+          </div>
         ))}
       </div>
 
@@ -205,15 +221,58 @@ export function CardsPage() {
               <h2 className="panel-title">
                 {inspected.id} — {inspected.name}
               </h2>
-              <button type="button" className="btn btn-sm" onClick={() => setInspected(null)}>
-                Close
-              </button>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  data-testid="modal-zoom-art-btn"
+                  onClick={() => setZoomedArt(inspected)}
+                >
+                  Zoom Art
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => setInspected(null)}>
+                  Close
+                </button>
+              </div>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: "18px", alignItems: "start" }}>
-              <CardView card={inspected} width={252} />
+              <CardView
+                card={inspected}
+                width={252}
+                interactive
+                onClick={() => setZoomedArt(inspected)}
+              />
               <div>
+                <div
+                  className="modal-art-preview"
+                  role="button"
+                  tabIndex={0}
+                  title="Click to zoom artwork"
+                  onClick={() => setZoomedArt(inspected)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setZoomedArt(inspected);
+                    }
+                  }}
+                >
+                  {inspected.artAsset ? (
+                    <img
+                      src={`./${inspected.artAsset.replace(/^\.?\//, "")}`}
+                      alt={inspected.name}
+                    />
+                  ) : (
+                    <div
+                      style={{ width: "100%", height: "100%" }}
+                      dangerouslySetInnerHTML={{ __html: renderCardArtSvg(inspected) }}
+                    />
+                  )}
+                  <span className="modal-art-preview-hint">Click to zoom</span>
+                </div>
+
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
                   <span className="badge badge-cyan">{inspected.cardType}</span>
+                  {inspected.draftTier && <span className="badge badge-amber">{inspected.draftTier}</span>}
                   <span className="badge">{inspected.polity}</span>
                   {inspected.aspects.map((a, idx) => (
                     <span key={`${a}-${idx}`} className="badge badge-amber">
@@ -257,6 +316,39 @@ export function CardsPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {zoomedArt && (
+        <ArtLightbox
+          card={zoomedArt}
+          onClose={() => setZoomedArt(null)}
+          onPrev={
+            filtered.length > 1
+              ? () => {
+                  const idx = filtered.findIndex((c) => c.id === zoomedArt.id);
+                  const prevIdx = idx <= 0 ? filtered.length - 1 : idx - 1;
+                  const nextCard = filtered[prevIdx];
+                  if (nextCard) {
+                    setZoomedArt(nextCard);
+                    if (inspected) setInspected(nextCard);
+                  }
+                }
+              : undefined
+          }
+          onNext={
+            filtered.length > 1
+              ? () => {
+                  const idx = filtered.findIndex((c) => c.id === zoomedArt.id);
+                  const nextIdx = idx < 0 || idx >= filtered.length - 1 ? 0 : idx + 1;
+                  const nextCard = filtered[nextIdx];
+                  if (nextCard) {
+                    setZoomedArt(nextCard);
+                    if (inspected) setInspected(nextCard);
+                  }
+                }
+              : undefined
+          }
+        />
       )}
     </div>
   );
