@@ -100,11 +100,120 @@ function composePrompt(style: ArtStyleConfig, mech: DeckableCardMech, meta: Card
     .join(" ");
 }
 
+const TARGET_ASPECT_RATIO = 4 / 3;
+const ASPECT_RATIO_TOLERANCE = 0.05; // ~1.283 – 1.383
+
+interface ImageDimensions {
+  width: number;
+  height: number;
+}
+
+function isWithin4x3Tolerance(width: number, height: number): boolean {
+  if (width <= 0 || height <= 0) return false;
+  return Math.abs(width / height - TARGET_ASPECT_RATIO) <= ASPECT_RATIO_TOLERANCE;
+}
+
+/**
+ * Pure-Node pixel dimension reader supporting WebP (VP8, VP8L, VP8X), PNG, and JPEG.
+ * Falls back to Python PIL only if an uncommon encoding is encountered.
+ */
+function readImageDimensionsFromBuffer(buf: Buffer): ImageDimensions | null {
+  // WebP: "RIFF" .... "WEBP"
+  if (
+    buf.length >= 30 &&
+    buf.toString("ascii", 0, 4) === "RIFF" &&
+    buf.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    const chunk = buf.toString("ascii", 12, 16);
+    if (chunk === "VP8X" && buf.length >= 30) {
+      const width = (buf[24]! | (buf[25]! << 8) | (buf[26]! << 16)) + 1;
+      const height = (buf[27]! | (buf[28]! << 8) | (buf[29]! << 16)) + 1;
+      return { width, height };
+    }
+    if (chunk === "VP8 " && buf.length >= 30 && buf[23] === 0x9d && buf[24] === 0x01 && buf[25] === 0x2a) {
+      const width = buf.readUInt16LE(26) & 0x3fff;
+      const height = buf.readUInt16LE(28) & 0x3fff;
+      return { width, height };
+    }
+    if (chunk === "VP8L" && buf.length >= 25 && buf[20] === 0x2f) {
+      const bits = buf.readUInt32LE(21);
+      const width = (bits & 0x3fff) + 1;
+      const height = ((bits >> 14) & 0x3fff) + 1;
+      return { width, height };
+    }
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    buf.length >= 24 &&
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47
+  ) {
+    return {
+      width: buf.readUInt32BE(16),
+      height: buf.readUInt32BE(20),
+    };
+  }
+
+  // JPEG: FF D8 ... SOF0..SOF3 / SOF5..SOF7 / SOF9..SOF11 / SOF13..SOF15
+  if (buf.length >= 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 9 < buf.length) {
+      if (buf[offset] !== 0xff) break;
+      const marker = buf[offset + 1]!;
+      if (marker === 0xd9 || marker === 0xda) break;
+      const segLen = buf.readUInt16BE(offset + 2);
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
+      if (isSof && offset + 9 <= buf.length) {
+        return {
+          height: buf.readUInt16BE(offset + 5),
+          width: buf.readUInt16BE(offset + 7),
+        };
+      }
+      if (segLen < 2) break;
+      offset += 2 + segLen;
+    }
+  }
+
+  return null;
+}
+
+function readImageDimensions(fileOrBytes: string | Buffer): ImageDimensions {
+  const buf = typeof fileOrBytes === "string" ? readFileSync(fileOrBytes) : fileOrBytes;
+  const parsed = readImageDimensionsFromBuffer(buf);
+  if (parsed) return parsed;
+
+  // Fallback via PIL for uncommon headers
+  const tmpPath = typeof fileOrBytes === "string" ? fileOrBytes : path.join(outDir, ".probe.tmp");
+  if (typeof fileOrBytes !== "string") {
+    writeFileSync(tmpPath, buf);
+  }
+  try {
+    const out = execFileSync(
+      "python3",
+      ["-c", "from PIL import Image; import sys; im=Image.open(sys.argv[1]); print(f'{im.width}x{im.height}')", tmpPath],
+      { encoding: "utf8" },
+    ).trim();
+    const [wStr, hStr] = out.split("x");
+    return { width: Number(wStr), height: Number(hStr) };
+  } finally {
+    if (typeof fileOrBytes !== "string" && existsSync(tmpPath)) {
+      execFileSync("rm", ["-f", tmpPath]);
+    }
+  }
+}
+
 async function generateViaGeminiApi(
   apiKey: string,
   model: string,
   prompt: string,
-  aspectRatio: string,
+  aspectRatio: "4:3",
 ): Promise<{ bytes: Buffer; mimeType: string }> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
   const resp = await fetch(url, {
@@ -114,7 +223,10 @@ async function generateViaGeminiApi(
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         responseModalities: ["IMAGE"],
-        imageConfig: { aspectRatio },
+        imageConfig: {
+          aspectRatio,
+          imageSize: "1K",
+        },
       },
     }),
   });
@@ -165,9 +277,27 @@ im.save(sys.argv[2], "WEBP", quality=int(sys.argv[5]), method=6)`,
   }
 }
 
+type QueueReason = "missing" | "wrong-ratio" | "forced";
+
+interface QueuedTarget {
+  mech: DeckableCardMech;
+  meta: CardMeta;
+  dst: string;
+  prompt: string;
+  reason: QueueReason;
+  existingDims?: ImageDimensions;
+}
+
 async function main() {
   const flags = parseFlags(process.argv.slice(2));
   const style = JSON.parse(readFileSync(path.join(setDir, "art-style.json"), "utf8")) as ArtStyleConfig;
+  if (style.outputConfig.aspectRatio !== "4:3") {
+    throw new Error(
+      `art-style.json outputConfig.aspectRatio must be "4:3" (found "${style.outputConfig.aspectRatio}")`,
+    );
+  }
+  const aspectRatio = "4:3" as const;
+
   const mechList = JSON.parse(readFileSync(path.join(setDir, "cards.mech.json"), "utf8")) as DeckableCardMech[];
   const metaList = JSON.parse(readFileSync(path.join(setDir, "cards.meta.json"), "utf8")) as CardMeta[];
 
@@ -185,8 +315,11 @@ async function main() {
 
   mkdirSync(outDir, { recursive: true });
 
-  const targets: Array<{ mech: DeckableCardMech; meta: CardMeta; dst: string; prompt: string }> = [];
-  let skippedExisting = 0;
+  const targets: QueuedTarget[] = [];
+  let skippedValid4x3 = 0;
+  let queuedWrongRatio = 0;
+  let queuedMissing = 0;
+  let queuedForced = 0;
 
   for (const meta of sortedMeta) {
     const mech = mechById.get(meta.id);
@@ -195,31 +328,71 @@ async function main() {
 
     const dst = path.join(outDir, `${meta.id}.webp`);
     const alreadyExists = existsSync(dst);
-    // Default run skips existing files; --only or --force regenerates targeted cards
-    if (alreadyExists && !flags.force && !flags.only) {
-      skippedExisting++;
+
+    if (!alreadyExists) {
+      queuedMissing++;
+      targets.push({
+        mech,
+        meta,
+        dst,
+        prompt: composePrompt(style, mech, meta),
+        reason: "missing",
+      });
       continue;
     }
 
-    targets.push({
-      mech,
-      meta,
-      dst,
-      prompt: composePrompt(style, mech, meta),
-    });
+    const existingDims = readImageDimensions(dst);
+    const valid4x3 = isWithin4x3Tolerance(existingDims.width, existingDims.height);
+
+    if (!valid4x3) {
+      // Auto-detect wrong aspect ratio (e.g. 16:9 ~1.78) and queue for 4:3 replacement
+      queuedWrongRatio++;
+      targets.push({
+        mech,
+        meta,
+        dst,
+        prompt: composePrompt(style, mech, meta),
+        reason: "wrong-ratio",
+        existingDims,
+      });
+      continue;
+    }
+
+    if (flags.force || flags.only) {
+      queuedForced++;
+      targets.push({
+        mech,
+        meta,
+        dst,
+        prompt: composePrompt(style, mech, meta),
+        reason: "forced",
+        existingDims,
+      });
+      continue;
+    }
+
+    skippedValid4x3++;
   }
 
   console.log(
-    `[generate-art] aspectRatio=${style.outputConfig.aspectRatio} (${style.outputConfig.width}x${style.outputConfig.height}) | queued=${targets.length} | skippedExisting=${skippedExisting}`,
+    `[generate-art] aspectRatio=${aspectRatio} (1K -> ${style.outputConfig.width}x${style.outputConfig.height}, tolerance=±${ASPECT_RATIO_TOLERANCE})`,
+  );
+  console.log(
+    `[generate-art] valid 4:3 (skipped): ${skippedValid4x3} | 16:9 / wrong-ratio (queued to replace): ${queuedWrongRatio} | missing (queued to generate): ${queuedMissing}${queuedForced > 0 ? ` | forced valid 4:3: ${queuedForced}` : ""} | total queued: ${targets.length}`,
   );
 
   if (flags.dryRun) {
-    for (const t of targets.slice(0, 10)) {
-      console.log(`  [DRY-RUN] ${t.meta.id} (${t.meta.name}) -> ${path.relative(repoRoot, t.dst)}`);
-      console.log(`            prompt: ${t.prompt.slice(0, 160)}...`);
+    for (const t of targets.slice(0, 12)) {
+      const status =
+        t.reason === "missing"
+          ? "MISSING"
+          : t.existingDims
+            ? `${t.existingDims.width}x${t.existingDims.height} (ratio ${(t.existingDims.width / t.existingDims.height).toFixed(3)}) -> REPLACE`
+            : t.reason.toUpperCase();
+      console.log(`  [DRY-RUN] ${t.meta.id} (${t.meta.name}) [${status}] -> ${path.relative(repoRoot, t.dst)}`);
     }
-    if (targets.length > 10) {
-      console.log(`  ... and ${targets.length - 10} more card(s).`);
+    if (targets.length > 12) {
+      console.log(`  ... and ${targets.length - 12} more card(s).`);
     }
     return;
   }
@@ -231,13 +404,25 @@ async function main() {
 
   let generated = 0;
   for (const t of targets) {
-    console.log(`[generate-art] Generating ${t.meta.id} (${t.meta.name}) at ${style.outputConfig.aspectRatio}...`);
-    const { bytes } = await generateViaGeminiApi(
-      apiKey,
-      flags.model,
-      t.prompt,
-      style.outputConfig.aspectRatio,
+    console.log(
+      `[generate-art] Generating ${t.meta.id} (${t.meta.name}) [${t.reason}] at ${aspectRatio} (1K)...`,
     );
+    const { bytes } = await generateViaGeminiApi(apiKey, flags.model, t.prompt, aspectRatio);
+
+    // Fail-fast check on the very first generated image in a batch run before burning quota
+    if (generated === 0) {
+      const rawDims = readImageDimensions(bytes);
+      const rawRatio = rawDims.width / rawDims.height;
+      if (!isWithin4x3Tolerance(rawDims.width, rawDims.height)) {
+        throw new Error(
+          `[FAIL-FAST] First generated image for ${t.meta.id} returned non-4:3 dimensions ${rawDims.width}x${rawDims.height} (ratio ${rawRatio.toFixed(3)}, expected ${TARGET_ASPECT_RATIO.toFixed(3)} ± ${ASPECT_RATIO_TOLERANCE}). Aborting batch immediately to preserve quota.`,
+        );
+      }
+      console.log(
+        `[generate-art] Fail-fast 4:3 check PASSED on ${t.meta.id}: raw output ${rawDims.width}x${rawDims.height} (ratio ${rawRatio.toFixed(3)}).`,
+      );
+    }
+
     saveAsWebp4x3(
       bytes,
       t.dst,
@@ -251,7 +436,9 @@ async function main() {
 
   if (generated > 0) {
     writeFileSync(path.join(setDir, "cards.meta.json"), `${JSON.stringify(metaList, null, 2)}\n`);
-    console.log(`[generate-art] Updated cards.meta.json (${generated} card(s) generated). Run pnpm --filter @game/cards run verify to sync generated-data.ts.`);
+    console.log(
+      `[generate-art] Updated cards.meta.json (${generated} card(s) generated). Run pnpm --filter @game/cards run verify to sync generated-data.ts.`,
+    );
   }
 }
 

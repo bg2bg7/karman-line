@@ -16,6 +16,41 @@ import {
 
 type CostFilter = "ALL" | "0-1" | "2" | "3" | "4" | "5" | "6+";
 
+const POLITY_DISPLAY_LABELS: Record<string, string> = {
+  DROP_FOUNDRIES: "THE DROP-FOUNDRIES",
+  THE_DROP_FOUNDRIES: "THE DROP-FOUNDRIES",
+  STEWARD_GRID: "THE STEWARD GRID",
+  THE_STEWARD_GRID: "THE STEWARD GRID",
+  THE_AUDIT: "THE AUDIT",
+  THE_BLINDSPOT: "THE BLINDSPOT",
+  COLONIAL_BASELINE: "COLONIAL BASELINE",
+};
+
+function formatPolityLabel(polity: string): string {
+  return POLITY_DISPLAY_LABELS[polity] ?? polity.replace(/_/g, " ");
+}
+
+function aspectBadgeClass(aspect: Aspect): string {
+  switch (aspect) {
+    case "SYMBIOSIS":
+      return "badge-symbiosis";
+    case "DOMINION":
+      return "badge-dominion";
+    case "KINETIC":
+      return "badge-kinetic";
+    case "LOGISTICS":
+      return "badge-logistics";
+    case "CYBERNETICS":
+      return "badge-cybernetics";
+    case "SUBVERSION":
+      return "badge-subversion";
+  }
+}
+
+function arenaBadgeClass(arena: Arena): string {
+  return arena === "ORBITAL" ? "badge-orbital" : "badge-surface";
+}
+
 export function CardsPage() {
   const [query, setQuery] = useState("");
   const [aspectFilter, setAspectFilter] = useState<Aspect | "ALL" | "NEUTRAL">("ALL");
@@ -272,15 +307,26 @@ export function CardsPage() {
 
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
                   <span className="badge badge-cyan">{inspected.cardType}</span>
-                  {inspected.draftTier && <span className="badge badge-amber">{inspected.draftTier}</span>}
-                  <span className="badge">{inspected.polity}</span>
+                  {inspected.draftTier && <span className="badge">{inspected.draftTier}</span>}
+                  <span className="badge" data-testid="modal-polity-pill">
+                    {formatPolityLabel(inspected.polity)}
+                  </span>
                   {inspected.aspects.map((a, idx) => (
-                    <span key={`${a}-${idx}`} className="badge badge-amber">
+                    <span
+                      key={`${a}-${idx}`}
+                      className={`badge ${aspectBadgeClass(a)}`}
+                      data-testid={`modal-aspect-pill-${a.toLowerCase()}`}
+                    >
                       {a}
                     </span>
                   ))}
                   {getCardArena(inspected) && (
-                    <span className="badge badge-emerald">{getCardArena(inspected)}</span>
+                    <span
+                      className={`badge ${arenaBadgeClass(getCardArena(inspected)!)}`}
+                      data-testid={`modal-arena-pill-${getCardArena(inspected)!.toLowerCase()}`}
+                    >
+                      {getCardArena(inspected)}
+                    </span>
                   )}
                 </div>
                 {inspected.commandText && (

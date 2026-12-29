@@ -327,6 +327,54 @@ textarea {
   color: #fca5a5;
 }
 
+.badge-symbiosis {
+  background: rgba(46, 196, 182, 0.2);
+  border-color: #2ec4b6;
+  color: #7bf1e6;
+}
+
+.badge-dominion {
+  background: rgba(214, 31, 75, 0.22);
+  border-color: #d61f4b;
+  color: #ff8aa8;
+}
+
+.badge-orbital {
+  background: #0b1e33;
+  border-color: #38bdf8;
+  color: #bae6fd;
+}
+
+.badge-surface {
+  background: #26190d;
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+.badge-kinetic {
+  background: rgba(217, 78, 52, 0.2);
+  border-color: #d94e34;
+  color: #ff9e3d;
+}
+
+.badge-logistics {
+  background: rgba(59, 140, 94, 0.2);
+  border-color: #3b8c5e;
+  color: #86efac;
+}
+
+.badge-cybernetics {
+  background: rgba(58, 134, 200, 0.2);
+  border-color: #3a86c8;
+  color: #7ce0f9;
+}
+
+.badge-subversion {
+  background: rgba(201, 154, 46, 0.2);
+  border-color: #c99a2e;
+  color: #f5d547;
+}
+
 /* CardView & CardChip */
 .card-view {
   display: inline-block;
