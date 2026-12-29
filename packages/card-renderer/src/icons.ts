@@ -11,6 +11,7 @@ const KEYWORD_LABELS: Record<Primitive, string> = {
   ARMOR_1: "ARMOR 1",
   ARMOR_2: "ARMOR 2",
   RAID_1: "RAID 1",
+  RAID_2: "RAID 2",
   RESTORE_1: "RESTORE 1",
   RESTORE_2: "RESTORE 2",
 };
@@ -25,6 +26,7 @@ const KEYWORD_COLORS: Record<Primitive, { bg: string; border: string; fg: string
   ARMOR_1: { bg: "#1f2937", border: "#9ca3af", fg: "#f3f4f6" },
   ARMOR_2: { bg: "#1f2937", border: "#e5e7eb", fg: "#ffffff" },
   RAID_1: { bg: "#3b1219", border: "#f43f5e", fg: "#ffe4e6" },
+  RAID_2: { bg: "#4c0d19", border: "#fb7185", fg: "#fff1f2" },
   RESTORE_1: { bg: "#0f2c1f", border: "#22c55e", fg: "#dcfce7" },
   RESTORE_2: { bg: "#0f2c1f", border: "#4ade80", fg: "#f0fdf4" },
 };
@@ -167,6 +169,7 @@ function keywordMicroIcon(keyword: Primitive, stroke: string): string {
     case "ARMOR_2":
       return `<rect x="1.5" y="2.2" width="7" height="7.6" rx="1.2" fill="none" stroke="${stroke}" stroke-width="1.3"/><line x1="1.5" y1="6" x2="8.5" y2="6" stroke="${stroke}" stroke-width="1.1"/>`;
     case "RAID_1":
+    case "RAID_2":
       return `<polygon points="5,1.5 9,6 6.8,6 6.8,10.5 3.2,10.5 3.2,6 1,6" fill="${stroke}"/>`;
     case "RESTORE_1":
     case "RESTORE_2":

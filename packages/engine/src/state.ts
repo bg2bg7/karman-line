@@ -59,6 +59,7 @@ export function getUnitRaid(unit: UnitInstance, format: CompiledFormat): number 
   let raid = 0;
   for (let i = 0; i < card.primitives.length; i++) {
     if (card.primitives[i] === "RAID_1") raid += 1;
+    if (card.primitives[i] === "RAID_2") raid += 2;
   }
   return raid;
 }

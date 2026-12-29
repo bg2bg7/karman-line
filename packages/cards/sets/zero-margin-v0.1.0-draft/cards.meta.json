@@ -4,207 +4,265 @@
     "name": "Crater-Nine Mass Driver",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "Strip the vein, fire the ingots upstairs, abandon the pit."
+    "flavorText": "Strip the vein, fire the ingots upstairs, abandon the pit.",
+    "draftTier": "FIXED",
+    "artPrompt": "Panoramic railgun track rising out of an open basalt strip-mine crater, heat-scarred steel gantries"
   },
   {
     "id": "COL-02",
     "name": "Meridian Caloric Hub",
     "polity": "STEWARD_GRID",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "Every calorie accounted for; every hectare on schedule."
+    "flavorText": "Every calorie accounted for; every hectare on schedule.",
+    "draftTier": "FIXED",
+    "artPrompt": "Hexagonal agro-domes, heavy rail spurs, and atmospheric processors arranged on a surveyed grid"
   },
   {
     "id": "COL-03",
     "name": "Zero-Trust Telemetry Spire",
     "polity": "THE_AUDIT",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "What cannot be measured is an unpatched vulnerability."
+    "flavorText": "What cannot be measured is an unpatched vulnerability.",
+    "draftTier": "FIXED",
+    "artPrompt": "Tall matte-ceramic antenna tower ringed by radar dishes and active point-defense laser turrets"
   },
   {
     "id": "COL-04",
     "name": "Sub-Glacial Freeport",
     "polity": "THE_BLINDSPOT",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "Three kilometers of blue ice blocks every Audit satellite."
+    "flavorText": "Three kilometers of blue ice blocks every Audit satellite.",
+    "draftTier": "FIXED",
+    "artPrompt": "Docked unregistered freighters inside a carved glacial cavern lit by amber work-lamps"
   },
   {
     "id": "CYB-01",
-    "name": "Perimeter Hard-Light Post",
+    "name": "Perimeter Turret Post",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel.",
-    "flavorText": "Passports verified at the speed of light."
+    "flavorText": "Passports verified; interceptors armed.",
+    "draftTier": "COMMON",
+    "artPrompt": "Matte ceramic blast-baffle pillbox topped with an automated optical point-defense laser turret and lidar mast"
   },
   {
     "id": "CYB-02",
     "name": "Checksum Probe",
     "polity": "THE_AUDIT",
     "rulesText": "Shielded.",
-    "flavorText": "Pings every hull plate for unauthorized welds."
+    "flavorText": "Pings every hull plate for unauthorized welds.",
+    "draftTier": "COMMON",
+    "artPrompt": "Compact white-ceramic orbital sensor sphere ringed by Whipple-shield plates and directional radar dishes"
   },
   {
     "id": "CYB-03",
     "name": "Riot-Lattice Chassis",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Armor 1.",
-    "flavorText": "Non-lethal is a configurable parameter."
+    "flavorText": "Non-lethal is a configurable parameter.",
+    "draftTier": "COMMON",
+    "artPrompt": "Angular bipedal Audit pacification walker carrying a composite ceramic riot-baffle and acoustic crowd-control emitter"
   },
   {
     "id": "CYB-04",
     "name": "Aegis Picket Frigate",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Shielded.",
-    "flavorText": "Holds geostationary lock over the spire."
+    "flavorText": "Holds geostationary lock over the spire.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Sleek matte-ceramic orbital escort vessel fitted with hexagonal ERA armor tiles and twin point-defense turrets"
   },
   {
     "id": "CYB-05",
     "name": "Field-Patch Rig",
     "polity": "THE_AUDIT",
     "rulesText": "On Play: Heal 3 damage from a friendly unit.",
-    "flavorText": "Nanite grout seals armor breaches mid-firefight."
+    "flavorText": "Rapid-cure foam and arc-welders seal breaches mid-firefight.",
+    "draftTier": "COMMON",
+    "artPrompt": "Tracked Audit service chassis extending articulated arc-welding arms and pressurized structural-foam nozzles"
   },
   {
     "id": "CYB-06",
     "name": "Orbital Watchtower",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Armor 1.",
-    "flavorText": "Nothing crosses the terminator unlogged."
+    "flavorText": "Nothing crosses the terminator unlogged.",
+    "draftTier": "COMMON",
+    "artPrompt": "Tall vertical orbital surveillance pylon clad in sloped ceramic armor plates and tiered telemetry dishes"
   },
   {
     "id": "CYB-07",
     "name": "Barrier Recalibration",
     "polity": "THE_AUDIT",
     "rulesText": "Heal 2 damage from a unit and give it a Shield token.",
-    "flavorText": "Cycle emitters to secondary harmonics."
+    "flavorText": "Cycle point-defense optics and bolt fresh ERA tiles.",
+    "draftTier": "COMMON",
+    "artPrompt": "Technical schematic showing automated point-defense intercept arcs and ceramic plate lock-indicators"
   },
   {
     "id": "CYB-08",
     "name": "Administrative Revocation",
     "polity": "THE_AUDIT",
-    "rulesText": "Defeat an enemy non-Director unit with Cost 4 or less.",
-    "flavorText": "Operating permit rescinded effective immediately."
+    "rulesText": "Defeat an enemy unit with 4 or less remaining HP.",
+    "flavorText": "Operating permit rescinded effective immediately.",
+    "draftTier": "COMMON",
+    "artPrompt": "Cryptographic audit log overlay stamping a red termination vector across a target chassis wireframe"
   },
   {
     "id": "CYB-09",
     "name": "Decommission",
     "polity": "THE_AUDIT",
     "rulesText": "Defeat an enemy non-Director unit.",
-    "flavorText": "Asset flagged obsolete. Recycling authorized."
+    "flavorText": "Asset flagged obsolete. Recycling authorized.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Precision orbital laser-designation schematic locking onto a heavy hull's structural weak points"
   },
   {
     "id": "CYB-10",
     "name": "Compliance Enforcer",
     "polity": "THE_AUDIT",
     "rulesText": "Armor 1.",
-    "flavorText": "Polite voice module; tungsten knuckles."
+    "flavorText": "Polite voice module; tungsten knuckles.",
+    "draftTier": "COMMON",
+    "artPrompt": "Heavy humanoid ceramic-armored Audit security frame striding past a checkpoint barrier"
   },
   {
     "id": "CYB-11",
     "name": "Quarantine Drone-Carrier",
     "polity": "THE_AUDIT",
     "rulesText": "Shielded. On Play: Defeat an enemy unit with 2 or less remaining HP.",
-    "flavorText": "Containment precedes investigation."
+    "flavorText": "Containment precedes investigation.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Boxy white-and-slate orbital carrier launching small interceptor pods from recessed ceramic launch bays"
   },
   {
     "id": "CYB-12",
     "name": "Zero-Tolerance Bastion",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Armor 2.",
-    "flavorText": "Not one millimeter of unmonitored approach."
+    "flavorText": "Not one millimeter of unmonitored approach.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Fortified hexagonal surface bunker layered in thick composite ceramic armor and overlapping radar sweeps"
   },
   {
     "id": "CYB-13",
     "name": "Panopticon Dreadnought",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Shielded. On Play: Defeat an enemy non-Director unit with Cost 5 or less.",
-    "flavorText": "Its targeting ledger covers half a hemisphere."
+    "flavorText": "Its targeting ledger covers half a hemisphere.",
+    "draftTier": "RARE",
+    "artPrompt": "Colossal octagonal Audit orbital command ship bristling with phased-array radar panels, ERA plating, and precision laser batteries"
   },
   {
     "id": "CYB-14",
     "name": "Sterilization Sweep",
     "polity": "THE_AUDIT",
-    "rulesText": "Deal 3 damage to each Surface unit.",
-    "flavorText": "Resetting sector to baseline telemetry."
+    "rulesText": "Deal 3 damage to each unit.",
+    "flavorText": "Resetting sector to baseline telemetry.",
+    "draftTier": "RARE",
+    "artPrompt": "Wide-area orbital thermal-purge diagram sweeping simultaneous laser-grid passes across both orbital and surface bands"
   },
   {
     "id": "CYB-15",
     "name": "Myco-Link Sensor Node",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel. On Defeat: Draw 1 card.",
-    "flavorText": "Root filaments carry fiber-optic pulses cleanly."
+    "flavorText": "Root filaments carry fiber-optic pulses cleanly.",
+    "draftTier": "COMMON",
+    "artPrompt": "Tripod ceramic telemetry relay staked into Toliman regolith with native glowing-tipped mycelial strands braided around its base"
   },
   {
     "id": "CYB-16",
     "name": "Harmonic Relay Array",
     "polity": "THE_AUDIT",
     "rulesText": "Restore 1. On Play: Give another friendly Orbital unit a Shield token.",
-    "flavorText": "Tuned to Toliman's magnetosphere."
+    "flavorText": "Tuned to Toliman's magnetosphere.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Delicate geometric orbital antenna lattice unfurling copper-ceramic collector rings above an aurora horizon"
   },
   {
     "id": "CYB-17",
     "name": "Chorus Med-Walker",
     "polity": "THE_AUDIT",
     "rulesText": "Shielded, Restore 2.",
-    "flavorText": "Triage routed by distributed consensus."
+    "flavorText": "Triage routed by distributed consensus.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Six-legged matte-white medical evacuation walker armored in ablative ceramic plates with dual dish relays"
   },
   {
     "id": "CYB-18",
     "name": "Ionosphere Shepherd",
     "polity": "THE_AUDIT",
     "rulesText": "Armor 1. On Attack: Draw 1 card and heal 2 damage from your Colony.",
-    "flavorText": "Bends aurora currents into defensive curtains."
+    "flavorText": "Bends aurora currents into defensive curtains.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Long electrodynamic-tether orbital station with armored central core harvesting magnetospheric energy above Toliman"
   },
   {
     "id": "CYB-19",
     "name": "Distributed Consensus",
     "polity": "THE_AUDIT",
     "rulesText": "Draw 2 cards. If you control a Sentinel unit, heal 2 damage from your Colony.",
-    "flavorText": "Ten thousand nodes vote inside three milliseconds."
+    "flavorText": "Ten thousand nodes vote inside three milliseconds.",
+    "draftTier": "COMMON",
+    "artPrompt": "Clean network-topology graph connecting surface sensor nodes and orbital relays in synchronized cyan pulses"
   },
   {
     "id": "CYB-20",
     "name": "Immutable Citadel-Walker",
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Shielded, Armor 1.",
-    "flavorText": "Formally verified against every known caliber."
+    "flavorText": "Formally verified against every known caliber.",
+    "draftTier": "RARE",
+    "artPrompt": "Massive quadruped ceramic fortress-walker layered in ERA blocks and active point-defense laser pods"
   },
   {
     "id": "CYB-21",
     "name": "Total Lockdown",
     "polity": "THE_AUDIT",
-    "rulesText": "Give up to two friendly units a Shield token and heal 3 damage from your Colony.",
-    "flavorText": "Blast doors sealed. Airlocks slaved to Core."
+    "rulesText": "Defeat an enemy unit with 3 or less remaining HP, give up to one friendly unit a Shield token, and heal 4 damage from your Colony.",
+    "flavorText": "Blast doors sealed. Airlocks slaved to Core.",
+    "draftTier": "RARE",
+    "artPrompt": "High-contrast colony defense schematic showing concentric bulkhead locks, target neutralization, and active point-defense arcs"
   },
   {
     "id": "DIR-01",
     "name": "Foreman Vane, Crater-Breaker",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Raid 1. On Attack: Deal 1 damage to the enemy Colony.",
-    "commandText": "Action [Exhaust, Pay 1]: Give a friendly unit +1/+0 this round.",
-    "flavorText": "Safety margins don't make orbital velocity."
+    "commandText": "Action [Exhaust]: Give a friendly unit +1/+0 this round.",
+    "flavorText": "Safety margins don't make orbital velocity.",
+    "draftTier": "FIXED",
+    "artPrompt": "Heavy ablative drop-mech with twin mass-driver gauntlets and scorched heat-shield pauldrons"
   },
   {
     "id": "DIR-02",
     "name": "Capt. Sera Kael, Storm-Skimmer",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Saboteur. On Attack: Give another friendly unit +1/+0 this round.",
-    "commandText": "Action [Exhaust]: If you played an Orbital card this round, deal 1 damage to a damaged enemy unit.",
-    "flavorText": "Toliman's jetstreams do half the burn for us."
+    "commandText": "Action [Exhaust]: If you played an Orbital card this round, deal 1 damage to an enemy unit.",
+    "flavorText": "Toliman's jetstreams do half the burn for us.",
+    "draftTier": "FIXED",
+    "artPrompt": "Sleek lifting-body orbital skiff banking across upper-atmosphere cloud bands with glowing radiator fins"
   },
   {
     "id": "DIR-03",
     "name": "Planner Oren Vance, Grid Architect",
     "polity": "STEWARD_GRID",
     "rulesText": "Overwhelm, Armor 1. On Attack: Create a 1/1 Drone token.",
-    "commandText": "Action [Exhaust, Pay 1]: Exhaust a friendly Drone or 1-cost unit to ready a resource.",
-    "flavorText": "Clear the scrub. Pour the ferrocrete."
+    "commandText": "Action [Exhaust, exhaust a friendly Drone or 1-cost unit]: Ready 1 resource.",
+    "flavorText": "Clear the scrub. Pour the ferrocrete.",
+    "draftTier": "FIXED",
+    "artPrompt": "Multi-tracked brutalist command crawler with crane booms and compact utility drone bays"
   },
   {
     "id": "DIR-04",
     "name": "Dr. Linnea Cho, Mycelial Steward",
     "polity": "STEWARD_GRID",
     "rulesText": "Restore 2. On Attack: Put a +1/+1 counter on another friendly unit.",
-    "commandText": "Action [Exhaust, Pay 1]: Heal 1 damage from a friendly unit.",
-    "flavorText": "The native mat already solved soil nitrogen."
+    "commandText": "Action [Exhaust]: Heal 1 damage from a friendly unit.",
+    "flavorText": "The native mat already solved soil nitrogen.",
+    "draftTier": "FIXED",
+    "artPrompt": "Bio-dome command walker draped in engineered Toliman lichen mats and modular irrigation struts"
   },
   {
     "id": "DIR-05",
@@ -212,23 +270,29 @@
     "polity": "THE_AUDIT",
     "rulesText": "Sentinel, Shielded. On Attack: Defeat an exhausted enemy unit with 3 or less remaining HP.",
     "commandText": "Action [Exhaust, Pay 1]: Give a friendly Sentinel unit Armor 1 this round.",
-    "flavorText": "Variance detected. Initiating remediation."
+    "flavorText": "Variance detected. Initiating remediation.",
+    "draftTier": "FIXED",
+    "artPrompt": "Octagonal orbital compliance platform clad in ceramic ERA tiles, lidar domes, and point-defense arrays"
   },
   {
     "id": "DIR-06",
     "name": "Mara Solis, Chorus Synthesist",
     "polity": "THE_AUDIT",
     "rulesText": "Armor 1. On Attack: Give a friendly non-Director unit a Shield token.",
-    "commandText": "Action [Exhaust, Pay 1]: If you control a Shielded unit, draw 1 card, then discard 1 card from hand (auto-skip if empty).",
-    "flavorText": "The planet hums in terahertz if you listen."
+    "commandText": "Action [Exhaust]: If you control a Shielded unit, draw 1 card, then discard 1 card from hand (auto-skip if empty).",
+    "flavorText": "The planet hums in terahertz if you listen.",
+    "draftTier": "FIXED",
+    "artPrompt": "Ground telemetry relay chassis with dish arrays tapped directly into glowing mycelial ground filaments"
   },
   {
     "id": "DIR-07",
     "name": "Broker Renzo, Signal-Leech",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Saboteur. On Attack: Exhaust 1 ready enemy resource.",
-    "commandText": "Action [Exhaust, Pay 1]: Exhaust an enemy unit with Cost 2 or less.",
-    "flavorText": "Your encryption key went to auction an hour ago."
+    "commandText": "Action [Exhaust, Pay 2]: Exhaust an enemy unit with Cost 2 or less.",
+    "flavorText": "Your encryption key went to auction an hour ago.",
+    "draftTier": "FIXED",
+    "artPrompt": "Faceted radar-absorbent stealth skiff bristling with stolen directional antennae and burst-laser pods"
   },
   {
     "id": "DIR-08",
@@ -236,615 +300,791 @@
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Attack: Draw 1 card if you played an Event this round.",
     "commandText": "Action [Exhaust]: Return a friendly damaged non-Director unit costing 2 or less to your hand; it costs 1 less this round.",
-    "flavorText": "No transponder, no tariff."
+    "flavorText": "No transponder, no tariff.",
+    "draftTier": "FIXED",
+    "artPrompt": "Low-observable orbital courier coated in matte chromatophore composite skimming a magnetic storm front"
   },
   {
     "id": "KIN-01",
     "name": "Ablative Drop-Rig",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Raid 1.",
-    "flavorText": "Built for one reentry and zero landings."
+    "flavorText": "Built for one reentry and zero landings.",
+    "draftTier": "COMMON",
+    "artPrompt": "Charred conical reentry pod slamming into basalt dust on retro-rockets, riveted heat-shield panels"
   },
   {
     "id": "KIN-02",
     "name": "Deorbit Skiff",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Saboteur.",
-    "flavorText": "Small enough to slip inside point-defense arcs."
+    "flavorText": "Small enough to slip inside point-defense arcs.",
+    "draftTier": "COMMON",
+    "artPrompt": "Bare-frame wedge orbital interceptor with oversized main thruster bell and twin nose tungsten-dart pods"
   },
   {
     "id": "KIN-03",
     "name": "Slag-Cutter Crew",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Overwhelm.",
-    "flavorText": "Plasma torches cut basalt and barricades alike."
+    "flavorText": "Plasma torches cut basalt and barricades alike.",
+    "draftTier": "COMMON",
+    "artPrompt": "Two miners in heat-reflective aluminized rigs bracing an industrial thermal-lance cutter across a crater trench"
   },
   {
     "id": "KIN-04",
     "name": "Mass-Driver Packet",
     "polity": "DROP_FOUNDRIES",
-    "rulesText": "Raid 1.",
-    "flavorText": "Cargo pod or kinetic warhead—depends on the brake burn."
+    "rulesText": "Raid 2.",
+    "flavorText": "Cargo pod or kinetic warhead\u2014depends on the brake burn.",
+    "draftTier": "COMMON",
+    "artPrompt": "Finless cylindrical tungsten-steel canister streaking along an orbital vector with attitude jets flaring"
   },
   {
     "id": "KIN-05",
     "name": "Thermal-Lance Walker",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Ambush.",
-    "flavorText": "Hits the crater floor with servos already hot."
+    "flavorText": "Hits the crater floor with servos already hot.",
+    "draftTier": "COMMON",
+    "artPrompt": "Squat bipedal Foundry mining mech with glowing slag-cutter boom and heat-blistered roll-cage"
   },
   {
     "id": "KIN-06",
     "name": "Apogee Interceptor",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Ambush, Saboteur.",
-    "flavorText": "Shield lattices shatter under tungsten darts."
+    "flavorText": "Shield lattices shatter under tungsten darts.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Sharp delta-wing high-orbit strike craft firing a burst of unguided hypervelocity flechettes"
   },
   {
     "id": "KIN-07",
     "name": "Tungsten Rod Drop",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 3 damage to a Surface unit.",
-    "flavorText": "Gravity supplies the propellant."
+    "flavorText": "Gravity supplies the propellant.",
+    "draftTier": "COMMON",
+    "artPrompt": "Ballistic schematic showing a vertical orbital kinetic impactor piercing atmospheric layers onto a crater grid"
   },
   {
     "id": "KIN-08",
     "name": "Thruster Overburn",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Give a friendly unit +2/+0 and Overwhelm this round.",
-    "flavorText": "Redline the core; sort out the slag tomorrow."
+    "flavorText": "Redline the core; sort out the slag tomorrow.",
+    "draftTier": "COMMON",
+    "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume"
   },
   {
     "id": "KIN-09",
     "name": "Flak Curtain",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 4 damage to an Orbital unit, or 2 damage to a Surface unit.",
-    "flavorText": "Low orbit is choked with shrapnel."
+    "flavorText": "Low orbit is choked with shrapnel.",
+    "draftTier": "COMMON",
+    "artPrompt": "Dense shell-burst trajectory plot filling a low-orbit altitude band with metallic fragments"
   },
   {
     "id": "KIN-10",
     "name": "Scorched-Seam Shocktroop",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "On Play: Deal 1 damage to your Colony.",
-    "flavorText": "Hazard pay comes out of the medical budget."
+    "flavorText": "Hazard pay comes out of the medical budget.",
+    "draftTier": "COMMON",
+    "artPrompt": "Heavy Foundry breach team in scuffed ablative ceramic vests advancing out of a smoking drop-pod"
   },
   {
     "id": "KIN-11",
     "name": "Strip-Mine Demolisher",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Raid 1. On Defeat: Deal 2 damage to the enemy Colony.",
-    "flavorText": "Rigged with seismic charges from the factory."
+    "flavorText": "Rigged with seismic charges from the factory.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Tracked demolition tractor strapped with modular seismic-charge drums and a reinforced plow blade"
   },
   {
     "id": "KIN-12",
     "name": "Cinder-Class Corvette",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "On Attack: Deal 1 damage to a Surface unit.",
-    "flavorText": "Close air support from ninety kilometers up."
+    "flavorText": "Close air support from ninety kilometers up.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Angular low-orbit gunship with belly-mounted railgun barrels angled downward toward planetary cloud tops"
   },
   {
     "id": "KIN-13",
     "name": "Slag-Furnace Dreadnought",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Overwhelm. On Play: Deal 2 damage to an enemy unit and 1 damage to a friendly unit.",
-    "flavorText": "Its exhaust plume glasses the launchpad."
+    "flavorText": "Its exhaust plume glasses the launchpad.",
+    "draftTier": "RARE",
+    "artPrompt": "Massive orbital smelter-barge armed with dual mass-driver cannons and glowing cherry-red radiator wings"
   },
   {
     "id": "KIN-14",
     "name": "Quota Liquidation",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Defeat a friendly unit to deal 4 damage to an enemy unit in the same arena.",
-    "flavorText": "Write the rig off as an expendable casing."
+    "flavorText": "Write the rig off as an expendable casing.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Schematic of a remote overload detonation turning a mining rig into a directional shrapnel blast"
   },
   {
     "id": "KIN-15",
     "name": "Vent-Harvester Buggy",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "On Attack: If you control an Orbital unit, gets +2/+0 this round.",
-    "flavorText": "Runs on raw geothermal sulfur."
+    "flavorText": "Runs on raw geothermal sulfur.",
+    "draftTier": "COMMON",
+    "artPrompt": "Low-slung six-wheel desert buggy with a pressurized sulfur-steam turbine tank and welded roll-bars"
   },
   {
     "id": "KIN-16",
     "name": "Lightning-Sail Cutter",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Elusive, Raid 1.",
-    "flavorText": "Tacks straight across upper-atmosphere static."
+    "flavorText": "Tacks straight across upper-atmosphere static.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Slender high-altitude electrodynamic tether craft riding luminous Toliman cloud-band storm fronts"
   },
   {
     "id": "KIN-17",
     "name": "Magma-Vein Driller",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Overwhelm. On Play: Ready 1 exhausted resource if an enemy unit took damage this round.",
-    "flavorText": "Tap a live conduit and the grid surges."
+    "flavorText": "Tap a live conduit and the grid surges.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Heavy bore-rig anchored over a glowing volcanic fissure with insulated thermal-tap cables"
   },
   {
     "id": "KIN-18",
     "name": "Cyclone Outrider",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Ambush. On Attack: Put a +1/+1 counter on this unit.",
-    "flavorText": "Faster with every pass through the dust wall."
+    "flavorText": "Faster with every pass through the dust wall.",
+    "draftTier": "RARE",
+    "artPrompt": "Armored high-speed surface skimmer with turbine intakes slicing across a red-ochre dust squall"
   },
   {
     "id": "KIN-19",
     "name": "Ion-Squall Surge",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 2 damage to an enemy unit. If you control both a Surface and Orbital unit, deal 4 instead.",
-    "flavorText": "Ground beacons guide the sky-bolt home."
+    "flavorText": "Ground beacons guide the sky-bolt home.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Tactical diagram linking an orbital relay satellite and surface beacon to trigger a directed atmospheric discharge"
   },
   {
     "id": "KIN-20",
     "name": "Apex Mass-Catapult",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Ambush, Overwhelm.",
-    "flavorText": "Built to fling ore freighters; repurposed for war."
+    "flavorText": "Built to fling ore freighters; repurposed for war.",
+    "draftTier": "RARE",
+    "artPrompt": "Colossal mobile rail-launcher crawler braced on hydraulic outriggers firing a glowing projectile"
   },
   {
     "id": "KIN-21",
     "name": "Kepler Bombardment",
     "polity": "DROP_FOUNDRIES",
-    "rulesText": "Deal 3 damage to an enemy unit and 2 damage to the enemy Colony.",
-    "flavorText": "No bunker outlasts orbital mechanics."
+    "rulesText": "Deal 4 damage to an enemy unit, deal 2 damage to the enemy Colony, and draw 1 card.",
+    "flavorText": "No bunker outlasts orbital mechanics.",
+    "draftTier": "RARE",
+    "artPrompt": "Orbital mechanics plot showing a multi-rod kinetic strike converging on a fortified colony grid"
   },
   {
     "id": "LOG-01",
     "name": "Caloric Survey Drone",
     "polity": "STEWARD_GRID",
-    "rulesText": "On Defeat: Restore 1 to your Colony (heal 1).",
-    "flavorText": "Catalogs topsoil even as it's scrapped."
+    "rulesText": "On Defeat: Heal 1 damage from your Colony.",
+    "flavorText": "Catalogs topsoil even as it's scrapped.",
+    "draftTier": "COMMON",
+    "artPrompt": "Compact six-wheeled agricultural sensor drone with core-drill boom and bright industrial trim"
   },
   {
     "id": "LOG-02",
     "name": "Gantry Lifter",
     "polity": "STEWARD_GRID",
     "rulesText": "",
-    "flavorText": "Hauls forty-ton pre-fab rings before breakfast."
+    "flavorText": "Hauls forty-ton pre-fab rings before breakfast.",
+    "draftTier": "COMMON",
+    "artPrompt": "Heavy orbital truss-frame cargo crane with quad chemical thrusters clamping a habitat ring"
   },
   {
     "id": "LOG-03",
     "name": "Supply-Line Crawler",
     "polity": "STEWARD_GRID",
     "rulesText": "On Defeat: Put the top card of your deck into your Resource Zone exhausted.",
-    "flavorText": "Even its chassis strips down into spare conduit."
+    "flavorText": "Even its chassis strips down into spare conduit.",
+    "draftTier": "COMMON",
+    "artPrompt": "Low-profile tracked logistics tractor towing modular cable reels and battery skids"
   },
   {
     "id": "LOG-04",
     "name": "Heavy Dozer-Rig",
     "polity": "STEWARD_GRID",
     "rulesText": "Overwhelm.",
-    "flavorText": "Grades a highway at twelve kilometers an hour."
+    "flavorText": "Grades a highway at twelve kilometers an hour.",
+    "draftTier": "COMMON",
+    "artPrompt": "Oversized armored earthmover with wide hydraulic blade and reinforced roll-cage cab"
   },
   {
     "id": "LOG-05",
     "name": "Orbital Seed-Vault",
     "polity": "STEWARD_GRID",
     "rulesText": "Sentinel, Restore 1.",
-    "flavorText": "Ten thousand Terran cultivars behind triple hull."
+    "flavorText": "Ten thousand Terran cultivars behind triple hull.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Thick cylindrical orbital depository wrapped in Whipple armor plates and solar fins"
   },
   {
     "id": "LOG-06",
     "name": "Arcology Hauler",
     "polity": "STEWARD_GRID",
     "rulesText": "Overwhelm.",
-    "flavorText": "When the district moves, it moves on treads."
+    "flavorText": "When the district moves, it moves on treads.",
+    "draftTier": "COMMON",
+    "artPrompt": "Colossal multi-deck tracked habitat transporter crawling across graded regolith"
   },
   {
     "id": "LOG-07",
     "name": "Grid Expansion",
     "polity": "STEWARD_GRID",
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted.",
-    "flavorText": "New substations online ahead of five-year projection."
+    "flavorText": "New substations online ahead of five-year projection.",
+    "draftTier": "COMMON",
+    "artPrompt": "Hexagonal civil-engineering schematic mapping new power conduits and relay hubs across a basin"
   },
   {
     "id": "LOG-08",
     "name": "Convoy Escort",
     "polity": "STEWARD_GRID",
     "rulesText": "Put a +1/+1 counter on up to two friendly units.",
-    "flavorText": "Standardized ammo racks pay dividends."
+    "flavorText": "Standardized ammo racks pay dividends.",
+    "draftTier": "COMMON",
+    "artPrompt": "Tactical supply manifest diagram linking two crawler silhouettes with resupply vectors"
   },
   {
     "id": "LOG-09",
     "name": "Bulldoze Through",
     "polity": "STEWARD_GRID",
     "rulesText": "Choose a friendly Surface unit. It deals damage equal to its Attack to an enemy Surface unit.",
-    "flavorText": "Mass times traction solves most roadblocks."
+    "flavorText": "Mass times traction solves most roadblocks.",
+    "draftTier": "COMMON",
+    "artPrompt": "Force-vector blueprint showing a heavy crawler ramming straight through a barricaded trench"
   },
   {
     "id": "LOG-10",
     "name": "Ferrocrete Paver",
     "polity": "STEWARD_GRID",
     "rulesText": "On Play: Create a 1/1 Drone token.",
-    "flavorText": "Seals the native loam under gray slab."
+    "flavorText": "Seals the native loam under gray slab.",
+    "draftTier": "COMMON",
+    "artPrompt": "Wide-track industrial paving rig extruding concrete slabs with a compact utility drone alongside"
   },
   {
     "id": "LOG-11",
     "name": "Quota Taskmaster",
     "polity": "STEWARD_GRID",
     "rulesText": "On Attack: You may defeat a friendly Drone to give this unit +2/+2 this round.",
-    "flavorText": "Drones are cheaper than missed deadlines."
+    "flavorText": "Drones are cheaper than missed deadlines.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Heavy foreman command-walker with floodlights directing expendable loader drones forward"
   },
   {
     "id": "LOG-12",
     "name": "Bulk-Ore Barge",
     "polity": "STEWARD_GRID",
     "rulesText": "Armor 1. On Play: Exhaust a friendly unit to ready 2 resources.",
-    "flavorText": "Docking priority overrides crew rest."
+    "flavorText": "Docking priority overrides crew rest.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Boxy high-capacity orbital freighter with armored ore hoppers and tug-docking clamps"
   },
   {
     "id": "LOG-13",
     "name": "Terraformer Leviathan",
     "polity": "STEWARD_GRID",
     "rulesText": "Overwhelm, Armor 1. On Play: Deal 2 damage to all other Surface units.",
-    "flavorText": "Flattens ridges into neat agricultural quadrants."
+    "flavorText": "Flattens ridges into neat agricultural quadrants.",
+    "draftTier": "RARE",
+    "artPrompt": "Monumental multi-tracked planetary grader venting steam stacks across a leveled canyon"
   },
   {
     "id": "LOG-14",
     "name": "Strip-Clear Protocol",
     "polity": "STEWARD_GRID",
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted, then create two 1/1 Drone tokens.",
-    "flavorText": "Clear the basin. Shift two starts at dawn."
+    "flavorText": "Clear the basin. Shift two starts at dawn.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Topographical survey grid marking cleared excavation sectors and twin drone deployment markers"
   },
   {
     "id": "LOG-15",
     "name": "Lichen-Graft Tender",
     "polity": "STEWARD_GRID",
     "rulesText": "Restore 1.",
-    "flavorText": "Native crust binds loose regolith in hours."
+    "flavorText": "Native crust binds loose regolith in hours.",
+    "draftTier": "COMMON",
+    "artPrompt": "Light utility walker spraying engineered Toliman lichen slurry across cracked basalt"
   },
   {
     "id": "LOG-16",
     "name": "Bio-Dome Aerostat",
     "polity": "STEWARD_GRID",
     "rulesText": "On Play: Put a +1/+1 counter on another friendly unit.",
-    "flavorText": "Drifts upper-cloud moisture toward dry sectors."
+    "flavorText": "Drifts upper-cloud moisture toward dry sectors.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Rigid lenticular high-altitude greenhouse dirigible suspended above Toliman cloud decks"
   },
   {
     "id": "LOG-17",
     "name": "Symbiont Harvester",
     "polity": "STEWARD_GRID",
     "rulesText": "On Attack: Heal 2 damage from another friendly unit.",
-    "flavorText": "Chitin plates knit back together overnight."
+    "flavorText": "Chitin plates knit back together overnight.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Articulated bio-engineering crawler with modular vats and chitin-composite armor panels"
   },
   {
     "id": "LOG-18",
     "name": "Canopy Behemoth",
     "polity": "STEWARD_GRID",
-    "rulesText": "Sentinel, Restore 2.",
-    "flavorText": "Half cargo walker, half ambulatory greenhouse."
+    "rulesText": "Sentinel, Restore 1.",
+    "flavorText": "Half cargo walker, half ambulatory greenhouse.",
+    "draftTier": "RARE",
+    "artPrompt": "Towering six-legged mobile agro-dome draped in terraced native flora and irrigation trusses"
   },
   {
     "id": "LOG-19",
     "name": "Spore-Bloom Overgrowth",
     "polity": "STEWARD_GRID",
     "rulesText": "Give all friendly units +1/+1 this round and heal 3 damage from your Colony.",
-    "flavorText": "Spring arrives on the Steward's timetable."
+    "flavorText": "Spring arrives on the Steward's timetable.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Botanical telemetry overlay showing rapid mycelial and canopy expansion across a colony sector"
   },
   {
     "id": "LOG-20",
     "name": "Planetary Spine-Crawler",
     "polity": "STEWARD_GRID",
     "rulesText": "Overwhelm. On Play: Create two 1/1 Drone tokens.",
-    "flavorText": "A rolling factory floor three hundred meters long."
+    "flavorText": "A rolling factory floor three hundred meters long.",
+    "draftTier": "RARE",
+    "artPrompt": "Enormous articulated mobile refinery train deploying utility drones from rear ramps"
   },
   {
     "id": "LOG-21",
     "name": "Redundant Supply Chain",
     "polity": "STEWARD_GRID",
-    "rulesText": "Draw 2 cards and heal 4 damage from your Colony.",
-    "flavorText": "Amateurs study firepower; Stewards study cold storage."
+    "rulesText": "Put the top card of your deck into your Resource Zone exhausted, draw 1 card, and heal 4 damage from your Colony.",
+    "flavorText": "Amateurs study firepower; Stewards study cold storage.",
+    "draftTier": "RARE",
+    "artPrompt": "Closed-loop logistics flow diagram connecting orbital silos, surface depots, and reserve power lines"
   },
   {
     "id": "NEU-01",
     "name": "First-Wave Survey Rover",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Create a 1/1 Microsat token if you have 4 or more resources.",
-    "flavorText": "Six wheels, solar mast, forty years past warranty."
+    "flavorText": "Six wheels, solar mast, forty years past warranty.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Weathered six-wheeled exploration rover with fold-out solar mast and tiny launch canister on roof"
   },
   {
     "id": "NEU-02",
     "name": "Beacon Microsat",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Still chirping original landing coordinates."
+    "flavorText": "Still chirping original landing coordinates.",
+    "draftTier": "COMMON",
+    "artPrompt": "Compact octagonal aluminum cubesat with cross-dipole antennae against starfield"
   },
   {
     "id": "NEU-03",
     "name": "Colonial Militia Squad",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Printed rifles and patch-sealed pressure suits."
+    "flavorText": "Printed rifles and patch-sealed pressure suits.",
+    "draftTier": "COMMON",
+    "artPrompt": "Three colonists in bulky legacy EVA utility suits bracing behind basalt boulders with matte polymer rifles"
   },
   {
     "id": "NEU-04",
     "name": "Lagrange Patrol Skiff",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Sentinel.",
-    "flavorText": "First responder for micrometeorites and pirates alike."
+    "flavorText": "First responder for micrometeorites and pirates alike.",
+    "draftTier": "COMMON",
+    "artPrompt": "Utilitarian boxy orbital utility boat with RCS thruster pods and nose-mounted tracking dish"
   },
   {
     "id": "NEU-05",
     "name": "Prefab Trench-Wall",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Sentinel.",
-    "flavorText": "Slagged regolith blocks stacked two deep."
+    "flavorText": "Slagged regolith blocks stacked two deep.",
+    "draftTier": "COMMON",
+    "artPrompt": "Interlocking sintered-regolith bunker slabs with firing slits and welded rebar bracing"
   },
   {
     "id": "NEU-06",
     "name": "All-Terrain Hauler",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Runs on methane, ethanol, or stubbornness."
+    "flavorText": "Runs on methane, ethanol, or stubbornness.",
+    "draftTier": "COMMON",
+    "artPrompt": "Articulated eight-wheel flatbed cargo truck hauling pressurized fuel drums across dusty flats"
   },
   {
     "id": "NEU-07",
     "name": "Orbital Relay Tug",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Keeps the comm-ring out of graveyard decay."
+    "flavorText": "Keeps the comm-ring out of graveyard decay.",
+    "draftTier": "COMMON",
+    "artPrompt": "Industrial truss-frame orbital tug pushing a dish-ring satellite with cold-gas thrusters"
   },
   {
     "id": "NEU-08",
     "name": "Tamed Ridge-Stalker",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Ambush.",
-    "flavorText": "Six legs and zero fear of engine noise."
+    "flavorText": "Six legs and zero fear of engine noise.",
+    "draftTier": "COMMON",
+    "artPrompt": "Lean six-legged chitinous Toliman predator wearing a bolted telemetry collar mid-sprint"
   },
   {
     "id": "NEU-09",
     "name": "Point-Defense Picket",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Sentinel.",
-    "flavorText": "Rotary lasers welded to an old fuel tank."
+    "flavorText": "Rotary lasers welded to an old fuel tank.",
+    "draftTier": "COMMON",
+    "artPrompt": "Repurposed cylindrical propellant tank fitted with twin gimbaled optical laser turrets in low orbit"
   },
   {
     "id": "NEU-10",
     "name": "Excavation Mech",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Overwhelm.",
-    "flavorText": "Mining claw works fine on bulkhead doors."
+    "flavorText": "Mining claw works fine on bulkhead doors.",
+    "draftTier": "COMMON",
+    "artPrompt": "Squat yellow-gray industrial loader walker with hydraulic rock-shears and roll-cage cockpit"
   },
   {
     "id": "NEU-11",
     "name": "Cryo-Ark Hulk",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Armor 1.",
-    "flavorText": "Stripped section of the original colony ship."
+    "flavorText": "Stripped section of the original colony ship.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Massive battered titanium ring-hull segment reinforced with bolted Whipple shield plates in orbit"
   },
   {
     "id": "NEU-12",
     "name": "Wild Chitin-Crusher",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Terran steel still struggles with Toliman megafauna."
+    "flavorText": "Terran steel still struggles with Toliman megafauna.",
+    "draftTier": "COMMON",
+    "artPrompt": "Armored six-limbed Toliman grazer-beast with thick overlapping silica-chitin plates"
   },
   {
     "id": "NEU-13",
     "name": "Salvaged Carrier-Frame",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Create two 1/1 Microsat tokens.",
-    "flavorText": "Hangar bays repurposed for drone swarms."
+    "flavorText": "Hangar bays repurposed for drone swarms.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Open-ribbed orbital cargo spine launching clusters of small octagonal microsats from rail racks"
   },
   {
     "id": "NEU-14",
     "name": "Ridgeback Apex-Beast",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Overwhelm.",
-    "flavorText": "Colonies build walls around its migration path."
+    "flavorText": "Colonies build walls around its migration path.",
+    "draftTier": "COMMON",
+    "artPrompt": "Towering crested Toliman megafauna striding over a crushed survey mast on a rocky ridge"
   },
   {
     "id": "NEU-15",
     "name": "Emergency Patch-Kit",
     "polity": "COLONIAL_BASELINE",
-    "rulesText": "Heal 3 damage from a unit or 2 damage from your Colony.",
-    "flavorText": "Foam sealant first, questions later."
+    "rulesText": "Heal 2 damage from a unit or your Colony.",
+    "flavorText": "Foam sealant first, questions later.",
+    "draftTier": "COMMON",
+    "artPrompt": "Technical schematic of a pressurized structural-foam canister sealing a hull fracture"
   },
   {
     "id": "NEU-16",
     "name": "Recon Sweep",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Draw 1 card and deal 1 damage to a unit.",
-    "flavorText": "High-pass thermal scan caught their exhaust."
+    "flavorText": "High-pass thermal scan caught their exhaust.",
+    "draftTier": "COMMON",
+    "artPrompt": "Orbital infrared swath-map highlighting glowing radiator plumes against a dark terrain grid"
   },
   {
     "id": "NEU-17",
     "name": "Point-Blank Salvo",
     "polity": "COLONIAL_BASELINE",
-    "rulesText": "Deal 3 damage to an attacking or exhausted unit.",
-    "flavorText": "Wait until their radiators flare open."
+    "rulesText": "Deal 3 damage to an exhausted unit.",
+    "flavorText": "Wait until their radiators flare open.",
+    "draftTier": "COMMON",
+    "artPrompt": "Tactical ballistic vector diagram showing autocannon tracers converging on an overheated hull"
   },
   {
     "id": "NEU-18",
     "name": "Scuttle Charge",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Defeat a damaged non-Director unit.",
-    "flavorText": "Every hull has a fracture line."
+    "flavorText": "Every hull has a fracture line.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Schematic cutaway of shaped demolition charges clamped along a structural bulkhead seam"
   },
   {
     "id": "STN-01",
     "name": "Indentured Shock-Team",
     "polity": "COLONIAL_BASELINE",
-    "rulesText": "On Defeat: Deal 1 damage to your Colony.",
-    "flavorText": "Contracts paid off by the meter gained."
+    "rulesText": "On Play: Deal 1 damage to your Colony.",
+    "flavorText": "Contracts paid off by the meter gained.",
+    "draftTier": "COMMON",
+    "artPrompt": "Hardened frontier breachers in stenciled orange-black pressurized armor advancing across raw slag"
   },
   {
     "id": "STN-02",
     "name": "Orbital Enforcer Cutter",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Raid 1. On Play: Defeat a damaged unit with 2 or less remaining HP.",
-    "flavorText": "Mercy isn't in the charter."
+    "flavorText": "Mercy isn't in the charter.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Heavy angular patrol gunship with forward autocannon pods and scorched dark-iron hull plating"
   },
   {
     "id": "STN-03",
     "name": "Ruthless Directive",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Deal 1 damage to a friendly unit to draw 2 cards.",
-    "flavorText": "Telemetry pulled from a burning chassis is still data."
+    "flavorText": "Telemetry pulled from a burning chassis is still data.",
+    "draftTier": "COMMON",
+    "artPrompt": "High-contrast engineering telemetry printout extracting diagnostic bursts from an overheating frame"
   },
   {
     "id": "STN-04",
     "name": "Xeno-Flora Scout",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Heal 2 damage from your Colony.",
-    "flavorText": "Follows spore-trails where rovers bog down."
+    "flavorText": "Follows spore-trails where rovers bog down.",
+    "draftTier": "COMMON",
+    "artPrompt": "Frontier ecologist in teal-trimmed EVA rig mapping luminous Toliman mycelial pathways across damp regolith"
   },
   {
     "id": "STN-05",
     "name": "Symbiotic Sky-Manta",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Elusive, Restore 1.",
-    "flavorText": "Bred to graze upper-atmosphere radiation belts."
+    "flavorText": "Bred to graze upper-atmosphere radiation belts.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Wide-winged translucent Toliman aero-organism fitted with a lightweight teal telemetry harness in high clouds"
   },
   {
     "id": "STN-06",
     "name": "Adaptive Convergence",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Put a +1/+1 counter on a friendly unit and draw 1 card.",
-    "flavorText": "Every colony wave learns to bend or breaks."
+    "flavorText": "Every colony wave learns to bend or breaks.",
+    "draftTier": "COMMON",
+    "artPrompt": "Clean structural diagram illustrating native chitin-lattice reinforcement grafted onto a human alloy strut"
   },
   {
     "id": "SUB-01",
     "name": "Dead-Drop Courier",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive.",
-    "flavorText": "Carries physical flash-rods—nothing to intercept."
+    "flavorText": "Carries physical flash-rods\u2014nothing to intercept.",
+    "draftTier": "COMMON",
+    "artPrompt": "Low-profile matte-black surface runner in insulated cold-weather gear sprinting along a glacial ridge with a sealed data-cylinder"
   },
   {
     "id": "SUB-02",
     "name": "Spoofed Transponder Pod",
     "polity": "THE_BLINDSPOT",
     "rulesText": "On Play: Exhaust an enemy unit with Cost 2 or less.",
-    "flavorText": "Reads as an Audit supply buoy until range zero."
+    "flavorText": "Reads as an Audit supply buoy until range zero.",
+    "draftTier": "COMMON",
+    "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils"
   },
   {
     "id": "SUB-03",
     "name": "Ice-Shelf Skimmer",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Saboteur.",
-    "flavorText": "Hugs the crevasse floor below radar horizon."
+    "flavorText": "Hugs the crevasse floor below radar horizon.",
+    "draftTier": "COMMON",
+    "artPrompt": "Flat faceted hover-sled skimming low through a blue-ice canyon beneath faint orbital scan beams"
   },
   {
     "id": "SUB-04",
     "name": "Radar-Shadow Cutter",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive.",
-    "flavorText": "Matte carbon tiles drink lidar sweeps whole."
+    "flavorText": "Matte carbon tiles drink lidar sweeps whole.",
+    "draftTier": "COMMON",
+    "artPrompt": "Razor-edged faceted obsidian orbital dart with recessed cold-gas thrusters and tucked radiator louvers"
   },
   {
     "id": "SUB-05",
     "name": "ECM Jammer Skiff",
     "polity": "THE_BLINDSPOT",
     "rulesText": "On Attack: Exhaust an enemy unit in this arena.",
-    "flavorText": "Fills enemy HUDs with white snow."
+    "flavorText": "Fills enemy HUDs with white snow.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Asymmetric black-and-amber orbital utility boat bristling with wide-band directional jamming dishes"
   },
   {
     "id": "SUB-06",
     "name": "Jury-Rigged Proxy Mech",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Ambush, Elusive.",
-    "flavorText": "Piloted over burst-laser from three valleys away."
+    "flavorText": "Piloted over burst-laser from three valleys away.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Stripped industrial walker welded with matte stealth baffles and a roof-mounted optical laser receiver"
   },
   {
     "id": "SUB-07",
     "name": "Signal Blackout",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Exhaust up to two enemy units in the same arena.",
-    "flavorText": "Hard to return fire when your turrets reboot."
+    "flavorText": "Hard to return fire when your turrets reboot.",
+    "draftTier": "COMMON",
+    "artPrompt": "Tactical electronic-warfare waveform diagram drowning two target lock-reticles in jagged amber static"
   },
   {
     "id": "SUB-08",
     "name": "Cold-Boot Recall",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Return a non-Director unit with Cost 3 or less to its owner's hand.",
-    "flavorText": "False evacuation ping cleared the whole landing pad."
+    "flavorText": "False evacuation ping cleared the whole landing pad.",
+    "draftTier": "COMMON",
+    "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid"
   },
   {
     "id": "SUB-09",
     "name": "Tariff Siphon",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Exhaust an enemy unit and draw 1 card.",
-    "flavorText": "Every Audit ledger has a rounding margin."
+    "flavorText": "Every Audit ledger has a rounding margin.",
+    "draftTier": "COMMON",
+    "artPrompt": "Intercepted telemetry packet-stream diagram tapping encrypted bandwidth off an orbital relay line"
   },
   {
     "id": "SUB-10",
     "name": "Black-Market Fixer",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Saboteur. On Attack: If hitting the enemy Colony, ready 1 resource.",
-    "flavorText": "Sells spare parts to both sides of the siege."
+    "flavorText": "Sells spare parts to both sides of the siege.",
+    "draftTier": "COMMON",
+    "artPrompt": "Unmarked six-wheeled armored cargo van parked in a basalt overhang with crates of salvaged thrusters"
   },
   {
     "id": "SUB-11",
     "name": "Conduit Saboteur",
     "polity": "THE_BLINDSPOT",
     "rulesText": "On Play: Exhaust 1 ready enemy resource.",
-    "flavorText": "One shaped charge darkens three refineries."
+    "flavorText": "One shaped charge darkens three refineries.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Cloaked sapper crouching beside a high-voltage colony power trunk clamping a timed cutting charge"
   },
   {
     "id": "SUB-12",
     "name": "Hijacked Tug",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Saboteur. On Play: Return an exhausted enemy unit costing 3 or less to its owner's hand.",
-    "flavorText": "New hull serials painted before the hull cooled."
+    "flavorText": "New hull serials painted before the hull cooled.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Re-welded orbital salvage tug with scorched registry plates and heavy magnetic grapple arms"
   },
   {
     "id": "SUB-13",
     "name": "Syndicate Shadow-Cruiser",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Ambush, Saboteur. On Attack: Exhaust an enemy unit in either arena.",
-    "flavorText": "Unregistered, over-gunned, and expensive to hire."
+    "flavorText": "Unregistered, over-gunned, and expensive to hire.",
+    "draftTier": "RARE",
+    "artPrompt": "Heavy faceted matte-black orbital frigate with concealed railgun bays and gold-foil thermal baffles"
   },
   {
     "id": "SUB-14",
     "name": "Ransomware Spike",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Opponent's Events cost +2 resources this round; draw 1 card.",
-    "flavorText": "Pay in refined lithium or fly manual."
+    "flavorText": "Pay in refined lithium or fly manual.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "High-contrast diagnostic terminal overlay showing locked command routines and an amber cryptographic lockout key"
   },
   {
     "id": "SUB-15",
     "name": "Chameleon Scavenger",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Play: Draw 1 card if you control another Elusive unit.",
-    "flavorText": "Coats her poncho in native chromatophore slime."
+    "flavorText": "Coats her poncho in native chromatophore slime.",
+    "draftTier": "COMMON",
+    "artPrompt": "Agile Blindspot scout draped in mottled adaptive-pigment tarp crouching among basalt boulders"
   },
   {
     "id": "SUB-16",
     "name": "Aurora Drift-Sloop",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Attack: You may return another friendly unit to hand to ready 1 resource.",
-    "flavorText": "Hides inside magnetic storm curtains."
+    "flavorText": "Hides inside magnetic storm curtains.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Slender matte-carbon orbital glider riding luminous Toliman upper-atmosphere aurora bands with stowed radiators"
   },
   {
     "id": "SUB-17",
     "name": "Bog-Mist Infiltrator",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Saboteur. On Attack: Put a +1/+1 counter on this unit if the defender is exhausted.",
-    "flavorText": "Strikes while the mud clogs their actuators."
+    "flavorText": "Strikes while the mud clogs their actuators.",
+    "draftTier": "UNCOMMON",
+    "artPrompt": "Light amphibian walker coated in dull silt and native moss emerging from a geothermal fog bank"
   },
   {
     "id": "SUB-18",
     "name": "Phantom Relay Mothership",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Play: Return a non-Director unit costing 4 or less to its owner's hand.",
-    "flavorText": "Never docks at the same ice-cove twice."
+    "flavorText": "Never docks at the same ice-cove twice.",
+    "draftTier": "RARE",
+    "artPrompt": "Long stealth-faceted orbital tender ship with recessed drone hangars and folded passive-cooling fins"
   },
   {
     "id": "SUB-19",
     "name": "Vanish into Static",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Return a friendly non-Director unit to your hand and draw 1 card.",
-    "flavorText": "Nothing left on site but warm bootprints."
+    "flavorText": "Nothing left on site but warm bootprints.",
+    "draftTier": "COMMON",
+    "artPrompt": "Thermal-signature map showing a decoy flare masking an extraction vector into a radar blindspot"
   },
   {
     "id": "SUB-20",
     "name": "Null-Signature Phantom",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "Elusive, Saboteur. On Attack: Exhaust an enemy resource or enemy unit costing 3 or less.",
-    "flavorText": "Audit telemetry swears that sector is vacuum."
+    "rulesText": "Elusive, Saboteur. On Attack: Exhaust an enemy unit with Cost 4 or less.",
+    "flavorText": "Audit telemetry swears that sector is vacuum.",
+    "draftTier": "RARE",
+    "artPrompt": "Ultra-low-observable faceted orbital strike craft painted in radar-absorbent black against deep starfield"
   },
   {
     "id": "SUB-21",
     "name": "False-Flag Reroute",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "Return an enemy non-Director unit to its owner's hand and exhaust another enemy unit.",
-    "flavorText": "Their whole relief column marched to the wrong crater."
+    "rulesText": "Return an enemy non-Director unit to its owner's hand, exhaust up to one other enemy unit, and draw 1 card.",
+    "flavorText": "Their whole relief column marched to the wrong crater.",
+    "draftTier": "RARE",
+    "artPrompt": "Split tactical operations map showing forged transponder beacons misdirecting two rival formations"
   }
 ]

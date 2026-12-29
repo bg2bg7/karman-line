@@ -1,0 +1,36 @@
+{
+  "setId": "zero-margin-v0.1.0-draft",
+  "styleDirective": "Hard-sci-fi industrial illustration on Toliman (Alpha Centauri B exoplanet), utilitarian aerospace engineering, stark directional sunlight, zero fantasy magic or glowing hard-light shields.",
+  "polities": {
+    "DROP_FOUNDRIES": {
+      "label": "The Drop-Foundries",
+      "doctrine": "KINETIC",
+      "palette": ["#1c1010", "#c83228", "#f59e0b", "#fde68a"],
+      "motif": "Heat-scarred steel, ablative drop-pods, railguns, angled ballistic chevrons"
+    },
+    "STEWARD_GRID": {
+      "label": "The Steward Grid",
+      "doctrine": "LOGISTICS",
+      "palette": ["#0f1c16", "#22a06b", "#d4a017", "#dcfce7"],
+      "motif": "Industrial ochre/emerald crawlers, geodesic agro-domes, hexagonal trusses, bio-vats"
+    },
+    "THE_AUDIT": {
+      "label": "The Audit",
+      "doctrine": "CYBERNETICS",
+      "palette": ["#0c1722", "#06b6d4", "#94a3b8", "#e0f2fe"],
+      "motif": "Clean matte ceramic hulls, hexagonal ERA armor tiles, concentric optical reticles, radar dishes"
+    },
+    "THE_BLINDSPOT": {
+      "label": "The Blindspot",
+      "doctrine": "SUBVERSION",
+      "palette": ["#0e0e14", "#eab308", "#64748b", "#fef9c3"],
+      "motif": "Radar-absorbent matte black hulls, jury-rigged antennae, broken waveform and scanline interference"
+    },
+    "COLONIAL_BASELINE": {
+      "label": "Colonial Baseline",
+      "doctrine": null,
+      "palette": ["#181a1f", "#9ca3af", "#e5e7eb", "#f8fafc"],
+      "motif": "Brushed titanium gray, utilitarian first-wave mission-patch striping, survey rovers and relays"
+    }
+  }
+}

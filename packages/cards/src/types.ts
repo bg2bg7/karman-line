@@ -28,6 +28,7 @@ export type Primitive =
   | "ARMOR_1"
   | "ARMOR_2"
   | "RAID_1"
+  | "RAID_2"
   | "RESTORE_1"
   | "RESTORE_2";
 
@@ -261,6 +262,8 @@ export interface TokenCardMech {
 export type DeckableCardMech = ColonyCardMech | DirectorCardMech | UnitCardMech | EventCardMech;
 export type CardMech = DeckableCardMech | TokenCardMech;
 
+export type DraftTier = "FIXED" | "COMMON" | "UNCOMMON" | "RARE";
+
 export interface CardMeta {
   id: string;
   name: string;
@@ -268,6 +271,8 @@ export interface CardMeta {
   rulesText: string;
   commandText?: string;
   flavorText: string;
+  draftTier?: DraftTier;
+  artPrompt?: string;
   artAsset?: string;
 }
 

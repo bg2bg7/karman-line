@@ -34,6 +34,7 @@ export const ALL_PRIMITIVES: readonly Primitive[] = [
   "ARMOR_1",
   "ARMOR_2",
   "RAID_1",
+  "RAID_2",
   "RESTORE_1",
   "RESTORE_2",
 ];

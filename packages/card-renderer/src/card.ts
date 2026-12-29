@@ -224,56 +224,77 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     .join("");
 
   // Card title auto-sizing for long names
-  const nameFontSize = card.name.length > 26 ? 10.5 : card.name.length > 20 ? 11.5 : 12.8;
-  const subtitle = `${palette.label.toUpperCase()} · ${card.cardType}`;
+  const nameFontSize = card.name.length > 26 ? 11.4 : card.name.length > 20 ? 12.4 : 13.6;
+  const tierSuffix = card.draftTier ? ` · ${card.draftTier}` : "";
+  const subtitle = `${palette.label.toUpperCase()} · ${card.cardType}${tierSuffix}`;
 
-  // Rules & keyword layout inside text box (x: 12..240, y: 222..314)
+  // Rules & keyword layout inside expanded text box (x: 12..240, y: 196..316)
   const primitives: readonly Primitive[] =
     card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
       ? card.primitives
       : [];
-  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 20, 228, 214);
+  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 202, 215);
+
+  // Adaptive larger main rules text sizing so every card is crisp and legible without overflow
+  const combinedLen =
+    (card.cardType === "DIRECTOR" && card.commandText ? card.commandText.length + 9 : 0) +
+    (card.rulesText ? card.rulesText.length : 0);
+  const hasKeywords = primitives.length > 0;
+  let rulesFontSize = 11.4;
+  let lineStep = 14.0;
+  let wrapChars = 29;
+  let maxTotalLines = 6;
+  if (combinedLen > 135 || (card.cardType === "DIRECTOR" && combinedLen > 105)) {
+    rulesFontSize = 9.6;
+    lineStep = 11.6;
+    wrapChars = 36;
+    maxTotalLines = 7;
+  } else if (combinedLen > 78 || (hasKeywords && combinedLen > 55)) {
+    rulesFontSize = 10.4;
+    lineStep = 12.8;
+    wrapChars = 33;
+    maxTotalLines = 6;
+  }
 
   const rulesLines: string[] = [];
   if (card.cardType === "DIRECTOR" && card.commandText) {
-    const cmdWrapped = wrapText(`COMMAND: ${card.commandText}`, 40, 3);
+    const cmdWrapped = wrapText(`COMMAND: ${card.commandText}`, wrapChars, 4);
     rulesLines.push(...cmdWrapped);
   }
   if (card.rulesText) {
-    const remaining = Math.max(1, 6 - rulesLines.length);
-    rulesLines.push(...wrapText(card.rulesText, 40, remaining));
+    const remaining = Math.max(1, maxTotalLines - rulesLines.length);
+    rulesLines.push(...wrapText(card.rulesText, wrapChars, remaining));
   }
 
-  let cursorY = textStartY + 7;
-  const lineStep = 10.2;
+  let cursorY = textStartY + rulesFontSize * 0.92;
   const rulesTextSvg = rulesLines
     .map((line) => {
       const y = cursorY;
       cursorY += lineStep;
       const isCmd = line.startsWith("COMMAND:");
-      return `<text x="20" y="${y.toFixed(1)}" fill="${isCmd ? palette.accent : palette.text}" font-family="${FONT_SANS}" font-size="8.2" font-weight="${isCmd ? "700" : "500"}">${escapeXml(line)}</text>`;
+      return `<text x="19" y="${y.toFixed(1)}" fill="${isCmd ? palette.accent : palette.text}" font-family="${FONT_SANS}" font-size="${rulesFontSize.toFixed(1)}" font-weight="${isCmd ? "700" : "600"}">${escapeXml(line)}</text>`;
     })
     .join("");
 
-  // Flavor text if vertical room remains inside text box (y <= 309)
+  // Flavor text if vertical room remains inside text box (y <= 313)
   let flavorSvg = "";
-  const availableFlavorSpace = 310 - cursorY;
-  if (card.flavorText && availableFlavorSpace >= 12) {
-    const maxFlavorLines = availableFlavorSpace >= 22 ? 2 : 1;
-    const flavorLines = wrapText(card.flavorText, 44, maxFlavorLines);
-    const dividerY = cursorY - 3;
+  const availableFlavorSpace = 313 - cursorY;
+  if (card.flavorText && availableFlavorSpace >= 13) {
+    const maxFlavorLines = availableFlavorSpace >= 24 ? 2 : 1;
+    const flavorLines = wrapText(card.flavorText, 38, maxFlavorLines);
+    const dividerY = cursorY - 4;
     const flavorNodes = flavorLines
       .map((line, idx) => {
-        const fy = dividerY + 9.5 + idx * 9;
-        return `<text x="20" y="${fy.toFixed(1)}" fill="${palette.mutedText}" font-family="${FONT_SANS}" font-size="7.2" font-style="italic" opacity="0.88">${escapeXml(line)}</text>`;
+        const fy = dividerY + 10.5 + idx * 10;
+        return `<text x="19" y="${fy.toFixed(1)}" fill="${palette.mutedText}" font-family="${FONT_SANS}" font-size="8.2" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
       })
       .join("");
-    flavorSvg = `<line x1="20" y1="${dividerY.toFixed(1)}" x2="232" y2="${dividerY.toFixed(1)}" stroke="${palette.border}" stroke-width="0.6" opacity="0.6"/>${flavorNodes}`;
+    flavorSvg = `<line x1="19" y1="${dividerY.toFixed(1)}" x2="233" y2="${dividerY.toFixed(1)}" stroke="${palette.border}" stroke-width="0.6" opacity="0.6"/>${flavorNodes}`;
   }
 
-  // Art window: x=12, y=42, w=228, h=144; art coordinate space is 256x192 -> scale X=228/256, Y=144/192
+  // Art window: x=12, y=40, w=228, h=118; art coordinate space is 256x192
   const artScaleX = (228 / 256).toFixed(5);
-  const artScaleY = (144 / 192).toFixed(5);
+  const artScaleY = (118 / 192).toFixed(5);
 
   const bleedBackground = showBleed
     ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${palette.bg}"/>`
@@ -282,7 +303,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vbWidth} ${vbHeight}" role="img" aria-label="${escapeXml(card.name)} (${escapeXml(card.id)})">`,
     `<defs>`,
-    `<clipPath id="${clipArtId}"><rect x="12" y="42" width="228" height="144" rx="4"/></clipPath>`,
+    `<clipPath id="${clipArtId}"><rect x="12" y="40" width="228" height="118" rx="4"/></clipPath>`,
     `</defs>`,
     bleedBackground,
     `<g transform="translate(${offset},${offset})">`,
@@ -297,19 +318,19 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     renderTopRightBadge(card, palette.primary, palette.accent),
     // Procedural Art box
     `<g clip-path="url(#${clipArtId})">`,
-    `<g transform="translate(12,42) scale(${artScaleX},${artScaleY})">`,
+    `<g transform="translate(12,40) scale(${artScaleX},${artScaleY})">`,
     renderCardArtInner(card),
     `</g>`,
     `</g>`,
-    `<rect x="12" y="42" width="228" height="144" rx="4" fill="none" stroke="${palette.primary}" stroke-width="1.3"/>`,
+    `<rect x="12" y="40" width="228" height="118" rx="4" fill="none" stroke="${palette.primary}" stroke-width="1.3"/>`,
     // Title & Polity banner
-    `<rect x="12" y="190" width="228" height="28" rx="3" fill="${palette.panel}" stroke="${palette.border}" stroke-width="0.9"/>`,
-    `<rect x="12" y="190" width="3.5" height="28" rx="1.5" fill="${palette.primary}"/>`,
-    `<text x="21" y="204" fill="${palette.text}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
-    `<text x="21" y="214" fill="${palette.mutedText}" font-family="${FONT_MONO}" font-size="6.8" font-weight="600" letter-spacing="0.6">${escapeXml(subtitle)}</text>`,
+    `<rect x="12" y="162" width="228" height="30" rx="3" fill="${palette.panel}" stroke="${palette.border}" stroke-width="0.9"/>`,
+    `<rect x="12" y="162" width="3.5" height="30" rx="1.5" fill="${palette.primary}"/>`,
+    `<text x="21" y="177" fill="${palette.text}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
+    `<text x="21" y="187.5" fill="${palette.mutedText}" font-family="${FONT_MONO}" font-size="7.2" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
     // Rules & Flavor text box
-    `<rect x="12" y="222" width="228" height="94" rx="4" fill="${palette.panel}" stroke="${palette.border}" stroke-width="0.9"/>`,
-    `<rect x="12" y="222" width="3" height="94" rx="1.5" fill="${palette.accent}" opacity="0.75"/>`,
+    `<rect x="12" y="196" width="228" height="120" rx="4" fill="${palette.panel}" stroke="${palette.border}" stroke-width="0.9"/>`,
+    `<rect x="12" y="196" width="3" height="120" rx="1.5" fill="${palette.accent}" opacity="0.75"/>`,
     keywordSvg,
     rulesTextSvg,
     flavorSvg,

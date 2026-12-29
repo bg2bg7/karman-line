@@ -34,6 +34,7 @@ export const PrimitiveSchema = z.enum([
   "ARMOR_1",
   "ARMOR_2",
   "RAID_1",
+  "RAID_2",
   "RESTORE_1",
   "RESTORE_2",
 ]);
@@ -381,6 +382,8 @@ export const CardMechSchema: z.ZodType<CardMech, z.ZodTypeDef, unknown> =
     TokenCardMechSchema,
   ]) as unknown as z.ZodType<CardMech, z.ZodTypeDef, unknown>;
 
+export const DraftTierSchema = z.enum(["FIXED", "COMMON", "UNCOMMON", "RARE"]);
+
 export const CardMetaSchema = z
   .object({
     id: z.string().min(1),
@@ -389,6 +392,8 @@ export const CardMetaSchema = z
     rulesText: z.string(),
     commandText: z.string().min(1).optional(),
     flavorText: z.string().min(1),
+    draftTier: DraftTierSchema.optional(),
+    artPrompt: z.string().min(1).optional(),
     artAsset: z.string().min(1).optional(),
   })
   .strict();
