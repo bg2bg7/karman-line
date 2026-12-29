@@ -681,10 +681,9 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const vis = buildFrameVisuals(card, uidPrefix);
   const { frame } = vis;
 
-  // Aspect icons positioned next to top-left cost/deploy badge
-  const aspectStartX = card.cardType === "DIRECTOR" || card.cardType === "COLONY" ? 80 : 50;
+  // Doctrine & Stance icons stacked vertically on the left side directly under the Cost/Deploy badge
   const aspectIcons = card.aspects
-    .map((aspect, idx) => renderAspectIconInner(aspect, aspectStartX + idx * 22, 9, 20))
+    .map((aspect, idx) => renderAspectIconInner(aspect, 14, 45 + idx * 26, 22))
     .join("");
 
   // Card title auto-sizing for long names
@@ -693,12 +692,12 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const tierSuffix = card.draftTier ? ` · ${card.draftTier}` : "";
   const subtitle = `${palette.label.toUpperCase()} · ${card.cardType}${tierSuffix}`;
 
-  // Rules & keyword layout inside text box (x: 12..240, y: 241..317, height: 76)
+  // Rules & keyword layout inside text box (x: 12..240, y: 226..317, height: 91)
   const primitives: readonly Primitive[] =
     card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
       ? card.primitives
       : [];
-  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 245, 215);
+  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 230, 215);
 
   // Strip redundant static keywords from body text (already displayed as header pills)
   const cleanRulesText =
@@ -716,20 +715,20 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   let lineStep = 12.6;
   let wrapChars = 31;
   if (isDirector && combinedLen > 160) {
-    rulesFontSize = 8.0;
-    lineStep = 9.4;
-    wrapChars = 44;
+    rulesFontSize = 8.4;
+    lineStep = 9.8;
+    wrapChars = 42;
   } else if (isDirector && combinedLen > 110) {
-    rulesFontSize = 8.5;
-    lineStep = 10.1;
-    wrapChars = 41;
+    rulesFontSize = 8.8;
+    lineStep = 10.4;
+    wrapChars = 40;
   } else if (isDirector || combinedLen > 95) {
-    rulesFontSize = 9.0;
-    lineStep = 10.8;
-    wrapChars = 38;
+    rulesFontSize = 9.2;
+    lineStep = 11.0;
+    wrapChars = 37;
   } else if (combinedLen > 58 || (primitives.length > 0 && combinedLen > 40)) {
-    rulesFontSize = 9.7;
-    lineStep = 11.6;
+    rulesFontSize = 9.8;
+    lineStep = 11.7;
     wrapChars = 34;
   }
 
@@ -794,37 +793,37 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     }
   }
 
-  // Geometry for exact 4:3 Art viewport (12, 39, 228, 171) & Rules box (12, 241, 228, 76)
+  // Geometry for exact 4:3 Art viewport shifted right (40, 42, 200, 150) & Rules box (12, 226, 228, 91)
   const artShapeClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 39, 228, 171, 9)}"/>`
-    : `<rect x="12" y="39" width="228" height="171" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(40, 42, 200, 150, 9)}"/>`
+    : `<rect x="40" y="42" width="200" height="150" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
 
   const artBorderSvg = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 39, 228, 171, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
+    ? `<polygon points="${chamferRectPoints(40, 42, 200, 150, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="12" y="39" width="228" height="171" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="13.5" y="40.5" width="225" height="168" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
-      : `<rect x="12" y="39" width="228" height="171" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
+      ? `<rect x="40" y="42" width="200" height="150" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="41.5" y="43.5" width="197" height="147" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
+      : `<rect x="40" y="42" width="200" height="150" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
 
   const rulesShapeClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 241, 228, 76, 8)}"/>`
-    : `<rect x="12" y="241" width="228" height="76" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(12, 226, 228, 91, 8)}"/>`
+    : `<rect x="12" y="226" width="228" height="91" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
 
   const rulesBoxFillSvg = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 241, 228, 76, 8)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.1"/>`
+    ? `<polygon points="${chamferRectPoints(12, 226, 228, 91, 8)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.1"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="12" y="241" width="228" height="76" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.0"/><rect x="13.5" y="242.5" width="225" height="73" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
-      : `<rect x="12" y="241" width="228" height="76" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
+      ? `<rect x="12" y="226" width="228" height="91" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.0"/><rect x="13.5" y="227.5" width="225" height="88" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
+      : `<rect x="12" y="226" width="228" height="91" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
 
   // Micro-texture & watermark behind rules text
   const rulesTextureSvg =
     vis.textureKind === "DOM_HATCH"
-      ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="241" width="228" height="76" fill="url(#${uidPrefix}-hatch)"/></g>`
+      ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="226" width="228" height="91" fill="url(#${uidPrefix}-hatch)"/></g>`
       : vis.textureKind === "SYM_CONTOUR"
-        ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="241" width="228" height="76" fill="url(#${uidPrefix}-contour)"/></g>`
+        ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="226" width="228" height="91" fill="url(#${uidPrefix}-contour)"/></g>`
         : "";
 
   const watermarkSvg = vis.hasWatermark
-    ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 279, vis.accent)}</g>`
+    ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 271.5, vis.accent)}</g>`
     : "";
 
   // Outer border rail(s)
@@ -844,8 +843,8 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   // Neutral riveted corner dots
   const neutralRivetsSvg = vis.hasNeutralRivets
     ? [
-        `<circle cx="10" cy="37" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
-        `<circle cx="242" cy="37" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="10" cy="39" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="242" cy="39" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
         `<circle cx="10" cy="319" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
         `<circle cx="242" cy="319" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
       ].join("")
@@ -853,21 +852,21 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   // Title bar accent bars (single, twin for DOUBLE_DOCTRINE, vertical split for DOCTRINE_DOM, or horizontal gradient for MULTI_DOCTRINE)
   const titleAccentSvg = vis.hasTwinTitleBar
-    ? `<rect x="12" y="213" width="3" height="25" rx="1" fill="${vis.primary}"/><rect x="16.5" y="213" width="2.4" height="25" rx="1" fill="${vis.accent}"/>`
+    ? `<rect x="12" y="197" width="3" height="25" rx="1" fill="${vis.primary}"/><rect x="16.5" y="197" width="2.4" height="25" rx="1" fill="${vis.accent}"/>`
     : vis.hasMultiTitleGradient
-      ? `<rect x="12" y="213" width="228" height="2.8" rx="1.4" fill="url(#${uidPrefix}-tgrad)"/>`
-      : `<rect x="12" y="213" width="3.5" height="25" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
+      ? `<rect x="12" y="197" width="228" height="2.8" rx="1.4" fill="url(#${uidPrefix}-tgrad)"/>`
+      : `<rect x="12" y="197" width="3.5" height="25" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
   const titleTextX = vis.hasTwinTitleBar ? 23.5 : 21;
 
-  // Header tint band behind top bar (y=5..37) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine
-  const headerBandSvg = `<rect x="5" y="5" width="242" height="32" rx="6" fill="${vis.headerFill}" opacity="0.92"/>`;
+  // Header tint band behind top bar (y=5..38) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine
+  const headerBandSvg = `<rect x="5" y="5" width="242" height="33" rx="6" fill="${vis.headerFill}" opacity="0.92"/>`;
 
-  // Exact 4:3 Art window: x=12, y=39, w=228, h=171 (228/171 === 4/3, isotropic scale on 256x192 SVG art)
-  const artScaleX = (228 / 256).toFixed(5);
-  const artScaleY = (171 / 192).toFixed(5);
+  // Exact 4:3 Art window shifted right: x=40, y=42, w=200, h=150 (200/150 === 4/3, isotropic scale on 256x192 SVG art)
+  const artScaleX = (200 / 256).toFixed(5);
+  const artScaleY = (150 / 192).toFixed(5);
   const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
   const artImageOverlay = artHref
-    ? `<image href="${escapeXml(artHref)}" x="12" y="39" width="228" height="171" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<image href="${escapeXml(artHref)}" x="40" y="42" width="200" height="150" preserveAspectRatio="xMidYMid slice"/>`
     : "";
 
   const bleedBackground = showBleed
@@ -889,23 +888,23 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     domVignetteSvg,
     outerBorderSvg,
     neutralRivetsSvg,
-    // Top bar
+    // Top bar & left vertical aspect rail
     renderTopCostBadge(card, vis.accent),
     aspectIcons,
     renderTopRightBadge(card, vis.primary, vis.accent),
-    // Exact 4:3 Art box (procedural SVG fallback + optional generated WebP overlay)
+    // Exact 4:3 Art box shifted right (procedural SVG fallback + optional generated WebP overlay)
     `<g clip-path="url(#${clipArtId})">`,
-    `<g transform="translate(12,39) scale(${artScaleX},${artScaleY})">`,
+    `<g transform="translate(40,42) scale(${artScaleX},${artScaleY})">`,
     renderCardArtInner(card),
     `</g>`,
     artImageOverlay,
     `</g>`,
     artBorderSvg,
     // Title & Polity banner
-    `<rect x="12" y="213" width="228" height="25" rx="${vis.isRoundedSym ? 6 : 3}" fill="${vis.headerFill}" stroke="${vis.innerBorder}" stroke-width="0.9"/>`,
+    `<rect x="12" y="197" width="228" height="25" rx="${vis.isRoundedSym ? 6 : 3}" fill="${vis.headerFill}" stroke="${vis.innerBorder}" stroke-width="0.9"/>`,
     titleAccentSvg,
-    `<text x="${titleTextX}" y="225.2" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
-    `<text x="${titleTextX}" y="234.5" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.9" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
+    `<text x="${titleTextX}" y="209.2" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
+    `<text x="${titleTextX}" y="218.5" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.9" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
     // Rules & Flavor text box
     rulesBoxFillSvg,
     rulesTextureSvg,
