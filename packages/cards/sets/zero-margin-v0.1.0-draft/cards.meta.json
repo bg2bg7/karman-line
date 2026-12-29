@@ -46,7 +46,8 @@
     "rulesText": "Intercept.",
     "flavorText": "Passports verified; interceptors armed.",
     "draftTier": "COMMON",
-    "artPrompt": "Matte ceramic blast-baffle pillbox topped with an automated optical point-defense laser turret and lidar mast"
+    "artPrompt": "Matte ceramic blast-baffle pillbox topped with an automated optical point-defense laser turret and lidar mast",
+    "artAsset": "assets/generated/CYB-01.webp"
   },
   {
     "id": "CYB-02",
@@ -55,7 +56,8 @@
     "rulesText": "Shielded.",
     "flavorText": "Pings every hull plate for unauthorized welds.",
     "draftTier": "COMMON",
-    "artPrompt": "Compact white-ceramic orbital sensor sphere ringed by Whipple-shield plates and directional radar dishes"
+    "artPrompt": "Compact white-ceramic orbital sensor sphere ringed by Whipple-shield plates and directional radar dishes",
+    "artAsset": "assets/generated/CYB-02.webp"
   },
   {
     "id": "CYB-03",
@@ -64,7 +66,8 @@
     "rulesText": "Intercept, Armor 1.",
     "flavorText": "Non-lethal is a configurable parameter.",
     "draftTier": "COMMON",
-    "artPrompt": "Angular bipedal Audit pacification walker carrying a composite ceramic riot-baffle and acoustic crowd-control emitter"
+    "artPrompt": "Angular bipedal Audit pacification walker carrying a composite ceramic riot-baffle and acoustic crowd-control emitter",
+    "artAsset": "assets/generated/CYB-03.webp"
   },
   {
     "id": "CYB-04",
@@ -83,7 +86,8 @@
     "rulesText": "On Play: Heal 3 damage from a friendly unit.",
     "flavorText": "Rapid-cure foam and arc-welders seal breaches mid-firefight.",
     "draftTier": "COMMON",
-    "artPrompt": "Tracked Audit service chassis extending articulated arc-welding arms and pressurized structural-foam nozzles"
+    "artPrompt": "Tracked Audit service chassis extending articulated arc-welding arms and pressurized structural-foam nozzles",
+    "artAsset": "assets/generated/CYB-05.webp"
   },
   {
     "id": "CYB-06",
@@ -92,7 +96,8 @@
     "rulesText": "Intercept, Armor 1.",
     "flavorText": "Nothing crosses the terminator unlogged.",
     "draftTier": "COMMON",
-    "artPrompt": "Tall vertical orbital surveillance pylon clad in sloped ceramic armor plates and tiered telemetry dishes"
+    "artPrompt": "Tall vertical orbital surveillance pylon clad in sloped ceramic armor plates and tiered telemetry dishes",
+    "artAsset": "assets/generated/CYB-06.webp"
   },
   {
     "id": "CYB-07",
@@ -101,7 +106,8 @@
     "rulesText": "Heal 2 damage from a unit and give it a Shield token.",
     "flavorText": "Cycle point-defense optics and bolt fresh ERA tiles.",
     "draftTier": "COMMON",
-    "artPrompt": "Technical schematic showing automated point-defense intercept arcs and ceramic plate lock-indicators"
+    "artPrompt": "Technical schematic showing automated point-defense intercept arcs and ceramic plate lock-indicators",
+    "artAsset": "assets/generated/CYB-07.webp"
   },
   {
     "id": "CYB-08",
@@ -110,7 +116,8 @@
     "rulesText": "Defeat an enemy unit with 4 or less remaining HP.",
     "flavorText": "Operating permit rescinded effective immediately.",
     "draftTier": "COMMON",
-    "artPrompt": "Cryptographic audit log overlay stamping a red termination vector across a target chassis wireframe"
+    "artPrompt": "Cryptographic audit log overlay stamping a red termination vector across a target chassis wireframe",
+    "artAsset": "assets/generated/CYB-08.webp"
   },
   {
     "id": "CYB-09",
@@ -129,7 +136,8 @@
     "rulesText": "Armor 1.",
     "flavorText": "Polite voice module; tungsten knuckles.",
     "draftTier": "COMMON",
-    "artPrompt": "Heavy humanoid ceramic-armored Audit security frame striding past a checkpoint barrier"
+    "artPrompt": "Heavy humanoid ceramic-armored Audit security frame striding past a checkpoint barrier",
+    "artAsset": "assets/generated/CYB-10.webp"
   },
   {
     "id": "CYB-11",
@@ -178,7 +186,8 @@
     "rulesText": "Intercept. On Defeat: Draw 1 card.",
     "flavorText": "Root filaments carry fiber-optic pulses cleanly.",
     "draftTier": "COMMON",
-    "artPrompt": "Tripod ceramic telemetry relay staked into Toliman regolith with native glowing-tipped mycelial strands braided around its base"
+    "artPrompt": "Tripod ceramic telemetry relay staked into Toliman regolith with native glowing-tipped mycelial strands braided around its base",
+    "artAsset": "assets/generated/CYB-15.webp"
   },
   {
     "id": "CYB-16",
@@ -217,7 +226,8 @@
     "rulesText": "Draw 2 cards. If you control a Intercept unit, heal 2 damage from your Colony.",
     "flavorText": "Ten thousand nodes vote inside three milliseconds.",
     "draftTier": "COMMON",
-    "artPrompt": "Clean network-topology graph connecting surface sensor nodes and orbital relays in synchronized cyan pulses"
+    "artPrompt": "Clean network-topology graph connecting surface sensor nodes and orbital relays in synchronized cyan pulses",
+    "artAsset": "assets/generated/CYB-19.webp"
   },
   {
     "id": "CYB-20",
@@ -334,7 +344,8 @@
     "rulesText": "Salvo 1.",
     "flavorText": "Built for one reentry and zero landings.",
     "draftTier": "COMMON",
-    "artPrompt": "Charred conical reentry pod slamming into basalt dust on retro-rockets, riveted heat-shield panels"
+    "artPrompt": "Charred conical reentry pod slamming into basalt dust on retro-rockets, riveted heat-shield panels",
+    "artAsset": "assets/generated/KIN-01.webp"
   },
   {
     "id": "KIN-02",
@@ -343,7 +354,8 @@
     "rulesText": "Bypass.",
     "flavorText": "Small enough to slip inside point-defense arcs.",
     "draftTier": "COMMON",
-    "artPrompt": "Bare-frame wedge orbital interceptor with oversized main thruster bell and twin nose tungsten-dart pods"
+    "artPrompt": "Bare-frame wedge orbital interceptor with oversized main thruster bell and twin nose tungsten-dart pods",
+    "artAsset": "assets/generated/KIN-02.webp"
   },
   {
     "id": "KIN-03",
@@ -352,7 +364,8 @@
     "rulesText": "Breach.",
     "flavorText": "Plasma torches cut basalt and barricades alike.",
     "draftTier": "COMMON",
-    "artPrompt": "Two miners in heat-reflective aluminized rigs bracing an industrial thermal-lance cutter across a crater trench"
+    "artPrompt": "Two miners in heat-reflective aluminized rigs bracing an industrial thermal-lance cutter across a crater trench",
+    "artAsset": "assets/generated/KIN-03.webp"
   },
   {
     "id": "KIN-04",
@@ -361,7 +374,8 @@
     "rulesText": "Salvo 2.",
     "flavorText": "Cargo pod or kinetic warhead—depends on the brake burn.",
     "draftTier": "COMMON",
-    "artPrompt": "Finless cylindrical tungsten-steel canister streaking along an orbital vector with attitude jets flaring"
+    "artPrompt": "Finless cylindrical tungsten-steel canister streaking along an orbital vector with attitude jets flaring",
+    "artAsset": "assets/generated/KIN-04.webp"
   },
   {
     "id": "KIN-05",
@@ -370,7 +384,8 @@
     "rulesText": "Hot-Drop.",
     "flavorText": "Hits the crater floor with servos already hot.",
     "draftTier": "COMMON",
-    "artPrompt": "Squat bipedal Foundry mining mech with glowing slag-cutter boom and heat-blistered roll-cage"
+    "artPrompt": "Squat bipedal Foundry mining mech with glowing slag-cutter boom and heat-blistered roll-cage",
+    "artAsset": "assets/generated/KIN-05.webp"
   },
   {
     "id": "KIN-06",
@@ -389,7 +404,8 @@
     "rulesText": "Deal 3 damage to a Surface unit.",
     "flavorText": "Gravity supplies the propellant.",
     "draftTier": "COMMON",
-    "artPrompt": "Ballistic schematic showing a vertical orbital kinetic impactor piercing atmospheric layers onto a crater grid"
+    "artPrompt": "Ballistic schematic showing a vertical orbital kinetic impactor piercing atmospheric layers onto a crater grid",
+    "artAsset": "assets/generated/KIN-07.webp"
   },
   {
     "id": "KIN-08",
@@ -398,7 +414,8 @@
     "rulesText": "Give a friendly unit +2/+0 and Breach this round.",
     "flavorText": "Redline the core; sort out the slag tomorrow.",
     "draftTier": "COMMON",
-    "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume"
+    "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume",
+    "artAsset": "assets/generated/KIN-08.webp"
   },
   {
     "id": "KIN-09",
@@ -407,7 +424,8 @@
     "rulesText": "Deal 4 damage to an Orbital unit, or 2 damage to a Surface unit.",
     "flavorText": "Low orbit is choked with shrapnel.",
     "draftTier": "COMMON",
-    "artPrompt": "Dense shell-burst trajectory plot filling a low-orbit altitude band with metallic fragments"
+    "artPrompt": "Dense shell-burst trajectory plot filling a low-orbit altitude band with metallic fragments",
+    "artAsset": "assets/generated/KIN-09.webp"
   },
   {
     "id": "KIN-10",
@@ -416,7 +434,8 @@
     "rulesText": "On Play: Deal 1 damage to your Colony.",
     "flavorText": "Hazard pay comes out of the medical budget.",
     "draftTier": "COMMON",
-    "artPrompt": "Heavy Foundry breach team in scuffed ablative ceramic vests advancing out of a smoking drop-pod"
+    "artPrompt": "Heavy Foundry breach team in scuffed ablative ceramic vests advancing out of a smoking drop-pod",
+    "artAsset": "assets/generated/KIN-10.webp"
   },
   {
     "id": "KIN-11",
@@ -465,7 +484,8 @@
     "rulesText": "On Attack: If you control an Orbital unit, gets +2/+0 this round.",
     "flavorText": "Runs on raw geothermal sulfur.",
     "draftTier": "COMMON",
-    "artPrompt": "Low-slung six-wheel desert buggy with a pressurized sulfur-steam turbine tank and welded roll-bars"
+    "artPrompt": "Low-slung six-wheel desert buggy with a pressurized sulfur-steam turbine tank and welded roll-bars",
+    "artAsset": "assets/generated/KIN-15.webp"
   },
   {
     "id": "KIN-16",
@@ -534,7 +554,8 @@
     "rulesText": "On Defeat: Heal 1 damage from your Colony.",
     "flavorText": "Catalogs topsoil even as it's scrapped.",
     "draftTier": "COMMON",
-    "artPrompt": "Compact six-wheeled agricultural sensor drone with core-drill boom and bright industrial trim"
+    "artPrompt": "Compact six-wheeled agricultural sensor drone with core-drill boom and bright industrial trim",
+    "artAsset": "assets/generated/LOG-01.webp"
   },
   {
     "id": "LOG-02",
@@ -543,7 +564,8 @@
     "rulesText": "",
     "flavorText": "Hauls forty-ton pre-fab rings before breakfast.",
     "draftTier": "COMMON",
-    "artPrompt": "Heavy orbital truss-frame cargo crane with quad chemical thrusters clamping a habitat ring"
+    "artPrompt": "Heavy orbital truss-frame cargo crane with quad chemical thrusters clamping a habitat ring",
+    "artAsset": "assets/generated/LOG-02.webp"
   },
   {
     "id": "LOG-03",
@@ -552,7 +574,8 @@
     "rulesText": "On Defeat: Put the top card of your deck into your Resource Zone exhausted.",
     "flavorText": "Even its chassis strips down into spare conduit.",
     "draftTier": "COMMON",
-    "artPrompt": "Low-profile tracked logistics tractor towing modular cable reels and battery skids"
+    "artPrompt": "Low-profile tracked logistics tractor towing modular cable reels and battery skids",
+    "artAsset": "assets/generated/LOG-03.webp"
   },
   {
     "id": "LOG-04",
@@ -561,7 +584,8 @@
     "rulesText": "Breach.",
     "flavorText": "Grades a highway at twelve kilometers an hour.",
     "draftTier": "COMMON",
-    "artPrompt": "Oversized armored earthmover with wide hydraulic blade and reinforced roll-cage cab"
+    "artPrompt": "Oversized armored earthmover with wide hydraulic blade and reinforced roll-cage cab",
+    "artAsset": "assets/generated/LOG-04.webp"
   },
   {
     "id": "LOG-05",
@@ -580,7 +604,8 @@
     "rulesText": "Breach.",
     "flavorText": "When the district moves, it moves on treads.",
     "draftTier": "COMMON",
-    "artPrompt": "Colossal multi-deck tracked habitat transporter crawling across graded regolith"
+    "artPrompt": "Colossal multi-deck tracked habitat transporter crawling across graded regolith",
+    "artAsset": "assets/generated/LOG-06.webp"
   },
   {
     "id": "LOG-07",
@@ -589,7 +614,8 @@
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted.",
     "flavorText": "New substations online ahead of five-year projection.",
     "draftTier": "COMMON",
-    "artPrompt": "Hexagonal civil-engineering schematic mapping new power conduits and relay hubs across a basin"
+    "artPrompt": "Hexagonal civil-engineering schematic mapping new power conduits and relay hubs across a basin",
+    "artAsset": "assets/generated/LOG-07.webp"
   },
   {
     "id": "LOG-08",
@@ -598,7 +624,8 @@
     "rulesText": "Put a +1/+1 counter on up to two friendly units.",
     "flavorText": "Standardized ammo racks pay dividends.",
     "draftTier": "COMMON",
-    "artPrompt": "Tactical supply manifest diagram linking two crawler silhouettes with resupply vectors"
+    "artPrompt": "Tactical supply manifest diagram linking two crawler silhouettes with resupply vectors",
+    "artAsset": "assets/generated/LOG-08.webp"
   },
   {
     "id": "LOG-09",
@@ -607,7 +634,8 @@
     "rulesText": "Choose a friendly Surface unit. It deals damage equal to its Attack to an enemy Surface unit.",
     "flavorText": "Mass times traction solves most roadblocks.",
     "draftTier": "COMMON",
-    "artPrompt": "Force-vector blueprint showing a heavy crawler ramming straight through a barricaded trench"
+    "artPrompt": "Force-vector blueprint showing a heavy crawler ramming straight through a barricaded trench",
+    "artAsset": "assets/generated/LOG-09.webp"
   },
   {
     "id": "LOG-10",
@@ -616,7 +644,8 @@
     "rulesText": "On Play: Create a 1/1 Drone token.",
     "flavorText": "Seals the native loam under gray slab.",
     "draftTier": "COMMON",
-    "artPrompt": "Wide-track industrial paving rig extruding concrete slabs with a compact utility drone alongside"
+    "artPrompt": "Wide-track industrial paving rig extruding concrete slabs with a compact utility drone alongside",
+    "artAsset": "assets/generated/LOG-10.webp"
   },
   {
     "id": "LOG-11",
@@ -665,7 +694,8 @@
     "rulesText": "Triage 1.",
     "flavorText": "Native crust binds loose regolith in hours.",
     "draftTier": "COMMON",
-    "artPrompt": "Light utility walker spraying engineered Toliman lichen slurry across cracked basalt"
+    "artPrompt": "Light utility walker spraying engineered Toliman lichen slurry across cracked basalt",
+    "artAsset": "assets/generated/LOG-15.webp"
   },
   {
     "id": "LOG-16",
@@ -974,7 +1004,8 @@
     "rulesText": "Elusive.",
     "flavorText": "Carries physical flash-rods—nothing to intercept.",
     "draftTier": "COMMON",
-    "artPrompt": "Low-profile matte-black surface runner in insulated cold-weather gear sprinting along a glacial ridge with a sealed data-cylinder"
+    "artPrompt": "Low-profile matte-black surface runner in insulated cold-weather gear sprinting along a glacial ridge with a sealed data-cylinder",
+    "artAsset": "assets/generated/SUB-01.webp"
   },
   {
     "id": "SUB-02",
@@ -983,7 +1014,8 @@
     "rulesText": "On Play: Exhaust an enemy unit with Cost 2 or less.",
     "flavorText": "Reads as an Audit supply buoy until range zero.",
     "draftTier": "COMMON",
-    "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils"
+    "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils",
+    "artAsset": "assets/generated/SUB-02.webp"
   },
   {
     "id": "SUB-03",
@@ -992,7 +1024,8 @@
     "rulesText": "Bypass.",
     "flavorText": "Hugs the crevasse floor below radar horizon.",
     "draftTier": "COMMON",
-    "artPrompt": "Flat faceted hover-sled skimming low through a blue-ice canyon beneath faint orbital scan beams"
+    "artPrompt": "Flat faceted hover-sled skimming low through a blue-ice canyon beneath faint orbital scan beams",
+    "artAsset": "assets/generated/SUB-03.webp"
   },
   {
     "id": "SUB-04",
@@ -1001,7 +1034,8 @@
     "rulesText": "Elusive.",
     "flavorText": "Matte carbon tiles drink lidar sweeps whole.",
     "draftTier": "COMMON",
-    "artPrompt": "Razor-edged faceted obsidian orbital dart with recessed cold-gas thrusters and tucked radiator louvers"
+    "artPrompt": "Razor-edged faceted obsidian orbital dart with recessed cold-gas thrusters and tucked radiator louvers",
+    "artAsset": "assets/generated/SUB-04.webp"
   },
   {
     "id": "SUB-05",
@@ -1030,7 +1064,8 @@
     "rulesText": "Exhaust up to two enemy units in the same arena.",
     "flavorText": "Hard to return fire when your turrets reboot.",
     "draftTier": "COMMON",
-    "artPrompt": "Tactical electronic-warfare waveform diagram drowning two target lock-reticles in jagged amber static"
+    "artPrompt": "Tactical electronic-warfare waveform diagram drowning two target lock-reticles in jagged amber static",
+    "artAsset": "assets/generated/SUB-07.webp"
   },
   {
     "id": "SUB-08",
@@ -1039,7 +1074,8 @@
     "rulesText": "Return a non-Director unit with Cost 3 or less to its owner's hand.",
     "flavorText": "False evacuation ping cleared the whole landing pad.",
     "draftTier": "COMMON",
-    "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid"
+    "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid",
+    "artAsset": "assets/generated/SUB-08.webp"
   },
   {
     "id": "SUB-09",
@@ -1048,7 +1084,8 @@
     "rulesText": "Exhaust an enemy unit and draw 1 card.",
     "flavorText": "Every Audit ledger has a rounding margin.",
     "draftTier": "COMMON",
-    "artPrompt": "Intercepted telemetry packet-stream diagram tapping encrypted bandwidth off an orbital relay line"
+    "artPrompt": "Intercepted telemetry packet-stream diagram tapping encrypted bandwidth off an orbital relay line",
+    "artAsset": "assets/generated/SUB-09.webp"
   },
   {
     "id": "SUB-10",
@@ -1057,7 +1094,8 @@
     "rulesText": "Bypass. On Attack: If hitting the enemy Colony, ready 1 resource.",
     "flavorText": "Sells spare parts to both sides of the siege.",
     "draftTier": "COMMON",
-    "artPrompt": "Unmarked six-wheeled armored cargo van parked in a basalt overhang with crates of salvaged thrusters"
+    "artPrompt": "Unmarked six-wheeled armored cargo van parked in a basalt overhang with crates of salvaged thrusters",
+    "artAsset": "assets/generated/SUB-10.webp"
   },
   {
     "id": "SUB-11",
@@ -1106,7 +1144,8 @@
     "rulesText": "Elusive. On Play: Draw 1 card if you control another Elusive unit.",
     "flavorText": "Coats her poncho in native chromatophore slime.",
     "draftTier": "COMMON",
-    "artPrompt": "Agile Blindspot scout draped in mottled adaptive-pigment tarp crouching among basalt boulders"
+    "artPrompt": "Agile Blindspot scout draped in mottled adaptive-pigment tarp crouching among basalt boulders",
+    "artAsset": "assets/generated/SUB-15.webp"
   },
   {
     "id": "SUB-16",
@@ -1145,7 +1184,8 @@
     "rulesText": "Return a friendly non-Director unit to your hand and draw 1 card.",
     "flavorText": "Nothing left on site but warm bootprints.",
     "draftTier": "COMMON",
-    "artPrompt": "Thermal-signature map showing a decoy flare masking an extraction vector into a radar blindspot"
+    "artPrompt": "Thermal-signature map showing a decoy flare masking an extraction vector into a radar blindspot",
+    "artAsset": "assets/generated/SUB-19.webp"
   },
   {
     "id": "SUB-20",
