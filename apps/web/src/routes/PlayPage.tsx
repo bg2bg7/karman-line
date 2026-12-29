@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CardFull, DeckList } from "@game/cards";
+import type { CardFull, DeckList, Primitive } from "@game/cards";
+import { renderBoardTileSvg } from "@game/card-renderer";
 import {
   KEYWORD_BITS,
   type GameAction,
@@ -434,7 +435,7 @@ export function PlayPage({ replayParam }: PlayPageProps) {
   const skipAmbushAction = legalActions.find((a) => a.type === "SKIP_AMBUSH");
 
   const renderUnitTile = (unit: UnitInstance, isFriendly: boolean) => {
-    const { card, atk, maxHp, remHp, keywords } = getUnitDisplayStats(unit);
+    const { card, atk, maxHp } = getUnitDisplayStats(unit);
     const canAttack = isFriendly && attackingUnitUids.has(unit.uid);
     const isSelected = isFriendly && selectedAttackerUid === unit.uid;
     const isValidTarget =
@@ -443,12 +444,42 @@ export function PlayPage({ replayParam }: PlayPageProps) {
         (obs?.phase === "PENDING_AMBUSH" &&
           legalActions.some((a) => a.type === "AMBUSH_ATTACK" && a.defenderUid === unit.uid)));
 
+    const basePrimitives: readonly Primitive[] =
+      card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
+        ? card.primitives
+        : [];
+    let armor = unit.tempArmorMod;
+    for (const p of basePrimitives) {
+      if (p === "ARMOR_1") armor += 1;
+      if (p === "ARMOR_2") armor += 2;
+    }
+    const extraKeywords: Primitive[] = [];
+    if ((unit.tempKeywordsMask & KEYWORD_BITS.OVERWHELM) !== 0) {
+      extraKeywords.push("OVERWHELM");
+    }
+
+    const tileSvg = renderBoardTileSvg(
+      card,
+      {
+        atk,
+        maxHp,
+        damage: unit.damage,
+        hasShield: unit.hasShield,
+        armor,
+        exhausted: unit.exhausted,
+        extraKeywords,
+      },
+      { width: 148, height: 134 },
+    );
+
     return (
       <div
         key={unit.uid}
-        className={`unit-tile ${unit.exhausted ? "exhausted" : ""} ${
+        className={`unit-tile unit-board-tile ${unit.exhausted ? "exhausted" : ""} ${
           canAttack ? "can-attack" : ""
         } ${isSelected ? "selected" : ""} ${isValidTarget ? "valid-target" : ""}`}
+        data-testid={`board-tile-${card.id}`}
+        style={{ padding: 0, background: "transparent", border: "none", width: "148px" }}
         onClick={() => {
           setInspectedCard(card);
           if (isFriendly && canAttack) {
@@ -458,46 +489,9 @@ export function PlayPage({ replayParam }: PlayPageProps) {
           }
         }}
         onMouseEnter={() => setInspectedCard(card)}
-      >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "4px" }}>
-          <span
-            style={{
-              fontSize: "11px",
-              fontWeight: 700,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-            }}
-            title={card.name}
-          >
-            {card.name}
-          </span>
-          {unit.hasShield && <span className="badge badge-cyan">SHD</span>}
-        </div>
-        <div
-          className="mono"
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: "6px",
-            fontSize: "12px",
-            fontWeight: 800,
-          }}
-        >
-          <span style={{ color: "var(--accent-amber)" }}>ATK {atk}</span>
-          <span style={{ color: unit.damage > 0 ? "var(--accent-crimson)" : "var(--accent-emerald)" }}>
-            HP {remHp}/{maxHp}
-          </span>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "3px", marginTop: "5px" }}>
-          {unit.exhausted && <span className="badge">EXH</span>}
-          {keywords.slice(0, 3).map((kw) => (
-            <span key={kw} className="badge" style={{ fontSize: "9px", padding: "1px 4px" }}>
-              {kw}
-            </span>
-          ))}
-        </div>
-      </div>
+        title={`${card.name} — ${atk}/${Math.max(0, maxHp - unit.damage)}`}
+        dangerouslySetInnerHTML={{ __html: tileSvg }}
+      />
     );
   };
 

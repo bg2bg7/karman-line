@@ -1,36 +1,51 @@
 {
   "setId": "zero-margin-v0.1.0-draft",
-  "styleDirective": "Hard-sci-fi industrial illustration on Toliman (Alpha Centauri B exoplanet), utilitarian aerospace engineering, stark directional sunlight, zero fantasy magic or glowing hard-light shields.",
+  "outputConfig": {
+    "aspectRatio": "4:3",
+    "width": 960,
+    "height": 720,
+    "format": "webp",
+    "quality": 85
+  },
+  "globalPrefix": "Hard-sci-fi industrial concept art on Toliman (Alpha Centauri B exoplanet), 4:3 horizontal composition framed cleanly with subject centered inside a 4:3 viewport, utilitarian aerospace engineering, stark directional sunlight, painterly digital illustration.",
+  "negativePrompt": "text, typography, letters, watermark, card frame, border, UI overlay, HUD, fantasy magic, glowing hard-light energy shields, blurry",
+  "batchOrder": ["COL", "DIR", "RARE", "UNCOMMON", "COMMON"],
+  "arenaFraming": {
+    "SURFACE": "Grounded planetary surface composition on Toliman regolith, low-angle industrial scale, crisp horizon ridge and atmospheric dust.",
+    "ORBITAL": "High-orbit aerospace composition above Toliman's curved sunlit cloud limb and deep starfield, stark orbital lighting.",
+    "COLONY": "Monumental wide-angle architectural installation panorama anchoring a frontier colony sector on Toliman.",
+    "EVENT": "Dynamic high-impact hard-sci-fi battlefield action scene with crisp focal lighting and clear silhouette readability."
+  },
   "polities": {
     "DROP_FOUNDRIES": {
       "label": "The Drop-Foundries",
       "doctrine": "KINETIC",
       "palette": ["#1c1010", "#c83228", "#f59e0b", "#fde68a"],
-      "motif": "Heat-scarred steel, ablative drop-pods, railguns, angled ballistic chevrons"
+      "factionStyle": "Drop-Foundries palette: heat-scarred dark crimson, molten amber, scorched gunmetal steel, ablative drop-pods, railguns, angled ballistic chevrons."
     },
     "STEWARD_GRID": {
       "label": "The Steward Grid",
       "doctrine": "LOGISTICS",
       "palette": ["#0f1c16", "#22a06b", "#d4a017", "#dcfce7"],
-      "motif": "Industrial ochre/emerald crawlers, geodesic agro-domes, hexagonal trusses, bio-vats"
+      "factionStyle": "Steward Grid palette: industrial ochre yellow, deep emerald green, weathered ferrocrete gray, geodesic agro-domes, hexagonal trusses, heavy civil engineering."
     },
     "THE_AUDIT": {
       "label": "The Audit",
       "doctrine": "CYBERNETICS",
       "palette": ["#0c1722", "#06b6d4", "#94a3b8", "#e0f2fe"],
-      "motif": "Clean matte ceramic hulls, hexagonal ERA armor tiles, concentric optical reticles, radar dishes"
+      "factionStyle": "The Audit palette: clean matte ceramic white-slate, cold cyan optical sensors, steel blue, hexagonal ERA armor tiles, radar dishes, zero energy shields."
     },
     "THE_BLINDSPOT": {
       "label": "The Blindspot",
       "doctrine": "SUBVERSION",
       "palette": ["#0e0e14", "#eab308", "#64748b", "#fef9c3"],
-      "motif": "Radar-absorbent matte black hulls, jury-rigged antennae, broken waveform and scanline interference"
+      "factionStyle": "The Blindspot palette: radar-absorbent matte obsidian black, dark slate gray, warm amber-gold foil accents, angular stealth facets, jury-rigged antennae."
     },
     "COLONIAL_BASELINE": {
       "label": "Colonial Baseline",
       "doctrine": null,
       "palette": ["#181a1f", "#9ca3af", "#e5e7eb", "#f8fafc"],
-      "motif": "Brushed titanium gray, utilitarian first-wave mission-patch striping, survey rovers and relays"
+      "factionStyle": "Colonial Baseline palette: brushed titanium gray, weathered off-white thermal blankets, utilitarian first-wave mission-patch striping."
     }
   }
 }

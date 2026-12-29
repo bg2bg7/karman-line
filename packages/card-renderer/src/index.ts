@@ -24,15 +24,20 @@ export {
   type RenderCardArtOptions,
 } from "./art.js";
 export {
+  BOARD_TILE_HEIGHT,
+  BOARD_TILE_WIDTH,
   CARD_BLEED_UNITS,
   CARD_BLEED_VIEW_HEIGHT,
   CARD_BLEED_VIEW_WIDTH,
   CARD_VIEW_HEIGHT,
   CARD_VIEW_WIDTH,
   escapeXml,
+  renderBoardTileSvg,
   renderCardHtml,
   renderCardSvg,
+  stripStaticKeywordsFromRulesText,
   wrapText,
+  type LiveUnitStats,
   type RenderCardHtmlOptions,
   type RenderCardSvgOptions,
 } from "./card.js";

@@ -19,7 +19,8 @@
     "test": "tsx src/scripts/verify-sets.ts && tsx src/scripts/check-determinism.ts",
     "verify": "tsx src/scripts/verify-sets.ts",
     "build:registry": "tsx src/scripts/build-registry.ts",
-    "check:determinism": "tsx src/scripts/check-determinism.ts"
+    "check:determinism": "tsx src/scripts/check-determinism.ts",
+    "generate:art": "tsx src/scripts/generate-art.ts"
   },
   "dependencies": {
     "zod": "^3.24.2"
