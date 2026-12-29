@@ -625,39 +625,84 @@ function renderHpBadge(
   ].join("");
 }
 
-function renderBottomBar(
-  card: CardFull,
-  accent: string,
-  mutedText: string,
-  liveStats?: LiveUnitStats,
+/**
+ * Compact beveled left-rail Attack badge (30x24) for full cards — crimson fill, bold tabular numeral, no "ATK" label.
+ */
+function renderRailAttackBadge(atk: number, x: number, y: number): string {
+  return [
+    `<g transform="translate(${x},${y})">`,
+    `<polygon points="0,3 4,0 25,0 30,12 25,24 4,24 0,21" fill="#dc2626" stroke="#fecaca" stroke-width="1.4"/>`,
+    `<polygon points="1.8,4.2 5,1.8 23.8,1.8 28,12 23.8,22.2 5,22.2 1.8,19.8" fill="none" stroke="#7f1d1d" stroke-width="0.9"/>`,
+    `<line x1="5" y1="2.4" x2="23" y2="2.4" stroke="#ffffff" stroke-width="1" opacity="0.45"/>`,
+    `<text x="14.5" y="17.4" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="15.5" font-weight="800" style="${TABULAR_STYLE}">${atk}</text>`,
+    `</g>`,
+  ].join("");
+}
+
+/**
+ * Compact beveled left-rail HP badge (30x24) for full cards — emerald (or amber/red when damaged), bold tabular numeral, no "HP" label.
+ */
+function renderRailHpBadge(
+  displayHp: number,
+  damage: number,
+  maxHp: number,
+  x: number,
+  y: number,
 ): string {
-  const parts: string[] = [];
+  const isDamaged = damage > 0;
+  const isCritical = isDamaged && (displayHp <= 1 || displayHp <= Math.floor(maxHp / 2));
+  const fill = isCritical ? "#b91c1c" : isDamaged ? "#d97706" : "#15803d";
+  const stroke = isCritical ? "#fecaca" : isDamaged ? "#fef08a" : "#bbf7d0";
+  const innerStroke = isCritical ? "#450a0a" : isDamaged ? "#78350f" : "#052e16";
+  const fontSize = displayHp >= 10 ? 14 : 15.5;
 
-  // Center card ID footer
-  parts.push(
-    `<text x="126" y="338" text-anchor="middle" fill="${mutedText}" font-family="${FONT_MONO}" font-size="7.5" font-weight="600" letter-spacing="0.8">${escapeXml(card.id)}</text>`,
-  );
+  return [
+    `<g transform="translate(${x},${y})">`,
+    `<polygon points="5,0 25,0 30,12 25,24 5,24 0,12" fill="${fill}" stroke="${stroke}" stroke-width="1.4"/>`,
+    `<polygon points="6.2,1.8 23.8,1.8 28,12 23.8,22.2 6.2,22.2 2,12" fill="none" stroke="${innerStroke}" stroke-width="0.9"/>`,
+    `<line x1="7" y1="2.4" x2="23" y2="2.4" stroke="#ffffff" stroke-width="1" opacity="0.4"/>`,
+    `<text x="15" y="17.2" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="${fontSize}" font-weight="800" style="${TABULAR_STYLE}">${displayHp}</text>`,
+    `</g>`,
+  ].join("");
+}
 
-  if (card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN") {
-    const atk = liveStats ? liveStats.atk : card.atk;
-    const maxHp = liveStats ? liveStats.maxHp : card.hp;
-    const damage = liveStats ? liveStats.damage : 0;
-    const remHp = Math.max(0, maxHp - damage);
-
-    parts.push(renderAttackBadge(atk, 8, 315, 1));
-    parts.push(renderHpBadge(remHp, damage, maxHp, 192, 315, 1));
-  } else if (card.cardType === "COLONY") {
-    const maxHp = liveStats ? liveStats.maxHp : card.hp;
-    const damage = liveStats ? liveStats.damage : 0;
-    const remHp = Math.max(0, maxHp - damage);
-    parts.push(renderHpBadge(remHp, damage, maxHp, 192, 315, 1));
-  } else {
-    parts.push(
-      `<text x="236" y="338" text-anchor="end" fill="${accent}" font-family="${FONT_MONO}" font-size="7.5" font-weight="700" letter-spacing="0.7">EVENT</text>`,
-    );
+/**
+ * Renders the bottom-anchored left-rail stat cluster flush with the 4:3 art viewport bottom (y=189).
+ * - UNIT / DIRECTOR / TOKEN: ATK stacked above HP (4px gap)
+ * - COLONY: HP badge only at bottom of rail
+ * - EVENT: omitted (clean open lower rail)
+ */
+function renderLeftRailStats(card: CardFull, liveStats?: LiveUnitStats): string {
+  if (card.cardType === "EVENT") {
+    return "";
   }
+  const railX = 10.5;
+  if (card.cardType === "COLONY") {
+    const maxHp = liveStats ? liveStats.maxHp : card.hp;
+    const damage = liveStats ? liveStats.damage : 0;
+    const remHp = Math.max(0, maxHp - damage);
+    return renderRailHpBadge(remHp, damage, maxHp, railX, 165);
+  }
+  const atk = liveStats ? liveStats.atk : card.atk;
+  const maxHp = liveStats ? liveStats.maxHp : card.hp;
+  const damage = liveStats ? liveStats.damage : 0;
+  const remHp = Math.max(0, maxHp - damage);
+  return [
+    renderRailAttackBadge(atk, railX, 137),
+    renderRailHpBadge(remHp, damage, maxHp, railX, 165),
+  ].join("");
+}
 
-  return parts.join("");
+/**
+ * Slim single-line footer (~14px tall) below the full-height rules box: Card ID left, Type/Rarity right.
+ */
+function renderSlimFooter(card: CardFull, accent: string, mutedText: string): string {
+  const tier = card.draftTier ? ` · ${card.draftTier}` : "";
+  const rightLabel = `${card.cardType}${tier}`;
+  return [
+    `<text x="14" y="342.5" text-anchor="start" fill="${mutedText}" font-family="${FONT_MONO}" font-size="7.4" font-weight="700" letter-spacing="0.7">${escapeXml(card.id)}</text>`,
+    `<text x="238" y="342.5" text-anchor="end" fill="${accent}" font-family="${FONT_MONO}" font-size="7.2" font-weight="700" letter-spacing="0.6" opacity="0.9">${escapeXml(rightLabel)}</text>`,
+  ].join("");
 }
 
 /**
@@ -681,10 +726,13 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const vis = buildFrameVisuals(card, uidPrefix);
   const { frame } = vis;
 
-  // Doctrine & Stance icons stacked vertically on the left side directly under the Cost/Deploy badge
+  // Left-rail Top Cluster: Doctrine & Stance pips stacked tightly (3px gap) under Cost/Deploy badge
   const aspectIcons = card.aspects
-    .map((aspect, idx) => renderAspectIconInner(aspect, 14, 45 + idx * 26, 22))
+    .map((aspect, idx) => renderAspectIconInner(aspect, 15.5, 43 + idx * 23, 20))
     .join("");
+
+  // Left-rail Bottom Cluster: ATK stacked above HP flush with art bottom (y=189); HP-only on Colony; omitted on Event
+  const leftRailStatsSvg = renderLeftRailStats(card, options?.liveStats);
 
   // Card title auto-sizing for long names
   const nameFontSize =
@@ -692,12 +740,12 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const tierSuffix = card.draftTier ? ` · ${card.draftTier}` : "";
   const subtitle = `${palette.label.toUpperCase()} · ${card.cardType}${tierSuffix}`;
 
-  // Rules & keyword layout inside text box (x: 12..240, y: 226..317, height: 91)
+  // Full-height Rules & Flavor text box (x: 12..240, y: 223..331, height: 108)
   const primitives: readonly Primitive[] =
     card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
       ? card.primitives
       : [];
-  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 230, 215);
+  const { svg: keywordSvg, nextY: textStartY } = renderKeywordPills(primitives, 19, 227, 215);
 
   // Strip redundant static keywords from body text (already displayed as header pills)
   const cleanRulesText =
@@ -711,24 +759,25 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     (hasCommand && card.commandText ? card.commandText.length + 9 : 0) +
     (cleanRulesText ? cleanRulesText.length + (isDirector ? 10 : 0) : 0);
 
+  // Comfortable typography taking advantage of the 108px full-height rules box (no cramped shrinking)
   let rulesFontSize = 10.6;
   let lineStep = 12.6;
-  let wrapChars = 31;
+  let wrapChars = 32;
   if (isDirector && combinedLen > 160) {
-    rulesFontSize = 8.4;
-    lineStep = 9.8;
-    wrapChars = 42;
+    rulesFontSize = 9.0;
+    lineStep = 10.6;
+    wrapChars = 39;
   } else if (isDirector && combinedLen > 110) {
-    rulesFontSize = 8.8;
-    lineStep = 10.4;
-    wrapChars = 40;
-  } else if (isDirector || combinedLen > 95) {
-    rulesFontSize = 9.2;
-    lineStep = 11.0;
+    rulesFontSize = 9.4;
+    lineStep = 11.1;
     wrapChars = 37;
-  } else if (combinedLen > 58 || (primitives.length > 0 && combinedLen > 40)) {
-    rulesFontSize = 9.8;
-    lineStep = 11.7;
+  } else if (isDirector || combinedLen > 105) {
+    rulesFontSize = 9.7;
+    lineStep = 11.5;
+    wrapChars = 35;
+  } else if (combinedLen > 68 || (primitives.length > 0 && combinedLen > 48)) {
+    rulesFontSize = 10.1;
+    lineStep = 12.0;
     wrapChars = 34;
   }
 
@@ -753,19 +802,19 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       cursorY += lineStep;
     }
     if (cleanRulesText) {
-      const sepY = cursorY - lineStep * 0.56;
+      const sepY = cursorY - lineStep * 0.54;
       rulesParts.push(
         `<line x1="19" y1="${sepY.toFixed(1)}" x2="233" y2="${sepY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.7" opacity="0.65"/>`,
       );
-      cursorY += 2.6;
-      const deployedLines = wrapText(`DEPLOYED: ${cleanRulesText}`, wrapChars, 3);
+      cursorY += 3.0;
+      const deployedLines = wrapText(`DEPLOYED: ${cleanRulesText}`, wrapChars, 4);
       for (const line of deployedLines) {
         rulesParts.push(renderStyledLine(line, cursorY));
         cursorY += lineStep;
       }
     }
   } else if (cleanRulesText) {
-    const bodyLines = wrapText(cleanRulesText, wrapChars, 5);
+    const bodyLines = wrapText(cleanRulesText, wrapChars, 6);
     for (const line of bodyLines) {
       rulesParts.push(renderStyledLine(line, cursorY));
       cursorY += lineStep;
@@ -774,56 +823,58 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   const rulesTextSvg = rulesParts.join("");
 
-  // Flavor text if vertical room remains inside text box (y <= 313) without mid-sentence clipping
+  // Flavor text pinned cleanly near the bottom of the 108px rules box (y <= 327) with zero overlap
   let flavorSvg = "";
-  const effectiveCursor = rulesParts.length === 0 ? textStartY + 3 : cursorY;
-  const availableFlavorSpace = 313 - effectiveCursor;
-  if (card.flavorText && availableFlavorSpace >= 13) {
-    const maxFlavorLines = availableFlavorSpace >= 21 ? 2 : 1;
+  const rulesBottomY = rulesParts.length === 0 ? textStartY + 2 : cursorY - lineStep * 0.35;
+  if (card.flavorText) {
     const allFlavorLines = wrapText(card.flavorText, 41);
-    if (allFlavorLines.length <= maxFlavorLines) {
-      const dividerY = effectiveCursor - 3;
-      const flavorNodes = allFlavorLines
-        .map((line, idx) => {
-          const fy = dividerY + 9.4 + idx * 9.2;
-          return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="7.8" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
-        })
-        .join("");
-      flavorSvg = `<line x1="19" y1="${dividerY.toFixed(1)}" x2="233" y2="${dividerY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.6" opacity="0.45"/>${flavorNodes}`;
+    const maxFlavorLines = allFlavorLines.length <= 2 ? allFlavorLines.length : 0;
+    if (maxFlavorLines > 0) {
+      const blockHeight = 5 + maxFlavorLines * 9.4;
+      const dividerY = 327 - blockHeight;
+      if (dividerY >= rulesBottomY + 4) {
+        const flavorNodes = allFlavorLines
+          .map((line, idx) => {
+            const fy = dividerY + 9.6 + idx * 9.4;
+            return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="7.9" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
+          })
+          .join("");
+        flavorSvg = `<line x1="19" y1="${dividerY.toFixed(1)}" x2="233" y2="${dividerY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.6" opacity="0.45"/>${flavorNodes}`;
+      }
     }
   }
 
-  // Geometry for exact 4:3 Art viewport shifted right (40, 42, 200, 150) & Rules box (12, 226, 228, 91)
+  // Geometry for exact 4:3 Art viewport (44, 42, 196, 147) & Full-Height Rules box (12, 223, 228, 108)
   const artShapeClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(40, 42, 200, 150, 9)}"/>`
-    : `<rect x="40" y="42" width="200" height="150" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(44, 42, 196, 147, 9)}"/>`
+    : `<rect x="44" y="42" width="196" height="147" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
 
   const artBorderSvg = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(40, 42, 200, 150, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
+    ? `<polygon points="${chamferRectPoints(44, 42, 196, 147, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="40" y="42" width="200" height="150" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="41.5" y="43.5" width="197" height="147" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
-      : `<rect x="40" y="42" width="200" height="150" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
+      ? `<rect x="44" y="42" width="196" height="147" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="45.5" y="43.5" width="193" height="144" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
+      : `<rect x="44" y="42" width="196" height="147" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
 
   const rulesShapeClip = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 226, 228, 91, 8)}"/>`
-    : `<rect x="12" y="226" width="228" height="91" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+    ? `<polygon points="${chamferRectPoints(12, 223, 228, 108, 8)}"/>`
+    : `<rect x="12" y="223" width="228" height="108" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
 
   const rulesBoxFillSvg = vis.isChamfered
-    ? `<polygon points="${chamferRectPoints(12, 226, 228, 91, 8)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.1"/>`
+    ? `<polygon points="${chamferRectPoints(12, 223, 228, 108, 8)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.1"/>`
     : vis.hasSymPinstripe
-      ? `<rect x="12" y="226" width="228" height="91" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.0"/><rect x="13.5" y="227.5" width="225" height="88" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
-      : `<rect x="12" y="226" width="228" height="91" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
+      ? `<rect x="12" y="223" width="228" height="108" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.0"/><rect x="13.5" y="224.5" width="225" height="105" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
+      : `<rect x="12" y="223" width="228" height="108" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.0"/>`;
 
   // Micro-texture & watermark behind rules text
   const rulesTextureSvg =
     vis.textureKind === "DOM_HATCH"
-      ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="226" width="228" height="91" fill="url(#${uidPrefix}-hatch)"/></g>`
+      ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="223" width="228" height="108" fill="url(#${uidPrefix}-hatch)"/></g>`
       : vis.textureKind === "SYM_CONTOUR"
-        ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="226" width="228" height="91" fill="url(#${uidPrefix}-contour)"/></g>`
+        ? `<g clip-path="url(#${clipRulesId})"><rect x="12" y="223" width="228" height="108" fill="url(#${uidPrefix}-contour)"/></g>`
         : "";
 
   const watermarkSvg = vis.hasWatermark
-    ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 271.5, vis.accent)}</g>`
+    ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 277, vis.accent)}</g>`
     : "";
 
   // Outer border rail(s)
@@ -845,28 +896,28 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     ? [
         `<circle cx="10" cy="39" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
         `<circle cx="242" cy="39" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
-        `<circle cx="10" cy="319" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
-        `<circle cx="242" cy="319" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="10" cy="333" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
+        `<circle cx="242" cy="333" r="1.6" fill="#DCE2E8" opacity="0.85"/>`,
       ].join("")
     : "";
 
   // Title bar accent bars (single, twin for DOUBLE_DOCTRINE, vertical split for DOCTRINE_DOM, or horizontal gradient for MULTI_DOCTRINE)
   const titleAccentSvg = vis.hasTwinTitleBar
-    ? `<rect x="12" y="197" width="3" height="25" rx="1" fill="${vis.primary}"/><rect x="16.5" y="197" width="2.4" height="25" rx="1" fill="${vis.accent}"/>`
+    ? `<rect x="12" y="194" width="3" height="25" rx="1" fill="${vis.primary}"/><rect x="16.5" y="194" width="2.4" height="25" rx="1" fill="${vis.accent}"/>`
     : vis.hasMultiTitleGradient
-      ? `<rect x="12" y="197" width="228" height="2.8" rx="1.4" fill="url(#${uidPrefix}-tgrad)"/>`
-      : `<rect x="12" y="197" width="3.5" height="25" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
+      ? `<rect x="12" y="194" width="228" height="2.8" rx="1.4" fill="url(#${uidPrefix}-tgrad)"/>`
+      : `<rect x="12" y="194" width="3.5" height="25" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
   const titleTextX = vis.hasTwinTitleBar ? 23.5 : 21;
 
   // Header tint band behind top bar (y=5..38) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine
   const headerBandSvg = `<rect x="5" y="5" width="242" height="33" rx="6" fill="${vis.headerFill}" opacity="0.92"/>`;
 
-  // Exact 4:3 Art window shifted right: x=40, y=42, w=200, h=150 (200/150 === 4/3, isotropic scale on 256x192 SVG art)
-  const artScaleX = (200 / 256).toFixed(5);
-  const artScaleY = (150 / 192).toFixed(5);
+  // Exact 4:3 Art window shifted right: x=44, y=42, w=196, h=147 (196/147 === 4/3, isotropic scale on 256x192 SVG art)
+  const artScaleX = (196 / 256).toFixed(5);
+  const artScaleY = (147 / 192).toFixed(5);
   const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
   const artImageOverlay = artHref
-    ? `<image href="${escapeXml(artHref)}" x="40" y="42" width="200" height="150" preserveAspectRatio="xMidYMid slice"/>`
+    ? `<image href="${escapeXml(artHref)}" x="44" y="42" width="196" height="147" preserveAspectRatio="xMidYMid slice"/>`
     : "";
 
   const bleedBackground = showBleed
@@ -888,32 +939,33 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     domVignetteSvg,
     outerBorderSvg,
     neutralRivetsSvg,
-    // Top bar & left vertical aspect rail
+    // Top bar & left vertical rail (Cost/Deploy -> Aspects ... ATK/HP)
     renderTopCostBadge(card, vis.accent),
     aspectIcons,
+    leftRailStatsSvg,
     renderTopRightBadge(card, vis.primary, vis.accent),
     // Exact 4:3 Art box shifted right (procedural SVG fallback + optional generated WebP overlay)
     `<g clip-path="url(#${clipArtId})">`,
-    `<g transform="translate(40,42) scale(${artScaleX},${artScaleY})">`,
+    `<g transform="translate(44,42) scale(${artScaleX},${artScaleY})">`,
     renderCardArtInner(card),
     `</g>`,
     artImageOverlay,
     `</g>`,
     artBorderSvg,
     // Title & Polity banner
-    `<rect x="12" y="197" width="228" height="25" rx="${vis.isRoundedSym ? 6 : 3}" fill="${vis.headerFill}" stroke="${vis.innerBorder}" stroke-width="0.9"/>`,
+    `<rect x="12" y="194" width="228" height="25" rx="${vis.isRoundedSym ? 6 : 3}" fill="${vis.headerFill}" stroke="${vis.innerBorder}" stroke-width="0.9"/>`,
     titleAccentSvg,
-    `<text x="${titleTextX}" y="209.2" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
-    `<text x="${titleTextX}" y="218.5" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.9" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
-    // Rules & Flavor text box
+    `<text x="${titleTextX}" y="206.2" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.1">${escapeXml(card.name)}</text>`,
+    `<text x="${titleTextX}" y="215.5" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.9" font-weight="600" letter-spacing="0.5">${escapeXml(subtitle)}</text>`,
+    // Full-height Rules & Flavor text box
     rulesBoxFillSvg,
     rulesTextureSvg,
     watermarkSvg,
     keywordSvg,
     rulesTextSvg,
     flavorSvg,
-    // Bottom stat & ID bar (oversized solid badges)
-    renderBottomBar(card, vis.accent, vis.mutedTextColor, options?.liveStats),
+    // Slim single-line footer (Card ID + Type/Rarity)
+    renderSlimFooter(card, vis.accent, vis.mutedTextColor),
     `</g>`,
     `</svg>`,
   ].join("");
