@@ -31,9 +31,11 @@ export function App() {
     setParsed({ route, replayParam: null, deckParam: null, puzzleParam: null });
   };
 
+  const isPlayRoute = parsed.route === "play";
+
   return (
-    <div className="app-shell">
-      <header className="top-nav">
+    <div className={`app-shell ${isPlayRoute ? "app-shell-play" : ""}`}>
+      <header className={`top-nav ${isPlayRoute ? "top-nav-compact" : ""}`}>
         <div
           className="brand"
           onClick={() => handleNav("rules")}
@@ -46,7 +48,9 @@ export function App() {
           <div className="brand-mark">KL</div>
           <div>
             <div className="brand-title">KARMAN LINE</div>
-            <div className="brand-sub">ZERO MARGIN // 100KM ORBITAL TELEMETRY</div>
+            {!isPlayRoute && (
+              <div className="brand-sub">ZERO MARGIN // 100KM ORBITAL TELEMETRY</div>
+            )}
           </div>
         </div>
 
@@ -69,7 +73,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="main-container">
+      <main className={`main-container ${isPlayRoute ? "main-container-play" : ""}`}>
         {parsed.route === "rules" && <RulesPage />}
         {parsed.route === "cards" && <CardsPage />}
         {parsed.route === "decks" && <DecksPage initialDeckParam={parsed.deckParam} />}
