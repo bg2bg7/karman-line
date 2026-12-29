@@ -2,6 +2,17 @@ export const CARD_RENDERER_VERSION = "0.1.0";
 
 export { createSeededPrng, sha256Bytes, sha256Hex, utf8ToBytes } from "./hash.js";
 export {
+  chamferRectPoints,
+  DOCTRINE_FRAME_TOKENS,
+  renderPolityWatermark,
+  resolveFrameVariant,
+  STANCE_FRAME_TOKENS,
+  type DoctrineCode,
+  type DoctrineFrameTokens,
+  type FrameVariant,
+  type ResolvedFrameInfo,
+} from "./frame-variant.js";
+export {
   ASPECT_COLORS,
   getPolityPalette,
   POLITY_PALETTES,

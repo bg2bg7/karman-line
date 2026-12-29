@@ -4,10 +4,12 @@ import {
   POLITY_PALETTES,
   renderArenaIconSvg,
   renderAspectIconSvg,
+  renderBoardTileSvg,
   renderCardArtSvg,
   renderCardHtml,
   renderCardSvg,
   renderKeywordBadgeSvg,
+  resolveFrameVariant,
   sha256Bytes,
   sha256Hex,
 } from "../index.js";
@@ -241,6 +243,143 @@ describe("@game/card-renderer", () => {
       const compactHtml = renderCardHtml(SAMPLE_COLONY, { compact: true });
       expect(compactHtml).toContain("kl-card--compact");
       expect(compactHtml).toContain('width="189"');
+    });
+  });
+
+  describe("3-channel aspect-combo frame system", () => {
+    it("classifies all 8 FrameVariants deterministically via resolveFrameVariant", () => {
+      expect(resolveFrameVariant([])).toEqual({
+        variant: "NEUTRAL",
+        doctrine: "NEUTRAL",
+        secondaryDoctrine: null,
+        stance: null,
+      });
+      expect(resolveFrameVariant(["DOMINION"])).toEqual({
+        variant: "PURE_DOM",
+        doctrine: "NEUTRAL",
+        secondaryDoctrine: null,
+        stance: "DOMINION",
+      });
+      expect(resolveFrameVariant(["SYMBIOSIS"])).toEqual({
+        variant: "PURE_SYM",
+        doctrine: "NEUTRAL",
+        secondaryDoctrine: null,
+        stance: "SYMBIOSIS",
+      });
+      expect(resolveFrameVariant(["KINETIC"])).toEqual({
+        variant: "MONO",
+        doctrine: "K",
+        secondaryDoctrine: null,
+        stance: null,
+      });
+      expect(resolveFrameVariant(["CYBERNETICS", "DOMINION"])).toEqual({
+        variant: "DOCTRINE_DOM",
+        doctrine: "C",
+        secondaryDoctrine: null,
+        stance: "DOMINION",
+      });
+      expect(resolveFrameVariant(["LOGISTICS", "SYMBIOSIS"])).toEqual({
+        variant: "DOCTRINE_SYM",
+        doctrine: "L",
+        secondaryDoctrine: null,
+        stance: "SYMBIOSIS",
+      });
+      expect(resolveFrameVariant(["SUBVERSION", "SUBVERSION"])).toEqual({
+        variant: "DOUBLE_DOCTRINE",
+        doctrine: "S",
+        secondaryDoctrine: "S",
+        stance: null,
+      });
+      expect(resolveFrameVariant(["KINETIC", "CYBERNETICS"])).toEqual({
+        variant: "MULTI_DOCTRINE",
+        doctrine: "K",
+        secondaryDoctrine: "C",
+        stance: null,
+      });
+    });
+
+    it("emits data-doctrine, data-frame-variant, and distinct channel geometry for every variant", () => {
+      const variants: Array<{
+        aspects: Aspect[];
+        expectedVariant: string;
+        expectedDoctrine: string;
+        mustContain: string[];
+      }> = [
+        {
+          aspects: [],
+          expectedVariant: "NEUTRAL",
+          expectedDoctrine: "NEUTRAL",
+          mustContain: ["#8B95A1", 'r="1.6"'], // brushed titanium + corner rivets
+        },
+        {
+          aspects: ["DOMINION"],
+          expectedVariant: "PURE_DOM",
+          expectedDoctrine: "NEUTRAL",
+          mustContain: ["#0B0A0A", "#E05A2B", "-hatch", "<polygon"], // obsidian + chamfer + hatch
+        },
+        {
+          aspects: ["SYMBIOSIS"],
+          expectedVariant: "PURE_SYM",
+          expectedDoctrine: "NEUTRAL",
+          mustContain: ["#2EC4B6", "#7BF1E6", "-contour", 'rx="10"'], // frosted teal + contour + rounded
+        },
+        {
+          aspects: ["KINETIC"],
+          expectedVariant: "MONO",
+          expectedDoctrine: "K",
+          mustContain: ["#D94E34", "#1C1413"],
+        },
+        {
+          aspects: ["KINETIC", "DOMINION"],
+          expectedVariant: "DOCTRINE_DOM",
+          expectedDoctrine: "K",
+          mustContain: ["#D94E34", "#E05A2B", "#0B0A0A", "-hatch", "<polygon"],
+        },
+        {
+          aspects: ["LOGISTICS", "SYMBIOSIS"],
+          expectedVariant: "DOCTRINE_SYM",
+          expectedDoctrine: "L",
+          mustContain: ["#3B8C5E", "#7BF1E6", "#2B3E46", "-contour", 'rx="10"'],
+        },
+        {
+          aspects: ["CYBERNETICS", "CYBERNETICS"],
+          expectedVariant: "DOUBLE_DOCTRINE",
+          expectedDoctrine: "C",
+          mustContain: ["#3A86C8", "#7CE0F9", 'opacity="0.07"'], // double-rail + watermark
+        },
+        {
+          aspects: ["KINETIC", "CYBERNETICS"],
+          expectedVariant: "MULTI_DOCTRINE",
+          expectedDoctrine: "K",
+          mustContain: ["#D94E34", "#3A86C8", "-bgrad", "-tgrad"], // 50/50 split + title gradient
+        },
+      ];
+
+      for (const spec of variants) {
+        const card: CardFull = {
+          ...SAMPLE_SURFACE_UNIT,
+          id: `VAR-${spec.expectedVariant}`,
+          aspects: spec.aspects,
+        };
+        const fullSvg = renderCardSvg(card);
+        assertValidSvg(fullSvg);
+        expect(fullSvg).toContain(`data-doctrine="${spec.expectedDoctrine}"`);
+        expect(fullSvg).toContain(`data-frame-variant="${spec.expectedVariant}"`);
+        expect(fullSvg).not.toContain("var(--"); // immutable: no cockpit CSS variable bleed
+        for (const token of spec.mustContain) {
+          expect(fullSvg).toContain(token);
+        }
+
+        const tileSvg = renderBoardTileSvg(card, { atk: 3, maxHp: 4, damage: 1 });
+        assertValidSvg(tileSvg);
+        expect(tileSvg).toContain(`data-doctrine="${spec.expectedDoctrine}"`);
+        expect(tileSvg).toContain(`data-frame-variant="${spec.expectedVariant}"`);
+        expect(tileSvg).not.toContain("var(--");
+
+        const html = renderCardHtml(card);
+        expect(html).toContain(`data-doctrine="${spec.expectedDoctrine}"`);
+        expect(html).toContain(`data-frame-variant="${spec.expectedVariant}"`);
+      }
     });
   });
 });

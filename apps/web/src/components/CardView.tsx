@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { CardFull } from "@game/cards";
-import { renderCardSvg } from "@game/card-renderer";
+import { renderCardSvg, resolveFrameVariant } from "@game/card-renderer";
 
 export interface CardViewProps {
   card: CardFull;
@@ -21,6 +21,7 @@ export function CardView({
   onClick,
   onMouseEnter,
 }: CardViewProps) {
+  const frame = useMemo(() => resolveFrameVariant(card.aspects), [card.aspects]);
   const svg = useMemo(() => {
     const opts: { width?: number; height?: number } = {};
     if (width !== undefined) opts.width = width;
@@ -31,6 +32,8 @@ export function CardView({
   return (
     <div
       className={`card-view ${interactive ? "interactive" : ""} ${className}`.trim()}
+      data-doctrine={frame.doctrine}
+      data-frame-variant={frame.variant}
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       role={onClick ? "button" : undefined}

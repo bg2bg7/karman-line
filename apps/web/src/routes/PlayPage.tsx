@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CardFull, DeckList, Primitive } from "@game/cards";
-import { renderBoardTileSvg } from "@game/card-renderer";
+import { renderBoardTileSvg, resolveFrameVariant } from "@game/card-renderer";
 import {
   KEYWORD_BITS,
   type GameAction,
@@ -472,6 +472,8 @@ export function PlayPage({ replayParam }: PlayPageProps) {
       { width: 148, height: 134 },
     );
 
+    const frame = resolveFrameVariant(card.aspects);
+
     return (
       <div
         key={unit.uid}
@@ -479,6 +481,8 @@ export function PlayPage({ replayParam }: PlayPageProps) {
           canAttack ? "can-attack" : ""
         } ${isSelected ? "selected" : ""} ${isValidTarget ? "valid-target" : ""}`}
         data-testid={`board-tile-${card.id}`}
+        data-doctrine={frame.doctrine}
+        data-frame-variant={frame.variant}
         style={{ padding: 0, background: "transparent", border: "none", width: "148px" }}
         onClick={() => {
           setInspectedCard(card);
