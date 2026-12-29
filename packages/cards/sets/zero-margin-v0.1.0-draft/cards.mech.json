@@ -1,0 +1,3118 @@
+[
+  {
+    "id": "COL-01",
+    "cardType": "COLONY",
+    "aspects": [
+      "KINETIC"
+    ],
+    "hp": 30
+  },
+  {
+    "id": "COL-02",
+    "cardType": "COLONY",
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "hp": 30
+  },
+  {
+    "id": "COL-03",
+    "cardType": "COLONY",
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "hp": 30
+  },
+  {
+    "id": "COL-04",
+    "cardType": "COLONY",
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "hp": 30
+  },
+  {
+    "id": "CYB-01",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 0,
+    "hp": 4,
+    "primitives": [
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "CYB-02",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 1,
+    "hp": 3,
+    "primitives": [
+      "SHIELDED"
+    ]
+  },
+  {
+    "id": "CYB-03",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 4,
+    "primitives": [
+      "ARMOR_1",
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "CYB-04",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [
+      "SENTINEL",
+      "SHIELDED"
+    ]
+  },
+  {
+    "id": "CYB-05",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 5,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-06",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 6,
+    "primitives": [
+      "ARMOR_1",
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "CYB-07",
+    "cardType": "EVENT",
+    "cost": 1,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "GRANT_SHIELD",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-08",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "excludeDirector": true,
+            "maxCost": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-09",
+    "cardType": "EVENT",
+    "cost": 5,
+    "aspects": [
+      "CYBERNETICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "excludeDirector": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-10",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "CYBERNETICS",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [
+      "ARMOR_1"
+    ]
+  },
+  {
+    "id": "CYB-11",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "CYBERNETICS",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 4,
+    "primitives": [
+      "SHIELDED"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "maxRemainingHp": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-12",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "CYBERNETICS",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 6,
+    "primitives": [
+      "ARMOR_2",
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "CYB-13",
+    "cardType": "UNIT",
+    "cost": 8,
+    "aspects": [
+      "CYBERNETICS",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 6,
+    "hp": 8,
+    "primitives": [
+      "SENTINEL",
+      "SHIELDED"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "excludeDirector": true,
+            "maxCost": 5
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-14",
+    "cardType": "EVENT",
+    "cost": 6,
+    "aspects": [
+      "CYBERNETICS",
+      "DOMINION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "ALL_UNITS",
+            "arena": "SURFACE"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-15",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "CYBERNETICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 1,
+    "hp": 3,
+    "primitives": [
+      "SENTINEL"
+    ],
+    "trigger": {
+      "timing": "ON_DEFEAT",
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-16",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "CYBERNETICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 4,
+    "primitives": [
+      "RESTORE_1"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "arena": "ORBITAL",
+            "excludeSelf": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "GRANT_SHIELD",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-17",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "CYBERNETICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 4,
+    "primitives": [
+      "RESTORE_2",
+      "SHIELDED"
+    ]
+  },
+  {
+    "id": "CYB-18",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [
+      "CYBERNETICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 7,
+    "primitives": [
+      "ARMOR_1"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        },
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-19",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "CYBERNETICS",
+      "SYMBIOSIS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 2
+        },
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          },
+          "condition": {
+            "op": "CONTROLS_UNIT",
+            "keyword": "SENTINEL"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "CYB-20",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [
+      "CYBERNETICS",
+      "CYBERNETICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 7,
+    "primitives": [
+      "ARMOR_1",
+      "SENTINEL",
+      "SHIELDED"
+    ]
+  },
+  {
+    "id": "CYB-21",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [
+      "CYBERNETICS",
+      "CYBERNETICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "minCount": 0,
+          "maxCount": 2
+        }
+      ],
+      "effects": [
+        {
+          "op": "GRANT_SHIELD",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-01",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "KINETIC",
+      "DOMINION"
+    ],
+    "deployCost": 4,
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "RAID_1"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true,
+        "resourceCost": 1
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "MODIFY_TEMP_STATS",
+          "atkDelta": 1,
+          "hpDelta": 0,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "ENEMY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-02",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "KINETIC",
+      "SYMBIOSIS"
+    ],
+    "deployCost": 5,
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 5,
+    "primitives": [
+      "SABOTEUR"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true
+      },
+      "condition": {
+        "op": "PLAYED_CARD_THIS_ROUND",
+        "arena": "ORBITAL"
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "damagedOnly": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "excludeSelf": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "MODIFY_TEMP_STATS",
+          "atkDelta": 1,
+          "hpDelta": 0,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-03",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "LOGISTICS",
+      "DOMINION"
+    ],
+    "deployCost": 6,
+    "arena": "SURFACE",
+    "atk": 5,
+    "hp": 7,
+    "primitives": [
+      "ARMOR_1",
+      "OVERWHELM"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true,
+        "resourceCost": 1,
+        "optionalCost": {
+          "kind": "EXHAUST_FRIENDLY_UNIT",
+          "filter": {
+            "isDroneOrMaxCost1": true,
+            "readyOnly": true
+          }
+        }
+      },
+      "effects": [
+        {
+          "op": "READY_RESOURCES",
+          "count": 1,
+          "condition": {
+            "op": "OPTIONAL_COST_PAID",
+            "costKind": "EXHAUST_FRIENDLY_UNIT",
+            "filter": {
+              "isDroneOrMaxCost1": true,
+              "readyOnly": true
+            }
+          }
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "effects": [
+        {
+          "op": "CREATE_TOKENS",
+          "token": "DRONE",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-04",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "LOGISTICS",
+      "SYMBIOSIS"
+    ],
+    "deployCost": 5,
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 6,
+    "primitives": [
+      "RESTORE_2"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true,
+        "resourceCost": 1
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "excludeSelf": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "ADD_COUNTERS",
+          "count": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-05",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "CYBERNETICS",
+      "DOMINION"
+    ],
+    "deployCost": 7,
+    "arena": "ORBITAL",
+    "atk": 5,
+    "hp": 8,
+    "primitives": [
+      "SENTINEL",
+      "SHIELDED"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true,
+        "resourceCost": 1
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "keyword": "SENTINEL"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "GRANT_TEMP_KEYWORD",
+          "keyword": "ARMOR_1",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "exhaustedOnly": true,
+            "maxRemainingHp": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-06",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "CYBERNETICS",
+      "SYMBIOSIS"
+    ],
+    "deployCost": 6,
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 6,
+    "primitives": [
+      "ARMOR_1"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true,
+        "resourceCost": 1
+      },
+      "condition": {
+        "op": "CONTROLS_UNIT",
+        "keyword": "SHIELDED"
+      },
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1,
+          "thenDiscard": 1
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "excludeDirector": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "GRANT_SHIELD",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-07",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "SUBVERSION",
+      "DOMINION"
+    ],
+    "deployCost": 4,
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 5,
+    "primitives": [
+      "SABOTEUR"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true,
+        "resourceCost": 1
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "maxCost": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "effects": [
+        {
+          "op": "EXHAUST_ENEMY_RES",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-08",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "deployCost": 5,
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 5,
+    "primitives": [
+      "ELUSIVE"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
+        "exhaustDirector": true
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "damagedOnly": true,
+            "excludeDirector": true,
+            "maxCost": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "BOUNCE_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          },
+          "costDiscountThisRound": 1
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "condition": {
+        "op": "PLAYED_CARD_THIS_ROUND",
+        "cardType": "EVENT"
+      },
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-01",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [
+      "KINETIC"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 1,
+    "primitives": [
+      "RAID_1"
+    ]
+  },
+  {
+    "id": "KIN-02",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [
+      "KINETIC"
+    ],
+    "arena": "ORBITAL",
+    "atk": 1,
+    "hp": 2,
+    "primitives": [
+      "SABOTEUR"
+    ]
+  },
+  {
+    "id": "KIN-03",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 2,
+    "primitives": [
+      "OVERWHELM"
+    ]
+  },
+  {
+    "id": "KIN-04",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [
+      "RAID_1"
+    ]
+  },
+  {
+    "id": "KIN-05",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "KINETIC"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 2,
+    "primitives": [
+      "AMBUSH"
+    ]
+  },
+  {
+    "id": "KIN-06",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "KINETIC"
+    ],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 3,
+    "primitives": [
+      "AMBUSH",
+      "SABOTEUR"
+    ]
+  },
+  {
+    "id": "KIN-07",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "arena": "SURFACE"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-08",
+    "cardType": "EVENT",
+    "cost": 1,
+    "aspects": [
+      "KINETIC"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "MODIFY_TEMP_STATS",
+          "atkDelta": 2,
+          "hpDelta": 0,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "GRANT_TEMP_KEYWORD",
+          "keyword": "OVERWHELM",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-09",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "KINETIC"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 2,
+          "arenaBonus": {
+            "arena": "ORBITAL",
+            "amount": 2
+          },
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-10",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-11",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "KINETIC",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 2,
+    "primitives": [
+      "RAID_1"
+    ],
+    "trigger": {
+      "timing": "ON_DEFEAT",
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "ENEMY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-12",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "KINETIC",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "arena": "SURFACE"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-13",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "KINETIC",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 5,
+    "hp": 5,
+    "primitives": [
+      "OVERWHELM"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT"
+        },
+        {
+          "slot": 1,
+          "scope": "FRIENDLY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-14",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC",
+      "DOMINION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "cost": {
+        "optionalCost": {
+          "kind": "DEFEAT_FRIENDLY_UNIT"
+        }
+      },
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT"
+        },
+        {
+          "slot": 1,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "sameArenaAsSlot": 0
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 4,
+          "target": {
+            "kind": "SLOT",
+            "slot": 1
+          },
+          "condition": {
+            "op": "OPTIONAL_COST_PAID",
+            "costKind": "DEFEAT_FRIENDLY_UNIT"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-15",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "condition": {
+        "op": "CONTROLS_UNIT",
+        "arena": "ORBITAL"
+      },
+      "effects": [
+        {
+          "op": "MODIFY_TEMP_STATS",
+          "atkDelta": 2,
+          "hpDelta": 0,
+          "target": {
+            "kind": "SELF"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-16",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "KINETIC",
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 2,
+    "primitives": [
+      "ELUSIVE",
+      "RAID_1"
+    ]
+  },
+  {
+    "id": "KIN-17",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "KINETIC",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "OVERWHELM"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "condition": {
+        "op": "ENEMY_UNIT_DAMAGED_THIS_ROUND"
+      },
+      "effects": [
+        {
+          "op": "READY_RESOURCES",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-18",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "KINETIC",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "AMBUSH"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "effects": [
+        {
+          "op": "ADD_COUNTERS",
+          "count": 1,
+          "target": {
+            "kind": "SELF"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-19",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "KINETIC",
+      "SYMBIOSIS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 2,
+          "conditionalAmount": {
+            "condition": {
+              "op": "CONTROLS_BOTH_ARENAS"
+            },
+            "amount": 4
+          },
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "KIN-20",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [
+      "KINETIC",
+      "KINETIC"
+    ],
+    "arena": "SURFACE",
+    "atk": 6,
+    "hp": 5,
+    "primitives": [
+      "AMBUSH",
+      "OVERWHELM"
+    ]
+  },
+  {
+    "id": "KIN-21",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [
+      "KINETIC",
+      "KINETIC"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "ENEMY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-01",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 1,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_DEFEAT",
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-02",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 4,
+    "primitives": []
+  },
+  {
+    "id": "LOG-03",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_DEFEAT",
+      "effects": [
+        {
+          "op": "RAMP_TOP_DECK",
+          "exhausted": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-04",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 5,
+    "primitives": [
+      "OVERWHELM"
+    ]
+  },
+  {
+    "id": "LOG-05",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 5,
+    "primitives": [
+      "RESTORE_1",
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "LOG-06",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 6,
+    "hp": 7,
+    "primitives": [
+      "OVERWHELM"
+    ]
+  },
+  {
+    "id": "LOG-07",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "RAMP_TOP_DECK",
+          "exhausted": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-08",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "minCount": 0,
+          "maxCount": 2
+        }
+      ],
+      "effects": [
+        {
+          "op": "ADD_COUNTERS",
+          "count": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-09",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "LOGISTICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "arena": "SURFACE"
+          }
+        },
+        {
+          "slot": 1,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "arena": "SURFACE"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": "SOURCE_ATK",
+          "sourceSlot": 0,
+          "target": {
+            "kind": "SLOT",
+            "slot": 1
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-10",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "LOGISTICS",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 2,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "CREATE_TOKENS",
+          "token": "DRONE",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-11",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "LOGISTICS",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 4,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "optional": true,
+      "cost": {
+        "optionalCost": {
+          "kind": "DEFEAT_FRIENDLY_UNIT",
+          "filter": {
+            "isDrone": true
+          }
+        }
+      },
+      "effects": [
+        {
+          "op": "MODIFY_TEMP_STATS",
+          "atkDelta": 2,
+          "hpDelta": 2,
+          "target": {
+            "kind": "SELF"
+          },
+          "condition": {
+            "op": "OPTIONAL_COST_PAID",
+            "costKind": "DEFEAT_FRIENDLY_UNIT",
+            "filter": {
+              "isDrone": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-12",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "LOGISTICS",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 5,
+    "hp": 6,
+    "primitives": [
+      "ARMOR_1"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "optional": true,
+      "cost": {
+        "optionalCost": {
+          "kind": "EXHAUST_FRIENDLY_UNIT",
+          "filter": {
+            "readyOnly": true
+          }
+        }
+      },
+      "effects": [
+        {
+          "op": "READY_RESOURCES",
+          "count": 2,
+          "condition": {
+            "op": "OPTIONAL_COST_PAID",
+            "costKind": "EXHAUST_FRIENDLY_UNIT",
+            "filter": {
+              "readyOnly": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-13",
+    "cardType": "UNIT",
+    "cost": 7,
+    "aspects": [
+      "LOGISTICS",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 7,
+    "hp": 8,
+    "primitives": [
+      "ARMOR_1",
+      "OVERWHELM"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "ALL_UNITS",
+            "arena": "SURFACE",
+            "excludeSelf": true
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-14",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [
+      "LOGISTICS",
+      "DOMINION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "RAMP_TOP_DECK",
+          "exhausted": true
+        },
+        {
+          "op": "CREATE_TOKENS",
+          "token": "DRONE",
+          "count": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-15",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "LOGISTICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [
+      "RESTORE_1"
+    ]
+  },
+  {
+    "id": "LOG-16",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "LOGISTICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 4,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "excludeSelf": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "ADD_COUNTERS",
+          "count": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-17",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "LOGISTICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 5,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "excludeSelf": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-18",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "LOGISTICS",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 6,
+    "primitives": [
+      "RESTORE_2",
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "LOG-19",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [
+      "LOGISTICS",
+      "SYMBIOSIS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "MODIFY_TEMP_STATS",
+          "atkDelta": 1,
+          "hpDelta": 1,
+          "target": {
+            "kind": "ALL_FRIENDLY_UNITS"
+          }
+        },
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-20",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [
+      "LOGISTICS",
+      "LOGISTICS"
+    ],
+    "arena": "SURFACE",
+    "atk": 6,
+    "hp": 6,
+    "primitives": [
+      "OVERWHELM"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "CREATE_TOKENS",
+          "token": "DRONE",
+          "count": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "LOG-21",
+    "cardType": "EVENT",
+    "cost": 5,
+    "aspects": [
+      "LOGISTICS",
+      "LOGISTICS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 2
+        },
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 4,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "NEU-01",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 1,
+    "hp": 2,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "condition": {
+        "op": "MIN_RESOURCES",
+        "count": 4
+      },
+      "effects": [
+        {
+          "op": "CREATE_TOKENS",
+          "token": "MICROSAT",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "NEU-02",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [],
+    "arena": "ORBITAL",
+    "atk": 1,
+    "hp": 2,
+    "primitives": []
+  },
+  {
+    "id": "NEU-03",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": []
+  },
+  {
+    "id": "NEU-04",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 2,
+    "primitives": [
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "NEU-05",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 1,
+    "hp": 4,
+    "primitives": [
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "NEU-06",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 4,
+    "primitives": []
+  },
+  {
+    "id": "NEU-07",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 3,
+    "primitives": []
+  },
+  {
+    "id": "NEU-08",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 2,
+    "primitives": [
+      "AMBUSH"
+    ]
+  },
+  {
+    "id": "NEU-09",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 5,
+    "primitives": [
+      "SENTINEL"
+    ]
+  },
+  {
+    "id": "NEU-10",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "OVERWHELM"
+    ]
+  },
+  {
+    "id": "NEU-11",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 6,
+    "primitives": [
+      "ARMOR_1"
+    ]
+  },
+  {
+    "id": "NEU-12",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 5,
+    "hp": 5,
+    "primitives": []
+  },
+  {
+    "id": "NEU-13",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [],
+    "arena": "ORBITAL",
+    "atk": 5,
+    "hp": 6,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "CREATE_TOKENS",
+          "token": "MICROSAT",
+          "count": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "NEU-14",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [],
+    "arena": "SURFACE",
+    "atk": 6,
+    "hp": 6,
+    "primitives": [
+      "OVERWHELM"
+    ]
+  },
+  {
+    "id": "NEU-15",
+    "cardType": "EVENT",
+    "cost": 1,
+    "aspects": [],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT_OR_FRIENDLY_COLONY"
+        }
+      ],
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 3,
+          "colonyAmount": 2,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "NEU-16",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        },
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "NEU-17",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "exhaustedOnly": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 3,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "NEU-18",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "damagedOnly": true,
+            "excludeDirector": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "STN-01",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_DEFEAT",
+      "effects": [
+        {
+          "op": "DEAL_DAMAGE",
+          "amount": 1,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "STN-02",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "RAID_1"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "damagedOnly": true,
+            "maxRemainingHp": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "DEFEAT_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "STN-03",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [
+      "DOMINION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "cost": {
+        "optionalCost": {
+          "kind": "DAMAGE_FRIENDLY_UNIT",
+          "amount": 1
+        }
+      },
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 2,
+          "condition": {
+            "op": "OPTIONAL_COST_PAID",
+            "costKind": "DAMAGE_FRIENDLY_UNIT"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "STN-04",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "HEAL_DAMAGE",
+          "amount": 2,
+          "target": {
+            "kind": "FRIENDLY_COLONY"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "STN-05",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 5,
+    "primitives": [
+      "ELUSIVE",
+      "RESTORE_1"
+    ]
+  },
+  {
+    "id": "STN-06",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "SYMBIOSIS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "ADD_COUNTERS",
+          "count": 1,
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-01",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 1,
+    "primitives": [
+      "ELUSIVE"
+    ]
+  },
+  {
+    "id": "SUB-02",
+    "cardType": "UNIT",
+    "cost": 1,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 1,
+    "hp": 2,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "maxCost": 2
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-03",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 3,
+    "primitives": [
+      "SABOTEUR"
+    ]
+  },
+  {
+    "id": "SUB-04",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 2,
+    "primitives": [
+      "ELUSIVE"
+    ]
+  },
+  {
+    "id": "SUB-05",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 2,
+    "hp": 4,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "sameArenaAsSelf": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-06",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "arena": "SURFACE",
+    "atk": 4,
+    "hp": 3,
+    "primitives": [
+      "AMBUSH",
+      "ELUSIVE"
+    ]
+  },
+  {
+    "id": "SUB-07",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "minCount": 0,
+          "maxCount": 2,
+          "filter": {
+            "sameArenaGroup": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-08",
+    "cardType": "EVENT",
+    "cost": 2,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "excludeDirector": true,
+            "maxCost": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "BOUNCE_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-09",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "SUBVERSION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-10",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "SUBVERSION",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 2,
+    "primitives": [
+      "SABOTEUR"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "condition": {
+        "op": "DEFENDER_IS_COLONY"
+      },
+      "effects": [
+        {
+          "op": "READY_RESOURCES",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-11",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "SUBVERSION",
+      "DOMINION"
+    ],
+    "arena": "SURFACE",
+    "atk": 3,
+    "hp": 3,
+    "primitives": [],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "effects": [
+        {
+          "op": "EXHAUST_ENEMY_RES",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-12",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "SUBVERSION",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "SABOTEUR"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "exhaustedOnly": true,
+            "maxCost": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "BOUNCE_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-13",
+    "cardType": "UNIT",
+    "cost": 6,
+    "aspects": [
+      "SUBVERSION",
+      "DOMINION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 5,
+    "hp": 5,
+    "primitives": [
+      "AMBUSH",
+      "SABOTEUR"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT"
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-14",
+    "cardType": "EVENT",
+    "cost": 3,
+    "aspects": [
+      "SUBVERSION",
+      "DOMINION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1,
+          "taxOpponentEvents": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-15",
+    "cardType": "UNIT",
+    "cost": 2,
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 2,
+    "primitives": [
+      "ELUSIVE"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "condition": {
+        "op": "CONTROLS_UNIT",
+        "keyword": "ELUSIVE",
+        "excludeSelf": true
+      },
+      "effects": [
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-16",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 3,
+    "hp": 3,
+    "primitives": [
+      "ELUSIVE"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "optional": true,
+      "cost": {
+        "optionalCost": {
+          "kind": "BOUNCE_FRIENDLY_UNIT",
+          "filter": {
+            "excludeSelf": true
+          }
+        }
+      },
+      "effects": [
+        {
+          "op": "READY_RESOURCES",
+          "count": 1,
+          "condition": {
+            "op": "OPTIONAL_COST_PAID",
+            "costKind": "BOUNCE_FRIENDLY_UNIT",
+            "filter": {
+              "excludeSelf": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-17",
+    "cardType": "UNIT",
+    "cost": 3,
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "arena": "SURFACE",
+    "atk": 2,
+    "hp": 4,
+    "primitives": [
+      "SABOTEUR"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "condition": {
+        "op": "DEFENDER_IS_EXHAUSTED"
+      },
+      "effects": [
+        {
+          "op": "ADD_COUNTERS",
+          "count": 1,
+          "target": {
+            "kind": "SELF"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-18",
+    "cardType": "UNIT",
+    "cost": 5,
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 5,
+    "primitives": [
+      "ELUSIVE"
+    ],
+    "trigger": {
+      "timing": "ON_PLAY",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ANY_UNIT",
+          "filter": {
+            "excludeDirector": true,
+            "maxCost": 4
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "BOUNCE_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-19",
+    "cardType": "EVENT",
+    "cost": 1,
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "FRIENDLY_UNIT",
+          "filter": {
+            "excludeDirector": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "BOUNCE_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "DRAW_CARDS",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-20",
+    "cardType": "UNIT",
+    "cost": 4,
+    "aspects": [
+      "SUBVERSION",
+      "SUBVERSION"
+    ],
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 4,
+    "primitives": [
+      "ELUSIVE",
+      "SABOTEUR"
+    ],
+    "trigger": {
+      "timing": "ON_ATTACK",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT_OR_RESOURCE",
+          "filter": {
+            "maxCost": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "SUB-21",
+    "cardType": "EVENT",
+    "cost": 4,
+    "aspects": [
+      "SUBVERSION",
+      "SUBVERSION"
+    ],
+    "ability": {
+      "timing": "EVENT",
+      "targetSlots": [
+        {
+          "slot": 0,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "excludeDirector": true
+          }
+        },
+        {
+          "slot": 1,
+          "scope": "ENEMY_UNIT",
+          "filter": {
+            "distinctFromSlot": 0
+          }
+        }
+      ],
+      "effects": [
+        {
+          "op": "BOUNCE_UNIT",
+          "target": {
+            "kind": "SLOT",
+            "slot": 0
+          }
+        },
+        {
+          "op": "EXHAUST_UNITS",
+          "target": {
+            "kind": "SLOT",
+            "slot": 1
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,49 @@
+name: CI Verification Gates
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  TZ: UTC
+  LC_ALL: C.UTF-8
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm -r --filter '!@game/web' run build
+
+      - name: Gate 1 — Schema completeness & byte-parity check
+        run: |
+          pnpm --filter @game/cards run verify
+          pnpm --filter @game/cards run check:determinism
+
+      - name: Gate 2 — Rules & primitive unit tests
+        run: pnpm --filter @game/engine test
+
+      - name: Gate 3 — 2,000-match fuzz & seed-determinism gate
+        run: pnpm --filter @game/engine run test:fuzz
+
+      - name: Gate 4 — Tactical lethal & bot hierarchy gate
+        run: pnpm --filter @game/bots run test:strength
+
+      - name: Gate 5 — Static GitHub Pages build & registry verification
+        run: |
+          pnpm build
+          test -f apps/web/dist/api/v1/index.json
+          test -f apps/web/dist/404.html

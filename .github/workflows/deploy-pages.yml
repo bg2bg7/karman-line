@@ -1,0 +1,69 @@
+name: Build & Deploy Deterministic Card DB
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/cards/**"
+      - "packages/engine/**"
+      - "packages/bots/**"
+      - "packages/card-renderer/**"
+      - "apps/web/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+env:
+  TZ: UTC
+  LC_ALL: C.UTF-8
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate schemas & enforce immutable set lockfile
+        run: pnpm --filter @game/cards run verify
+
+      - name: Build workspace packages & static web explorer
+        run: |
+          pnpm -r --filter '!@game/web' run build
+          pnpm --filter @game/web run build
+
+      - name: Verify deterministic byte parity
+        run: pnpm --filter @game/cards run check:determinism
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

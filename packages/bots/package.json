@@ -1,0 +1,27 @@
+{
+  "name": "@game/bots",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:strength": "vitest run src/__tests__/strength.test.ts",
+    "gauntlet": "tsx src/gauntlet-cli.ts"
+  },
+  "dependencies": {
+    "@game/cards": "workspace:*",
+    "@game/engine": "workspace:*"
+  }
+}

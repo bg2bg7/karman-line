@@ -1,0 +1,18 @@
+{
+  "formatId": "zero-margin-only-v1",
+  "name": "Zero Margin Only (v0.1 Draft)",
+  "sets": [
+    "zero-margin-v0.1.0-draft"
+  ],
+  "rulesFlags": {
+    "upgrades": false,
+    "utilityColonies": false,
+    "maxHandSize": 7,
+    "maxArenaUnits": 6,
+    "fatigueDamage": 3
+  },
+  "setMechHashes": {
+    "zero-margin-v0.1.0-draft": "dcf482c6a2e6a4d9f83a90c20447c4920cbe1d00c26ac61d3905bc48546e6788"
+  },
+  "formatHash": "da2ce12797847ccd27c93bc2428f3a8f203694eb15c734764a9361ed261b8c25"
+}
