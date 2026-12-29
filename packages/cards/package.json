@@ -16,7 +16,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx src/scripts/verify-sets.ts && tsx src/scripts/check-determinism.ts",
+    "test": "tsx src/scripts/verify-sets.ts && tsx src/scripts/check-determinism.ts && vitest run",
     "verify": "tsx src/scripts/verify-sets.ts",
     "build:registry": "tsx src/scripts/build-registry.ts",
     "check:determinism": "tsx src/scripts/check-determinism.ts",
