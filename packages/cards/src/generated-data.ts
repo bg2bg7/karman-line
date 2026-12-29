@@ -3190,8 +3190,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel.",
     "flavorText": "Passports verified; interceptors armed.",
     "draftTier": "COMMON",
-    "artPrompt": "Matte ceramic blast-baffle pillbox topped with an automated optical point-defense laser turret and lidar mast",
-    "artAsset": "assets/generated/CYB-01.webp"
+    "artPrompt": "Matte ceramic blast-baffle pillbox topped with an automated optical point-defense laser turret and lidar mast"
   },
   {
     "id": "CYB-02",
@@ -3200,8 +3199,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Shielded.",
     "flavorText": "Pings every hull plate for unauthorized welds.",
     "draftTier": "COMMON",
-    "artPrompt": "Compact white-ceramic orbital sensor sphere ringed by Whipple-shield plates and directional radar dishes",
-    "artAsset": "assets/generated/CYB-02.webp"
+    "artPrompt": "Compact white-ceramic orbital sensor sphere ringed by Whipple-shield plates and directional radar dishes"
   },
   {
     "id": "CYB-03",
@@ -3210,8 +3208,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel, Armor 1.",
     "flavorText": "Non-lethal is a configurable parameter.",
     "draftTier": "COMMON",
-    "artPrompt": "Angular bipedal Audit pacification walker carrying a composite ceramic riot-baffle and acoustic crowd-control emitter",
-    "artAsset": "assets/generated/CYB-03.webp"
+    "artPrompt": "Angular bipedal Audit pacification walker carrying a composite ceramic riot-baffle and acoustic crowd-control emitter"
   },
   {
     "id": "CYB-04",
@@ -3220,8 +3217,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel, Shielded.",
     "flavorText": "Holds geostationary lock over the spire.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Sleek matte-ceramic orbital escort vessel fitted with hexagonal ERA armor tiles and twin point-defense turrets",
-    "artAsset": "assets/generated/CYB-04.webp"
+    "artPrompt": "Sleek matte-ceramic orbital escort vessel fitted with hexagonal ERA armor tiles and twin point-defense turrets"
   },
   {
     "id": "CYB-05",
@@ -3230,8 +3226,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Heal 3 damage from a friendly unit.",
     "flavorText": "Rapid-cure foam and arc-welders seal breaches mid-firefight.",
     "draftTier": "COMMON",
-    "artPrompt": "Tracked Audit service chassis extending articulated arc-welding arms and pressurized structural-foam nozzles",
-    "artAsset": "assets/generated/CYB-05.webp"
+    "artPrompt": "Tracked Audit service chassis extending articulated arc-welding arms and pressurized structural-foam nozzles"
   },
   {
     "id": "CYB-06",
@@ -3240,8 +3235,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel, Armor 1.",
     "flavorText": "Nothing crosses the terminator unlogged.",
     "draftTier": "COMMON",
-    "artPrompt": "Tall vertical orbital surveillance pylon clad in sloped ceramic armor plates and tiered telemetry dishes",
-    "artAsset": "assets/generated/CYB-06.webp"
+    "artPrompt": "Tall vertical orbital surveillance pylon clad in sloped ceramic armor plates and tiered telemetry dishes"
   },
   {
     "id": "CYB-07",
@@ -3250,8 +3244,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Heal 2 damage from a unit and give it a Shield token.",
     "flavorText": "Cycle point-defense optics and bolt fresh ERA tiles.",
     "draftTier": "COMMON",
-    "artPrompt": "Technical schematic showing automated point-defense intercept arcs and ceramic plate lock-indicators",
-    "artAsset": "assets/generated/CYB-07.webp"
+    "artPrompt": "Technical schematic showing automated point-defense intercept arcs and ceramic plate lock-indicators"
   },
   {
     "id": "CYB-08",
@@ -3260,8 +3253,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Defeat an enemy unit with 4 or less remaining HP.",
     "flavorText": "Operating permit rescinded effective immediately.",
     "draftTier": "COMMON",
-    "artPrompt": "Cryptographic audit log overlay stamping a red termination vector across a target chassis wireframe",
-    "artAsset": "assets/generated/CYB-08.webp"
+    "artPrompt": "Cryptographic audit log overlay stamping a red termination vector across a target chassis wireframe"
   },
   {
     "id": "CYB-09",
@@ -3270,8 +3262,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Defeat an enemy non-Director unit.",
     "flavorText": "Asset flagged obsolete. Recycling authorized.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Precision orbital laser-designation schematic locking onto a heavy hull's structural weak points",
-    "artAsset": "assets/generated/CYB-09.webp"
+    "artPrompt": "Precision orbital laser-designation schematic locking onto a heavy hull's structural weak points"
   },
   {
     "id": "CYB-10",
@@ -3280,8 +3271,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Armor 1.",
     "flavorText": "Polite voice module; tungsten knuckles.",
     "draftTier": "COMMON",
-    "artPrompt": "Heavy humanoid ceramic-armored Audit security frame striding past a checkpoint barrier",
-    "artAsset": "assets/generated/CYB-10.webp"
+    "artPrompt": "Heavy humanoid ceramic-armored Audit security frame striding past a checkpoint barrier"
   },
   {
     "id": "CYB-11",
@@ -3290,8 +3280,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Shielded. On Play: Defeat an enemy unit with 2 or less remaining HP.",
     "flavorText": "Containment precedes investigation.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Boxy white-and-slate orbital carrier launching small interceptor pods from recessed ceramic launch bays",
-    "artAsset": "assets/generated/CYB-11.webp"
+    "artPrompt": "Boxy white-and-slate orbital carrier launching small interceptor pods from recessed ceramic launch bays"
   },
   {
     "id": "CYB-12",
@@ -3300,8 +3289,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel, Armor 2.",
     "flavorText": "Not one millimeter of unmonitored approach.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Fortified hexagonal surface bunker layered in thick composite ceramic armor and overlapping radar sweeps",
-    "artAsset": "assets/generated/CYB-12.webp"
+    "artPrompt": "Fortified hexagonal surface bunker layered in thick composite ceramic armor and overlapping radar sweeps"
   },
   {
     "id": "CYB-13",
@@ -3330,8 +3318,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel. On Defeat: Draw 1 card.",
     "flavorText": "Root filaments carry fiber-optic pulses cleanly.",
     "draftTier": "COMMON",
-    "artPrompt": "Tripod ceramic telemetry relay staked into Toliman regolith with native glowing-tipped mycelial strands braided around its base",
-    "artAsset": "assets/generated/CYB-15.webp"
+    "artPrompt": "Tripod ceramic telemetry relay staked into Toliman regolith with native glowing-tipped mycelial strands braided around its base"
   },
   {
     "id": "CYB-16",
@@ -3340,8 +3327,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Restore 1. On Play: Give another friendly Orbital unit a Shield token.",
     "flavorText": "Tuned to Toliman's magnetosphere.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Delicate geometric orbital antenna lattice unfurling copper-ceramic collector rings above an aurora horizon",
-    "artAsset": "assets/generated/CYB-16.webp"
+    "artPrompt": "Delicate geometric orbital antenna lattice unfurling copper-ceramic collector rings above an aurora horizon"
   },
   {
     "id": "CYB-17",
@@ -3350,8 +3336,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Shielded, Restore 2.",
     "flavorText": "Triage routed by distributed consensus.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Six-legged matte-white medical evacuation walker armored in ablative ceramic plates with dual dish relays",
-    "artAsset": "assets/generated/CYB-17.webp"
+    "artPrompt": "Six-legged matte-white medical evacuation walker armored in ablative ceramic plates with dual dish relays"
   },
   {
     "id": "CYB-18",
@@ -3360,8 +3345,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Armor 1. On Attack: Draw 1 card and heal 2 damage from your Colony.",
     "flavorText": "Bends aurora currents into defensive curtains.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Long electrodynamic-tether orbital station with armored central core harvesting magnetospheric energy above Toliman",
-    "artAsset": "assets/generated/CYB-18.webp"
+    "artPrompt": "Long electrodynamic-tether orbital station with armored central core harvesting magnetospheric energy above Toliman"
   },
   {
     "id": "CYB-19",
@@ -3370,8 +3354,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Draw 2 cards. If you control a Sentinel unit, heal 2 damage from your Colony.",
     "flavorText": "Ten thousand nodes vote inside three milliseconds.",
     "draftTier": "COMMON",
-    "artPrompt": "Clean network-topology graph connecting surface sensor nodes and orbital relays in synchronized cyan pulses",
-    "artAsset": "assets/generated/CYB-19.webp"
+    "artPrompt": "Clean network-topology graph connecting surface sensor nodes and orbital relays in synchronized cyan pulses"
   },
   {
     "id": "CYB-20",
@@ -3488,8 +3471,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Raid 1.",
     "flavorText": "Built for one reentry and zero landings.",
     "draftTier": "COMMON",
-    "artPrompt": "Charred conical reentry pod slamming into basalt dust on retro-rockets, riveted heat-shield panels",
-    "artAsset": "assets/generated/KIN-01.webp"
+    "artPrompt": "Charred conical reentry pod slamming into basalt dust on retro-rockets, riveted heat-shield panels"
   },
   {
     "id": "KIN-02",
@@ -3498,8 +3480,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Saboteur.",
     "flavorText": "Small enough to slip inside point-defense arcs.",
     "draftTier": "COMMON",
-    "artPrompt": "Bare-frame wedge orbital interceptor with oversized main thruster bell and twin nose tungsten-dart pods",
-    "artAsset": "assets/generated/KIN-02.webp"
+    "artPrompt": "Bare-frame wedge orbital interceptor with oversized main thruster bell and twin nose tungsten-dart pods"
   },
   {
     "id": "KIN-03",
@@ -3508,8 +3489,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Overwhelm.",
     "flavorText": "Plasma torches cut basalt and barricades alike.",
     "draftTier": "COMMON",
-    "artPrompt": "Two miners in heat-reflective aluminized rigs bracing an industrial thermal-lance cutter across a crater trench",
-    "artAsset": "assets/generated/KIN-03.webp"
+    "artPrompt": "Two miners in heat-reflective aluminized rigs bracing an industrial thermal-lance cutter across a crater trench"
   },
   {
     "id": "KIN-04",
@@ -3518,8 +3498,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Raid 2.",
     "flavorText": "Cargo pod or kinetic warhead—depends on the brake burn.",
     "draftTier": "COMMON",
-    "artPrompt": "Finless cylindrical tungsten-steel canister streaking along an orbital vector with attitude jets flaring",
-    "artAsset": "assets/generated/KIN-04.webp"
+    "artPrompt": "Finless cylindrical tungsten-steel canister streaking along an orbital vector with attitude jets flaring"
   },
   {
     "id": "KIN-05",
@@ -3528,8 +3507,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Ambush.",
     "flavorText": "Hits the crater floor with servos already hot.",
     "draftTier": "COMMON",
-    "artPrompt": "Squat bipedal Foundry mining mech with glowing slag-cutter boom and heat-blistered roll-cage",
-    "artAsset": "assets/generated/KIN-05.webp"
+    "artPrompt": "Squat bipedal Foundry mining mech with glowing slag-cutter boom and heat-blistered roll-cage"
   },
   {
     "id": "KIN-06",
@@ -3538,8 +3516,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Ambush, Saboteur.",
     "flavorText": "Shield lattices shatter under tungsten darts.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Sharp delta-wing high-orbit strike craft firing a burst of unguided hypervelocity flechettes",
-    "artAsset": "assets/generated/KIN-06.webp"
+    "artPrompt": "Sharp delta-wing high-orbit strike craft firing a burst of unguided hypervelocity flechettes"
   },
   {
     "id": "KIN-07",
@@ -3548,8 +3525,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Deal 3 damage to a Surface unit.",
     "flavorText": "Gravity supplies the propellant.",
     "draftTier": "COMMON",
-    "artPrompt": "Ballistic schematic showing a vertical orbital kinetic impactor piercing atmospheric layers onto a crater grid",
-    "artAsset": "assets/generated/KIN-07.webp"
+    "artPrompt": "Ballistic schematic showing a vertical orbital kinetic impactor piercing atmospheric layers onto a crater grid"
   },
   {
     "id": "KIN-08",
@@ -3558,8 +3534,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Give a friendly unit +2/+0 and Overwhelm this round.",
     "flavorText": "Redline the core; sort out the slag tomorrow.",
     "draftTier": "COMMON",
-    "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume",
-    "artAsset": "assets/generated/KIN-08.webp"
+    "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume"
   },
   {
     "id": "KIN-09",
@@ -3568,8 +3543,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Deal 4 damage to an Orbital unit, or 2 damage to a Surface unit.",
     "flavorText": "Low orbit is choked with shrapnel.",
     "draftTier": "COMMON",
-    "artPrompt": "Dense shell-burst trajectory plot filling a low-orbit altitude band with metallic fragments",
-    "artAsset": "assets/generated/KIN-09.webp"
+    "artPrompt": "Dense shell-burst trajectory plot filling a low-orbit altitude band with metallic fragments"
   },
   {
     "id": "KIN-10",
@@ -3578,8 +3552,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Deal 1 damage to your Colony.",
     "flavorText": "Hazard pay comes out of the medical budget.",
     "draftTier": "COMMON",
-    "artPrompt": "Heavy Foundry breach team in scuffed ablative ceramic vests advancing out of a smoking drop-pod",
-    "artAsset": "assets/generated/KIN-10.webp"
+    "artPrompt": "Heavy Foundry breach team in scuffed ablative ceramic vests advancing out of a smoking drop-pod"
   },
   {
     "id": "KIN-11",
@@ -3588,8 +3561,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Raid 1. On Defeat: Deal 2 damage to the enemy Colony.",
     "flavorText": "Rigged with seismic charges from the factory.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Tracked demolition tractor strapped with modular seismic-charge drums and a reinforced plow blade",
-    "artAsset": "assets/generated/KIN-11.webp"
+    "artPrompt": "Tracked demolition tractor strapped with modular seismic-charge drums and a reinforced plow blade"
   },
   {
     "id": "KIN-12",
@@ -3598,8 +3570,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Attack: Deal 1 damage to a Surface unit.",
     "flavorText": "Close air support from ninety kilometers up.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Angular low-orbit gunship with belly-mounted railgun barrels angled downward toward planetary cloud tops",
-    "artAsset": "assets/generated/KIN-12.webp"
+    "artPrompt": "Angular low-orbit gunship with belly-mounted railgun barrels angled downward toward planetary cloud tops"
   },
   {
     "id": "KIN-13",
@@ -3618,8 +3589,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Defeat a friendly unit to deal 4 damage to an enemy unit in the same arena.",
     "flavorText": "Write the rig off as an expendable casing.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Schematic of a remote overload detonation turning a mining rig into a directional shrapnel blast",
-    "artAsset": "assets/generated/KIN-14.webp"
+    "artPrompt": "Schematic of a remote overload detonation turning a mining rig into a directional shrapnel blast"
   },
   {
     "id": "KIN-15",
@@ -3628,8 +3598,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Attack: If you control an Orbital unit, gets +2/+0 this round.",
     "flavorText": "Runs on raw geothermal sulfur.",
     "draftTier": "COMMON",
-    "artPrompt": "Low-slung six-wheel desert buggy with a pressurized sulfur-steam turbine tank and welded roll-bars",
-    "artAsset": "assets/generated/KIN-15.webp"
+    "artPrompt": "Low-slung six-wheel desert buggy with a pressurized sulfur-steam turbine tank and welded roll-bars"
   },
   {
     "id": "KIN-16",
@@ -3638,8 +3607,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Elusive, Raid 1.",
     "flavorText": "Tacks straight across upper-atmosphere static.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Slender high-altitude electrodynamic tether craft riding luminous Toliman cloud-band storm fronts",
-    "artAsset": "assets/generated/KIN-16.webp"
+    "artPrompt": "Slender high-altitude electrodynamic tether craft riding luminous Toliman cloud-band storm fronts"
   },
   {
     "id": "KIN-17",
@@ -3648,8 +3616,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Overwhelm. On Play: Ready 1 exhausted resource if an enemy unit took damage this round.",
     "flavorText": "Tap a live conduit and the grid surges.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Heavy bore-rig anchored over a glowing volcanic fissure with insulated thermal-tap cables",
-    "artAsset": "assets/generated/KIN-17.webp"
+    "artPrompt": "Heavy bore-rig anchored over a glowing volcanic fissure with insulated thermal-tap cables"
   },
   {
     "id": "KIN-18",
@@ -3668,8 +3635,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Deal 2 damage to an enemy unit. If you control both a Surface and Orbital unit, deal 4 instead.",
     "flavorText": "Ground beacons guide the sky-bolt home.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Tactical diagram linking an orbital relay satellite and surface beacon to trigger a directed atmospheric discharge",
-    "artAsset": "assets/generated/KIN-19.webp"
+    "artPrompt": "Tactical diagram linking an orbital relay satellite and surface beacon to trigger a directed atmospheric discharge"
   },
   {
     "id": "KIN-20",
@@ -3698,8 +3664,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Defeat: Heal 1 damage from your Colony.",
     "flavorText": "Catalogs topsoil even as it's scrapped.",
     "draftTier": "COMMON",
-    "artPrompt": "Compact six-wheeled agricultural sensor drone with core-drill boom and bright industrial trim",
-    "artAsset": "assets/generated/LOG-01.webp"
+    "artPrompt": "Compact six-wheeled agricultural sensor drone with core-drill boom and bright industrial trim"
   },
   {
     "id": "LOG-02",
@@ -3708,8 +3673,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "",
     "flavorText": "Hauls forty-ton pre-fab rings before breakfast.",
     "draftTier": "COMMON",
-    "artPrompt": "Heavy orbital truss-frame cargo crane with quad chemical thrusters clamping a habitat ring",
-    "artAsset": "assets/generated/LOG-02.webp"
+    "artPrompt": "Heavy orbital truss-frame cargo crane with quad chemical thrusters clamping a habitat ring"
   },
   {
     "id": "LOG-03",
@@ -3718,8 +3682,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Defeat: Put the top card of your deck into your Resource Zone exhausted.",
     "flavorText": "Even its chassis strips down into spare conduit.",
     "draftTier": "COMMON",
-    "artPrompt": "Low-profile tracked logistics tractor towing modular cable reels and battery skids",
-    "artAsset": "assets/generated/LOG-03.webp"
+    "artPrompt": "Low-profile tracked logistics tractor towing modular cable reels and battery skids"
   },
   {
     "id": "LOG-04",
@@ -3728,8 +3691,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Overwhelm.",
     "flavorText": "Grades a highway at twelve kilometers an hour.",
     "draftTier": "COMMON",
-    "artPrompt": "Oversized armored earthmover with wide hydraulic blade and reinforced roll-cage cab",
-    "artAsset": "assets/generated/LOG-04.webp"
+    "artPrompt": "Oversized armored earthmover with wide hydraulic blade and reinforced roll-cage cab"
   },
   {
     "id": "LOG-05",
@@ -3738,8 +3700,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel, Restore 1.",
     "flavorText": "Ten thousand Terran cultivars behind triple hull.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Thick cylindrical orbital depository wrapped in Whipple armor plates and solar fins",
-    "artAsset": "assets/generated/LOG-05.webp"
+    "artPrompt": "Thick cylindrical orbital depository wrapped in Whipple armor plates and solar fins"
   },
   {
     "id": "LOG-06",
@@ -3748,8 +3709,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Overwhelm.",
     "flavorText": "When the district moves, it moves on treads.",
     "draftTier": "COMMON",
-    "artPrompt": "Colossal multi-deck tracked habitat transporter crawling across graded regolith",
-    "artAsset": "assets/generated/LOG-06.webp"
+    "artPrompt": "Colossal multi-deck tracked habitat transporter crawling across graded regolith"
   },
   {
     "id": "LOG-07",
@@ -3758,8 +3718,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted.",
     "flavorText": "New substations online ahead of five-year projection.",
     "draftTier": "COMMON",
-    "artPrompt": "Hexagonal civil-engineering schematic mapping new power conduits and relay hubs across a basin",
-    "artAsset": "assets/generated/LOG-07.webp"
+    "artPrompt": "Hexagonal civil-engineering schematic mapping new power conduits and relay hubs across a basin"
   },
   {
     "id": "LOG-08",
@@ -3768,8 +3727,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Put a +1/+1 counter on up to two friendly units.",
     "flavorText": "Standardized ammo racks pay dividends.",
     "draftTier": "COMMON",
-    "artPrompt": "Tactical supply manifest diagram linking two crawler silhouettes with resupply vectors",
-    "artAsset": "assets/generated/LOG-08.webp"
+    "artPrompt": "Tactical supply manifest diagram linking two crawler silhouettes with resupply vectors"
   },
   {
     "id": "LOG-09",
@@ -3778,8 +3736,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Choose a friendly Surface unit. It deals damage equal to its Attack to an enemy Surface unit.",
     "flavorText": "Mass times traction solves most roadblocks.",
     "draftTier": "COMMON",
-    "artPrompt": "Force-vector blueprint showing a heavy crawler ramming straight through a barricaded trench",
-    "artAsset": "assets/generated/LOG-09.webp"
+    "artPrompt": "Force-vector blueprint showing a heavy crawler ramming straight through a barricaded trench"
   },
   {
     "id": "LOG-10",
@@ -3788,8 +3745,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Create a 1/1 Drone token.",
     "flavorText": "Seals the native loam under gray slab.",
     "draftTier": "COMMON",
-    "artPrompt": "Wide-track industrial paving rig extruding concrete slabs with a compact utility drone alongside",
-    "artAsset": "assets/generated/LOG-10.webp"
+    "artPrompt": "Wide-track industrial paving rig extruding concrete slabs with a compact utility drone alongside"
   },
   {
     "id": "LOG-11",
@@ -3798,8 +3754,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Attack: You may defeat a friendly Drone to give this unit +2/+2 this round.",
     "flavorText": "Drones are cheaper than missed deadlines.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Heavy foreman command-walker with floodlights directing expendable loader drones forward",
-    "artAsset": "assets/generated/LOG-11.webp"
+    "artPrompt": "Heavy foreman command-walker with floodlights directing expendable loader drones forward"
   },
   {
     "id": "LOG-12",
@@ -3808,8 +3763,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Armor 1. On Play: Exhaust a friendly unit to ready 2 resources.",
     "flavorText": "Docking priority overrides crew rest.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Boxy high-capacity orbital freighter with armored ore hoppers and tug-docking clamps",
-    "artAsset": "assets/generated/LOG-12.webp"
+    "artPrompt": "Boxy high-capacity orbital freighter with armored ore hoppers and tug-docking clamps"
   },
   {
     "id": "LOG-13",
@@ -3828,8 +3782,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted, then create two 1/1 Drone tokens.",
     "flavorText": "Clear the basin. Shift two starts at dawn.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Topographical survey grid marking cleared excavation sectors and twin drone deployment markers",
-    "artAsset": "assets/generated/LOG-14.webp"
+    "artPrompt": "Topographical survey grid marking cleared excavation sectors and twin drone deployment markers"
   },
   {
     "id": "LOG-15",
@@ -3838,8 +3791,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Restore 1.",
     "flavorText": "Native crust binds loose regolith in hours.",
     "draftTier": "COMMON",
-    "artPrompt": "Light utility walker spraying engineered Toliman lichen slurry across cracked basalt",
-    "artAsset": "assets/generated/LOG-15.webp"
+    "artPrompt": "Light utility walker spraying engineered Toliman lichen slurry across cracked basalt"
   },
   {
     "id": "LOG-16",
@@ -3848,8 +3800,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Put a +1/+1 counter on another friendly unit.",
     "flavorText": "Drifts upper-cloud moisture toward dry sectors.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Rigid lenticular high-altitude greenhouse dirigible suspended above Toliman cloud decks",
-    "artAsset": "assets/generated/LOG-16.webp"
+    "artPrompt": "Rigid lenticular high-altitude greenhouse dirigible suspended above Toliman cloud decks"
   },
   {
     "id": "LOG-17",
@@ -3858,8 +3809,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Attack: Heal 2 damage from another friendly unit.",
     "flavorText": "Chitin plates knit back together overnight.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Articulated bio-engineering crawler with modular vats and chitin-composite armor panels",
-    "artAsset": "assets/generated/LOG-17.webp"
+    "artPrompt": "Articulated bio-engineering crawler with modular vats and chitin-composite armor panels"
   },
   {
     "id": "LOG-18",
@@ -3878,8 +3828,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Give all friendly units +1/+1 this round and heal 3 damage from your Colony.",
     "flavorText": "Spring arrives on the Steward's timetable.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Botanical telemetry overlay showing rapid mycelial and canopy expansion across a colony sector",
-    "artAsset": "assets/generated/LOG-19.webp"
+    "artPrompt": "Botanical telemetry overlay showing rapid mycelial and canopy expansion across a colony sector"
   },
   {
     "id": "LOG-20",
@@ -3908,7 +3857,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Create a 1/1 Microsat token if you have 4 or more resources.",
     "flavorText": "Six wheels, solar mast, forty years past warranty.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Weathered six-wheeled exploration rover with fold-out solar mast and tiny launch canister on roof"
+    "artPrompt": "Weathered six-wheeled exploration rover with fold-out solar mast and tiny launch canister on roof",
+    "artAsset": "assets/generated/NEU-01.webp"
   },
   {
     "id": "NEU-02",
@@ -3917,7 +3867,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "",
     "flavorText": "Still chirping original landing coordinates.",
     "draftTier": "COMMON",
-    "artPrompt": "Compact octagonal aluminum cubesat with cross-dipole antennae against starfield"
+    "artPrompt": "Compact octagonal aluminum cubesat with cross-dipole antennae against starfield",
+    "artAsset": "assets/generated/NEU-02.webp"
   },
   {
     "id": "NEU-03",
@@ -3926,7 +3877,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "",
     "flavorText": "Printed rifles and patch-sealed pressure suits.",
     "draftTier": "COMMON",
-    "artPrompt": "Three colonists in bulky legacy EVA utility suits bracing behind basalt boulders with matte polymer rifles"
+    "artPrompt": "Three colonists in bulky legacy EVA utility suits bracing behind basalt boulders with matte polymer rifles",
+    "artAsset": "assets/generated/NEU-03.webp"
   },
   {
     "id": "NEU-04",
@@ -3935,7 +3887,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel.",
     "flavorText": "First responder for micrometeorites and pirates alike.",
     "draftTier": "COMMON",
-    "artPrompt": "Utilitarian boxy orbital utility boat with RCS thruster pods and nose-mounted tracking dish"
+    "artPrompt": "Utilitarian boxy orbital utility boat with RCS thruster pods and nose-mounted tracking dish",
+    "artAsset": "assets/generated/NEU-04.webp"
   },
   {
     "id": "NEU-05",
@@ -3944,7 +3897,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel.",
     "flavorText": "Slagged regolith blocks stacked two deep.",
     "draftTier": "COMMON",
-    "artPrompt": "Interlocking sintered-regolith bunker slabs with firing slits and welded rebar bracing"
+    "artPrompt": "Interlocking sintered-regolith bunker slabs with firing slits and welded rebar bracing",
+    "artAsset": "assets/generated/NEU-05.webp"
   },
   {
     "id": "NEU-06",
@@ -3953,7 +3907,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "",
     "flavorText": "Runs on methane, ethanol, or stubbornness.",
     "draftTier": "COMMON",
-    "artPrompt": "Articulated eight-wheel flatbed cargo truck hauling pressurized fuel drums across dusty flats"
+    "artPrompt": "Articulated eight-wheel flatbed cargo truck hauling pressurized fuel drums across dusty flats",
+    "artAsset": "assets/generated/NEU-06.webp"
   },
   {
     "id": "NEU-07",
@@ -3962,7 +3917,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "",
     "flavorText": "Keeps the comm-ring out of graveyard decay.",
     "draftTier": "COMMON",
-    "artPrompt": "Industrial truss-frame orbital tug pushing a dish-ring satellite with cold-gas thrusters"
+    "artPrompt": "Industrial truss-frame orbital tug pushing a dish-ring satellite with cold-gas thrusters",
+    "artAsset": "assets/generated/NEU-07.webp"
   },
   {
     "id": "NEU-08",
@@ -3971,7 +3927,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Ambush.",
     "flavorText": "Six legs and zero fear of engine noise.",
     "draftTier": "COMMON",
-    "artPrompt": "Lean six-legged chitinous Toliman predator wearing a bolted telemetry collar mid-sprint"
+    "artPrompt": "Lean six-legged chitinous Toliman predator wearing a bolted telemetry collar mid-sprint",
+    "artAsset": "assets/generated/NEU-08.webp"
   },
   {
     "id": "NEU-09",
@@ -3980,7 +3937,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Sentinel.",
     "flavorText": "Rotary lasers welded to an old fuel tank.",
     "draftTier": "COMMON",
-    "artPrompt": "Repurposed cylindrical propellant tank fitted with twin gimbaled optical laser turrets in low orbit"
+    "artPrompt": "Repurposed cylindrical propellant tank fitted with twin gimbaled optical laser turrets in low orbit",
+    "artAsset": "assets/generated/NEU-09.webp"
   },
   {
     "id": "NEU-10",
@@ -3989,7 +3947,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Overwhelm.",
     "flavorText": "Mining claw works fine on bulkhead doors.",
     "draftTier": "COMMON",
-    "artPrompt": "Squat yellow-gray industrial loader walker with hydraulic rock-shears and roll-cage cockpit"
+    "artPrompt": "Squat yellow-gray industrial loader walker with hydraulic rock-shears and roll-cage cockpit",
+    "artAsset": "assets/generated/NEU-10.webp"
   },
   {
     "id": "NEU-11",
@@ -3998,7 +3957,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Armor 1.",
     "flavorText": "Stripped section of the original colony ship.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Massive battered titanium ring-hull segment reinforced with bolted Whipple shield plates in orbit"
+    "artPrompt": "Massive battered titanium ring-hull segment reinforced with bolted Whipple shield plates in orbit",
+    "artAsset": "assets/generated/NEU-11.webp"
   },
   {
     "id": "NEU-12",
@@ -4007,7 +3967,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "",
     "flavorText": "Terran steel still struggles with Toliman megafauna.",
     "draftTier": "COMMON",
-    "artPrompt": "Armored six-limbed Toliman grazer-beast with thick overlapping silica-chitin plates"
+    "artPrompt": "Armored six-limbed Toliman grazer-beast with thick overlapping silica-chitin plates",
+    "artAsset": "assets/generated/NEU-12.webp"
   },
   {
     "id": "NEU-13",
@@ -4016,7 +3977,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Create two 1/1 Microsat tokens.",
     "flavorText": "Hangar bays repurposed for drone swarms.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Open-ribbed orbital cargo spine launching clusters of small octagonal microsats from rail racks"
+    "artPrompt": "Open-ribbed orbital cargo spine launching clusters of small octagonal microsats from rail racks",
+    "artAsset": "assets/generated/NEU-13.webp"
   },
   {
     "id": "NEU-14",
@@ -4025,7 +3987,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Overwhelm.",
     "flavorText": "Colonies build walls around its migration path.",
     "draftTier": "COMMON",
-    "artPrompt": "Towering crested Toliman megafauna striding over a crushed survey mast on a rocky ridge"
+    "artPrompt": "Towering crested Toliman megafauna striding over a crushed survey mast on a rocky ridge",
+    "artAsset": "assets/generated/NEU-14.webp"
   },
   {
     "id": "NEU-15",
@@ -4034,7 +3997,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Heal 2 damage from a unit or your Colony.",
     "flavorText": "Foam sealant first, questions later.",
     "draftTier": "COMMON",
-    "artPrompt": "Technical schematic of a pressurized structural-foam canister sealing a hull fracture"
+    "artPrompt": "Technical schematic of a pressurized structural-foam canister sealing a hull fracture",
+    "artAsset": "assets/generated/NEU-15.webp"
   },
   {
     "id": "NEU-16",
@@ -4043,7 +4007,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Draw 1 card and deal 1 damage to a unit.",
     "flavorText": "High-pass thermal scan caught their exhaust.",
     "draftTier": "COMMON",
-    "artPrompt": "Orbital infrared swath-map highlighting glowing radiator plumes against a dark terrain grid"
+    "artPrompt": "Orbital infrared swath-map highlighting glowing radiator plumes against a dark terrain grid",
+    "artAsset": "assets/generated/NEU-16.webp"
   },
   {
     "id": "NEU-17",
@@ -4052,7 +4017,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Deal 3 damage to an exhausted unit.",
     "flavorText": "Wait until their radiators flare open.",
     "draftTier": "COMMON",
-    "artPrompt": "Tactical ballistic vector diagram showing autocannon tracers converging on an overheated hull"
+    "artPrompt": "Tactical ballistic vector diagram showing autocannon tracers converging on an overheated hull",
+    "artAsset": "assets/generated/NEU-17.webp"
   },
   {
     "id": "NEU-18",
@@ -4061,7 +4027,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Defeat a damaged non-Director unit.",
     "flavorText": "Every hull has a fracture line.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Schematic cutaway of shaped demolition charges clamped along a structural bulkhead seam"
+    "artPrompt": "Schematic cutaway of shaped demolition charges clamped along a structural bulkhead seam",
+    "artAsset": "assets/generated/NEU-18.webp"
   },
   {
     "id": "STN-01",
@@ -4100,7 +4067,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Heal 2 damage from your Colony.",
     "flavorText": "Follows spore-trails where rovers bog down.",
     "draftTier": "COMMON",
-    "artPrompt": "Frontier ecologist in teal-trimmed EVA rig mapping luminous Toliman mycelial pathways across damp regolith"
+    "artPrompt": "Frontier ecologist in teal-trimmed EVA rig mapping luminous Toliman mycelial pathways across damp regolith",
+    "artAsset": "assets/generated/STN-04.webp"
   },
   {
     "id": "STN-05",
@@ -4109,7 +4077,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Elusive, Restore 1.",
     "flavorText": "Bred to graze upper-atmosphere radiation belts.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Wide-winged translucent Toliman aero-organism fitted with a lightweight teal telemetry harness in high clouds"
+    "artPrompt": "Wide-winged translucent Toliman aero-organism fitted with a lightweight teal telemetry harness in high clouds",
+    "artAsset": "assets/generated/STN-05.webp"
   },
   {
     "id": "STN-06",
@@ -4118,7 +4087,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Put a +1/+1 counter on a friendly unit and draw 1 card.",
     "flavorText": "Every colony wave learns to bend or breaks.",
     "draftTier": "COMMON",
-    "artPrompt": "Clean structural diagram illustrating native chitin-lattice reinforcement grafted onto a human alloy strut"
+    "artPrompt": "Clean structural diagram illustrating native chitin-lattice reinforcement grafted onto a human alloy strut",
+    "artAsset": "assets/generated/STN-06.webp"
   },
   {
     "id": "SUB-01",
@@ -4127,8 +4097,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Elusive.",
     "flavorText": "Carries physical flash-rods—nothing to intercept.",
     "draftTier": "COMMON",
-    "artPrompt": "Low-profile matte-black surface runner in insulated cold-weather gear sprinting along a glacial ridge with a sealed data-cylinder",
-    "artAsset": "assets/generated/SUB-01.webp"
+    "artPrompt": "Low-profile matte-black surface runner in insulated cold-weather gear sprinting along a glacial ridge with a sealed data-cylinder"
   },
   {
     "id": "SUB-02",
@@ -4137,8 +4106,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Exhaust an enemy unit with Cost 2 or less.",
     "flavorText": "Reads as an Audit supply buoy until range zero.",
     "draftTier": "COMMON",
-    "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils",
-    "artAsset": "assets/generated/SUB-02.webp"
+    "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils"
   },
   {
     "id": "SUB-03",
@@ -4147,8 +4115,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Saboteur.",
     "flavorText": "Hugs the crevasse floor below radar horizon.",
     "draftTier": "COMMON",
-    "artPrompt": "Flat faceted hover-sled skimming low through a blue-ice canyon beneath faint orbital scan beams",
-    "artAsset": "assets/generated/SUB-03.webp"
+    "artPrompt": "Flat faceted hover-sled skimming low through a blue-ice canyon beneath faint orbital scan beams"
   },
   {
     "id": "SUB-04",
@@ -4157,8 +4124,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Elusive.",
     "flavorText": "Matte carbon tiles drink lidar sweeps whole.",
     "draftTier": "COMMON",
-    "artPrompt": "Razor-edged faceted obsidian orbital dart with recessed cold-gas thrusters and tucked radiator louvers",
-    "artAsset": "assets/generated/SUB-04.webp"
+    "artPrompt": "Razor-edged faceted obsidian orbital dart with recessed cold-gas thrusters and tucked radiator louvers"
   },
   {
     "id": "SUB-05",
@@ -4167,8 +4133,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Attack: Exhaust an enemy unit in this arena.",
     "flavorText": "Fills enemy HUDs with white snow.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Asymmetric black-and-amber orbital utility boat bristling with wide-band directional jamming dishes",
-    "artAsset": "assets/generated/SUB-05.webp"
+    "artPrompt": "Asymmetric black-and-amber orbital utility boat bristling with wide-band directional jamming dishes"
   },
   {
     "id": "SUB-06",
@@ -4177,8 +4142,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Ambush, Elusive.",
     "flavorText": "Piloted over burst-laser from three valleys away.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Stripped industrial walker welded with matte stealth baffles and a roof-mounted optical laser receiver",
-    "artAsset": "assets/generated/SUB-06.webp"
+    "artPrompt": "Stripped industrial walker welded with matte stealth baffles and a roof-mounted optical laser receiver"
   },
   {
     "id": "SUB-07",
@@ -4187,8 +4151,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Exhaust up to two enemy units in the same arena.",
     "flavorText": "Hard to return fire when your turrets reboot.",
     "draftTier": "COMMON",
-    "artPrompt": "Tactical electronic-warfare waveform diagram drowning two target lock-reticles in jagged amber static",
-    "artAsset": "assets/generated/SUB-07.webp"
+    "artPrompt": "Tactical electronic-warfare waveform diagram drowning two target lock-reticles in jagged amber static"
   },
   {
     "id": "SUB-08",
@@ -4197,8 +4160,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Return a non-Director unit with Cost 3 or less to its owner's hand.",
     "flavorText": "False evacuation ping cleared the whole landing pad.",
     "draftTier": "COMMON",
-    "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid",
-    "artAsset": "assets/generated/SUB-08.webp"
+    "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid"
   },
   {
     "id": "SUB-09",
@@ -4207,8 +4169,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Exhaust an enemy unit and draw 1 card.",
     "flavorText": "Every Audit ledger has a rounding margin.",
     "draftTier": "COMMON",
-    "artPrompt": "Intercepted telemetry packet-stream diagram tapping encrypted bandwidth off an orbital relay line",
-    "artAsset": "assets/generated/SUB-09.webp"
+    "artPrompt": "Intercepted telemetry packet-stream diagram tapping encrypted bandwidth off an orbital relay line"
   },
   {
     "id": "SUB-10",
@@ -4217,8 +4178,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Saboteur. On Attack: If hitting the enemy Colony, ready 1 resource.",
     "flavorText": "Sells spare parts to both sides of the siege.",
     "draftTier": "COMMON",
-    "artPrompt": "Unmarked six-wheeled armored cargo van parked in a basalt overhang with crates of salvaged thrusters",
-    "artAsset": "assets/generated/SUB-10.webp"
+    "artPrompt": "Unmarked six-wheeled armored cargo van parked in a basalt overhang with crates of salvaged thrusters"
   },
   {
     "id": "SUB-11",
@@ -4227,8 +4187,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "On Play: Exhaust 1 ready enemy resource.",
     "flavorText": "One shaped charge darkens three refineries.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Cloaked sapper crouching beside a high-voltage colony power trunk clamping a timed cutting charge",
-    "artAsset": "assets/generated/SUB-11.webp"
+    "artPrompt": "Cloaked sapper crouching beside a high-voltage colony power trunk clamping a timed cutting charge"
   },
   {
     "id": "SUB-12",
@@ -4237,8 +4196,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Saboteur. On Play: Return an exhausted enemy unit costing 3 or less to its owner's hand.",
     "flavorText": "New hull serials painted before the hull cooled.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Re-welded orbital salvage tug with scorched registry plates and heavy magnetic grapple arms",
-    "artAsset": "assets/generated/SUB-12.webp"
+    "artPrompt": "Re-welded orbital salvage tug with scorched registry plates and heavy magnetic grapple arms"
   },
   {
     "id": "SUB-13",
@@ -4257,8 +4215,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Opponent's Events cost +2 resources this round; draw 1 card.",
     "flavorText": "Pay in refined lithium or fly manual.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "High-contrast diagnostic terminal overlay showing locked command routines and an amber cryptographic lockout key",
-    "artAsset": "assets/generated/SUB-14.webp"
+    "artPrompt": "High-contrast diagnostic terminal overlay showing locked command routines and an amber cryptographic lockout key"
   },
   {
     "id": "SUB-15",
@@ -4267,8 +4224,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Elusive. On Play: Draw 1 card if you control another Elusive unit.",
     "flavorText": "Coats her poncho in native chromatophore slime.",
     "draftTier": "COMMON",
-    "artPrompt": "Agile Blindspot scout draped in mottled adaptive-pigment tarp crouching among basalt boulders",
-    "artAsset": "assets/generated/SUB-15.webp"
+    "artPrompt": "Agile Blindspot scout draped in mottled adaptive-pigment tarp crouching among basalt boulders"
   },
   {
     "id": "SUB-16",
@@ -4277,8 +4233,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Elusive. On Attack: You may return another friendly unit to hand to ready 1 resource.",
     "flavorText": "Hides inside magnetic storm curtains.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Slender matte-carbon orbital glider riding luminous Toliman upper-atmosphere aurora bands with stowed radiators",
-    "artAsset": "assets/generated/SUB-16.webp"
+    "artPrompt": "Slender matte-carbon orbital glider riding luminous Toliman upper-atmosphere aurora bands with stowed radiators"
   },
   {
     "id": "SUB-17",
@@ -4287,8 +4242,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Saboteur. On Attack: Put a +1/+1 counter on this unit if the defender is exhausted.",
     "flavorText": "Strikes while the mud clogs their actuators.",
     "draftTier": "UNCOMMON",
-    "artPrompt": "Light amphibian walker coated in dull silt and native moss emerging from a geothermal fog bank",
-    "artAsset": "assets/generated/SUB-17.webp"
+    "artPrompt": "Light amphibian walker coated in dull silt and native moss emerging from a geothermal fog bank"
   },
   {
     "id": "SUB-18",
@@ -4307,8 +4261,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "rulesText": "Return a friendly non-Director unit to your hand and draw 1 card.",
     "flavorText": "Nothing left on site but warm bootprints.",
     "draftTier": "COMMON",
-    "artPrompt": "Thermal-signature map showing a decoy flare masking an extraction vector into a radar blindspot",
-    "artAsset": "assets/generated/SUB-19.webp"
+    "artPrompt": "Thermal-signature map showing a decoy flare masking an extraction vector into a radar blindspot"
   },
   {
     "id": "SUB-20",
