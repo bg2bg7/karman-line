@@ -267,13 +267,19 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     rulesLines.push(...wrapText(card.rulesText, wrapChars, remaining));
   }
 
+  const LABEL_PREFIX_RE = /^(COMMAND:|On Play:|On Attack:|On Defeat:)\s*(.*)$/;
   let cursorY = textStartY + rulesFontSize * 0.92;
   const rulesTextSvg = rulesLines
     .map((line) => {
       const y = cursorY;
       cursorY += lineStep;
-      const isCmd = line.startsWith("COMMAND:");
-      return `<text x="19" y="${y.toFixed(1)}" fill="${isCmd ? palette.accent : palette.text}" font-family="${FONT_SANS}" font-size="${rulesFontSize.toFixed(1)}" font-weight="${isCmd ? "700" : "600"}">${escapeXml(line)}</text>`;
+      const m = LABEL_PREFIX_RE.exec(line);
+      if (m) {
+        const prefix = m[1] ?? "";
+        const rest = m[2] ?? "";
+        return `<text x="19" y="${y.toFixed(1)}" fill="${palette.text}" font-family="${FONT_SANS}" font-size="${rulesFontSize.toFixed(1)}" font-weight="400"><tspan fill="${palette.accent}" font-weight="700">${escapeXml(prefix)}</tspan>${rest ? ` ${escapeXml(rest)}` : ""}</text>`;
+      }
+      return `<text x="19" y="${y.toFixed(1)}" fill="${palette.text}" font-family="${FONT_SANS}" font-size="${rulesFontSize.toFixed(1)}" font-weight="400">${escapeXml(line)}</text>`;
     })
     .join("");
 
