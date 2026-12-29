@@ -1,47 +1,147 @@
-import { useState } from "react";
-import { ASPECT_HEX, getCardFull, getCardPrintedCost } from "../lib/cards";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ASPECT_HEX, getCardFull } from "../lib/cards";
 import { CardView } from "./CardView";
 
 export interface CardChipProps {
   id: string;
 }
 
+interface PopoverPos {
+  top: number;
+  left: number;
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return `rgba(148, 163, 184, ${alpha})`;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export function CardChip({ id }: CardChipProps) {
-  const [open, setOpen] = useState(false);
   const card = getCardFull(id);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [pos, setPos] = useState<PopoverPos>({ top: 0, left: 0 });
 
   if (!card) {
-    return <span className="badge badge-crimson">[{id}]</span>;
+    throw new Error(`[CardChip] Unknown card ID "${id}" in zero-margin-v0.1.0-draft registry`);
   }
 
   const primaryAspect = card.aspects[0];
-  const dotColor = primaryAspect ? ASPECT_HEX[primaryAspect] : "#94a3b8";
-  const cost = getCardPrintedCost(card);
+  const tintHex = primaryAspect ? ASPECT_HEX[primaryAspect] : "#94a3b8";
+
+  const computePopoverPosition = useCallback(() => {
+    const el = btnRef.current;
+    if (!el || typeof window === "undefined") return;
+    const rect = el.getBoundingClientRect();
+    const popWidth = 252;
+    const popHeight = 360;
+    const pad = 12;
+
+    let left = rect.left + rect.width / 2 - popWidth / 2;
+    left = Math.max(pad, Math.min(window.innerWidth - popWidth - pad, left));
+
+    // Prefer above the chip; flip below if insufficient space above
+    let top = rect.top - popHeight - 10;
+    if (top < pad) {
+      top = Math.min(window.innerHeight - popHeight - pad, rect.bottom + 10);
+    }
+    setPos({ top: Math.max(pad, top), left });
+  }, []);
+
+  const handleOpenHover = () => {
+    if (typeof window !== "undefined" && window.innerWidth < 768) return;
+    computePopoverPosition();
+    setHoverOpen(true);
+  };
+
+  const handleCloseHover = () => {
+    setHoverOpen(false);
+  };
+
+  const handleClick = () => {
+    setHoverOpen(false);
+    setModalOpen(true);
+  };
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen]);
 
   return (
     <span
       className="card-chip-wrap"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={handleOpenHover}
+      onMouseLeave={handleCloseHover}
     >
       <button
+        ref={btnRef}
         type="button"
         className="card-chip"
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
+        data-card-id={card.id}
+        style={{
+          borderColor: hexToRgba(tintHex, 0.55),
+          backgroundColor: hexToRgba(tintHex, 0.12),
+        }}
+        onFocus={handleOpenHover}
+        onBlur={handleCloseHover}
+        onClick={handleClick}
+        aria-expanded={hoverOpen || modalOpen}
+        aria-label={`Inspect ${card.id} ${card.name}`}
       >
-        <span className="card-chip-dot" style={{ backgroundColor: dotColor }} />
-        <span>{card.name}</span>
-        <span style={{ color: "var(--text-muted)", fontSize: "10px" }}>
-          {card.id}
-          {card.cardType !== "COLONY" ? ` · ${cost}` : ""}
+        <span className="card-chip-dot" style={{ backgroundColor: tintHex }} />
+        <span className="card-chip-id">{card.id}</span>
+        <span className="card-chip-sep" aria-hidden="true">
+          ·
         </span>
+        <span className="card-chip-name">{card.name}</span>
       </button>
-      {open && (
-        <span className="card-chip-popover" role="tooltip">
-          <CardView card={card} width={226} />
+
+      {hoverOpen && (
+        <span
+          className="card-chip-popover"
+          role="tooltip"
+          style={{ top: `${pos.top}px`, left: `${pos.left}px` }}
+        >
+          <CardView card={card} width={236} />
+        </span>
+      )}
+
+      {modalOpen && (
+        <span
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${card.id} ${card.name}`}
+          onClick={() => setModalOpen(false)}
+        >
+          <span
+            className="card-chip-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="card-chip-modal-header">
+              <span className="mono" style={{ fontSize: "12px", fontWeight: 700 }}>
+                {card.id} · {card.name}
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => setModalOpen(false)}
+              >
+                Close
+              </button>
+            </div>
+            <CardView card={card} width={280} />
+          </span>
         </span>
       )}
     </span>

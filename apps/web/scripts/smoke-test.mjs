@@ -90,14 +90,60 @@ async function run() {
     assert(cardSvgCount === 120, `Expected 120 rendered card SVGs on /cards, found ${cardSvgCount}`);
     console.log(`[Gate 5] Verified /cards renders all ${cardSvgCount} procedurally generated SVG cards`);
 
-    // 4. Check /rules and /decks mount cleanly
+    // 4. Check /rules (8 TOC anchors, CardChip hover preview, mobile TOC collapse) and /decks
     await page.goto(`${baseUrl}/rules`, { waitUntil: "networkidle" });
-    const rulesHeading = await page.locator("h1, h2").first().textContent();
-    assert(Boolean(rulesHeading && rulesHeading.trim().length > 0), "/rules did not render heading");
+    const rulesHeading = await page.locator("h1").first().textContent();
+    assert(
+      Boolean(rulesHeading && rulesHeading.includes("Official Rulebook (v0.1)")),
+      `/rules missing Official Rulebook heading (got: ${rulesHeading})`,
+    );
+
+    const expectedAnchors = [
+      "briefing",
+      "zones",
+      "setup",
+      "turn-structure",
+      "combat",
+      "keywords",
+      "deck-construction",
+      "competitive",
+    ];
+    for (const anchor of expectedAnchors) {
+      const link = page.locator(`[data-testid="rules-toc"] a[href="#${anchor}"]`);
+      assert((await link.count()) === 1, `/rules missing TOC link #${anchor}`);
+      const sec = page.locator(`section#${anchor}`);
+      assert((await sec.count()) === 1, `/rules missing section#${anchor}`);
+      await link.click();
+      await page.waitForTimeout(80);
+    }
+
+    // Hover a CardChip and verify @game/card-renderer SVG popover renders inside viewport
+    const chipCount = await page.locator(".card-chip").count();
+    assert(chipCount >= 14, `Expected >= 14 interactive CardChip elements on /rules, found ${chipCount}`);
+    const kin15Chip = page.locator('.card-chip[data-card-id="KIN-15"]').first();
+    await kin15Chip.scrollIntoViewIfNeeded();
+    await kin15Chip.hover();
+    await page.waitForSelector('.card-chip-popover svg[viewBox="0 0 252 352"]', { timeout: 5000 });
+    const popBox = await page.locator(".card-chip-popover").boundingBox();
+    assert(
+      Boolean(popBox && popBox.x >= 0 && popBox.y >= 0 && popBox.x + popBox.width <= 1440 && popBox.y + popBox.height <= 960),
+      `CardChip popover clipped outside viewport: ${JSON.stringify(popBox)}`,
+    );
+
+    // Mobile viewport check: TOC collapses behind toggle button
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(100);
+    const tocToggle = page.locator(".rules-toc-toggle");
+    assert(await tocToggle.isVisible(), "Mobile TOC toggle button should be visible at 390px");
+    assert(!(await page.locator("#rules-toc-nav").isVisible()), "Mobile TOC nav should be collapsed initially");
+    await tocToggle.click();
+    assert(await page.locator("#rules-toc-nav").isVisible(), "Mobile TOC nav should open after tapping toggle");
+    await page.setViewportSize({ width: 1440, height: 960 });
+
     await page.goto(`${baseUrl}/decks`, { waitUntil: "networkidle" });
     const decksHeading = await page.locator("h1, h2").first().textContent();
     assert(Boolean(decksHeading && decksHeading.trim().length > 0), "/decks did not render heading");
-    console.log(`[Gate 5] Verified /rules and /decks mount cleanly`);
+    console.log(`[Gate 5] Verified /rules (8 TOC anchors, ${chipCount} CardChips, hover SVG, mobile TOC) and /decks`);
 
     // 5. Mount /play and play 1 full human-vs-Web-Worker-bot round
     await page.goto(`${baseUrl}/play`, { waitUntil: "networkidle" });

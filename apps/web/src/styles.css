@@ -419,15 +419,16 @@ textarea {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.4;
   cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease;
+  transition: border-color 120ms ease, filter 120ms ease;
 }
 
 .card-chip:hover,
 .card-chip:focus-visible {
-  border-color: var(--accent-cyan);
-  background: rgba(6, 182, 212, 0.16);
-  outline: none;
+  filter: brightness(1.18);
+  outline: 1px solid var(--accent-cyan);
+  outline-offset: 1px;
 }
 
 .card-chip-dot {
@@ -437,19 +438,50 @@ textarea {
   flex-shrink: 0;
 }
 
+.card-chip-id {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.card-chip-sep {
+  color: var(--text-muted);
+}
+
+.card-chip-name {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
 .card-chip-popover {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 90;
-  width: 240px;
-  padding: 6px;
+  position: fixed;
+  z-index: 120;
+  width: 250px;
+  padding: 7px;
   border-radius: 12px;
   background: rgba(9, 13, 20, 0.98);
   border: 1px solid var(--accent-cyan);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.8);
   pointer-events: none;
+}
+
+.card-chip-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-cyan);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.card-chip-modal-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* Modal */
@@ -479,7 +511,7 @@ textarea {
 /* Rules Layout */
 .rules-layout {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 256px 1fr;
   gap: 20px;
   align-items: start;
 }
@@ -489,44 +521,202 @@ textarea {
   top: 72px;
 }
 
-.rules-toc a {
+.rules-toc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.rules-toc-toggle {
+  display: none;
+}
+
+.rules-toc-nav a {
   display: block;
   padding: 6px 10px;
   border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-secondary);
+  border-left: 2px solid transparent;
 }
 
-.rules-toc a:hover {
-  background: rgba(255, 255, 255, 0.04);
+.rules-toc-nav a:hover,
+.rules-toc-nav a.active {
+  background: rgba(6, 182, 212, 0.08);
   color: var(--accent-cyan);
+  border-left-color: var(--accent-cyan);
   text-decoration: none;
+}
+
+.rules-hero {
+  margin-bottom: 20px;
+  border-color: var(--border-strong);
+}
+
+.rules-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rules-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  color: var(--text-primary);
+}
+
+.rules-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.rules-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rules-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .rules-content section {
   margin-bottom: 20px;
+  scroll-margin-top: 80px;
 }
 
 .rules-content h2 {
-  margin: 0 0 10px;
+  margin: 0 0 12px;
   font-family: var(--font-mono);
   font-size: 16px;
   letter-spacing: 0.06em;
   color: var(--accent-cyan);
   text-transform: uppercase;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .rules-content h3 {
-  margin: 14px 0 6px;
-  font-size: 14px;
-  color: var(--text-primary);
+  margin: 16px 0 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-amber);
 }
 
 .rules-content p,
 .rules-content li {
   color: var(--text-secondary);
   line-height: 1.65;
+}
+
+.rules-content ul,
+.rules-content ol {
+  padding-left: 20px;
+}
+
+.rules-content li {
+  margin-bottom: 6px;
+}
+
+.rules-content code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(15, 22, 34, 0.9);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.rules-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 10px 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+}
+
+.rules-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rules-table th {
+  text-align: left;
+  padding: 9px 12px;
+  background: var(--bg-panel-elevated);
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.rules-table td {
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+}
+
+.rules-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.rules-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.rules-callout {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(6, 182, 212, 0.06);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+  border-left: 3px solid var(--accent-cyan);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.rules-callout-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-cyan);
+}
+
+.rules-pipeline {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--accent-cyan);
+  overflow-x: auto;
 }
 
 .rules-grid-2 {
@@ -804,6 +994,25 @@ textarea {
 
   .rules-toc {
     position: static;
+  }
+
+  .rules-toc-toggle {
+    display: inline-flex;
+  }
+
+  .rules-toc-nav {
+    display: none;
+  }
+
+  .rules-toc-nav.is-open {
+    display: block;
+    margin-top: 6px;
+  }
+
+  .rules-toc-header {
+    padding-bottom: 0;
+    margin-bottom: 0;
+    border-bottom: none;
   }
 }
 
