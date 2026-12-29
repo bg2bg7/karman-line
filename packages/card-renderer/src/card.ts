@@ -570,7 +570,7 @@ function buildFrameVisuals(card: CardFull, uidPrefix: string): ComputedFrameVisu
 function renderTopCostBadge(card: CardFull, accent: string): string {
   if (card.cardType === "DIRECTOR") {
     return [
-      `<g transform="translate(10,6)">`,
+      `<g transform="translate(10,9)">`,
       `<polygon points="4,0 58,0 64,6 64,26 58,32 4,32 0,28 0,4" fill="#1e293b" stroke="${accent}" stroke-width="1.8"/>`,
       `<line x1="5" y1="2" x2="57" y2="2" stroke="#64748b" stroke-width="0.9" opacity="0.7"/>`,
       `<text x="32" y="10.5" text-anchor="middle" fill="${accent}" font-family="${FONT_MONO}" font-size="6.8" font-weight="800" letter-spacing="0.7">DEPLOY</text>`,
@@ -581,7 +581,7 @@ function renderTopCostBadge(card: CardFull, accent: string): string {
 
   if (card.cardType === "COLONY") {
     return [
-      `<g transform="translate(10,6)">`,
+      `<g transform="translate(10,9)">`,
       `<polygon points="4,0 60,0 66,6 66,26 60,32 4,32 0,28 0,4" fill="#14532d" stroke="#4ade80" stroke-width="1.8"/>`,
       `<line x1="5" y1="2" x2="59" y2="2" stroke="#86efac" stroke-width="0.9" opacity="0.6"/>`,
       `<text x="33" y="10.5" text-anchor="middle" fill="#bbf7d0" font-family="${FONT_MONO}" font-size="6.8" font-weight="800" letter-spacing="0.6">COLONY</text>`,
@@ -590,9 +590,9 @@ function renderTopCostBadge(card: CardFull, accent: string): string {
     ].join("");
   }
 
-  // UNIT, EVENT, TOKEN: enlarged heavy dark-steel hexagon with bright white numeral
+  // UNIT, EVENT, TOKEN: enlarged heavy dark-steel hexagon shifted cleanly inside outer & double-rail borders
   return [
-    `<g transform="translate(9,4)">`,
+    `<g transform="translate(9,10)">`,
     `<polygon points="17,0 34,8.5 34,26.5 17,35 0,26.5 0,8.5" fill="#1e293b" stroke="${accent}" stroke-width="2"/>`,
     `<polygon points="17,2.6 31.4,9.8 31.4,25.2 17,32.4 2.6,25.2 2.6,9.8" fill="none" stroke="#94a3b8" stroke-width="0.8" opacity="0.45"/>`,
     `<text x="17" y="24" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="18.5" font-weight="800" style="${TABULAR_STYLE}">${card.cost}</text>`,
@@ -809,7 +809,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   // Left-rail Top Cluster: Doctrine & Stance pips stacked tightly (3px gap) under Cost/Deploy badge
   const aspectIcons = card.aspects
-    .map((aspect, idx) => renderAspectIconInner(aspect, 15.5, 43 + idx * 23, 20))
+    .map((aspect, idx) => renderAspectIconInner(aspect, 15.5, 49 + idx * 23, 20))
     .join("");
 
   // Left-rail Bottom Cluster: ATK stacked above HP flush with art bottom (y=189); HP-only on Colony; omitted on Event
