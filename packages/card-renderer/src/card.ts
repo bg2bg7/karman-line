@@ -107,6 +107,87 @@ export function wrapText(text: string, maxCharsPerLine: number, maxLines?: numbe
   return lines;
 }
 
+/**
+ * Estimates rendered horizontal width (in SVG units) for proportional sans-serif text
+ * so lines fill the available rules-box width cleanly without premature wrapping or clipping.
+ */
+function estimateSansWidthPx(text: string, fontSize: number, bold = false): number {
+  let units = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch === " ") {
+      units += 0.27;
+    } else if ("ilIjtf1.,:;!|'()[]".includes(ch)) {
+      units += 0.29;
+    } else if ("mwMW".includes(ch)) {
+      units += 0.82;
+    } else if (ch >= "A" && ch <= "Z") {
+      units += 0.65;
+    } else if ((ch >= "0" && ch <= "9") || "+-/=·—".includes(ch)) {
+      units += 0.56;
+    } else {
+      units += 0.51;
+    }
+  }
+  return units * fontSize * (bold ? 1.07 : 1.0);
+}
+
+/**
+ * Proportional pixel-width word wrapper for SVG rules and flavor text.
+ */
+export function wrapTextByWidth(
+  text: string,
+  maxWidthPx: number,
+  fontSize: number,
+  maxLines?: number,
+): string[] {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  if (!cleaned) return [];
+
+  const LABEL_RE = /^(COMMAND:|DEPLOYED:|On Play:|On Attack:|On Defeat:)\s*/;
+  const words = cleaned.split(" ");
+  const lines: string[] = [];
+  let current = "";
+
+  const measureLine = (candidate: string, isFirstLine: boolean): number => {
+    if (isFirstLine) {
+      const m = LABEL_RE.exec(candidate);
+      if (m) {
+        const prefix = m[0];
+        const rest = candidate.slice(prefix.length);
+        return (
+          estimateSansWidthPx(prefix, fontSize, true) +
+          estimateSansWidthPx(rest, fontSize, false)
+        );
+      }
+    }
+    return estimateSansWidthPx(candidate, fontSize, false);
+  };
+
+  for (const word of words) {
+    const isFirst = lines.length === 0;
+    if (!current) {
+      current = word;
+    } else {
+      const candidate = `${current} ${word}`;
+      if (measureLine(candidate, isFirst) <= maxWidthPx) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = word;
+        if (maxLines !== undefined && lines.length >= maxLines) {
+          return lines;
+        }
+      }
+    }
+  }
+
+  if (current && (maxLines === undefined || lines.length < maxLines)) {
+    lines.push(current);
+  }
+  return lines;
+}
+
 function sanitizeId(id: string): string {
   return id.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
@@ -759,26 +840,23 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     (hasCommand && card.commandText ? card.commandText.length + 9 : 0) +
     (cleanRulesText ? cleanRulesText.length + (isDirector ? 10 : 0) : 0);
 
-  // Comfortable typography taking advantage of the 108px full-height rules box (no cramped shrinking)
+  // Comfortable typography taking advantage of the full rules box width with safe right margin across fonts
+  const RULES_MAX_WIDTH_PX = 194;
+  const FLAVOR_MAX_WIDTH_PX = 200;
   let rulesFontSize = 10.6;
   let lineStep = 12.6;
-  let wrapChars = 32;
-  if (isDirector && combinedLen > 160) {
-    rulesFontSize = 9.0;
-    lineStep = 10.6;
-    wrapChars = 39;
-  } else if (isDirector && combinedLen > 110) {
-    rulesFontSize = 9.4;
-    lineStep = 11.1;
-    wrapChars = 37;
-  } else if (isDirector || combinedLen > 105) {
-    rulesFontSize = 9.7;
-    lineStep = 11.5;
-    wrapChars = 35;
-  } else if (combinedLen > 68 || (primitives.length > 0 && combinedLen > 48)) {
-    rulesFontSize = 10.1;
-    lineStep = 12.0;
-    wrapChars = 34;
+  if (isDirector && combinedLen > 165) {
+    rulesFontSize = 9.2;
+    lineStep = 10.8;
+  } else if (isDirector && combinedLen > 120) {
+    rulesFontSize = 9.6;
+    lineStep = 11.3;
+  } else if (isDirector || combinedLen > 110) {
+    rulesFontSize = 9.9;
+    lineStep = 11.7;
+  } else if (combinedLen > 75 || (primitives.length > 0 && combinedLen > 52)) {
+    rulesFontSize = 10.2;
+    lineStep = 12.1;
   }
 
   const LABEL_PREFIX_RE = /^(COMMAND:|DEPLOYED:|On Play:|On Attack:|On Defeat:)\s*(.*)$/;
@@ -796,7 +874,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const rulesParts: string[] = [];
 
   if (hasCommand && card.commandText) {
-    const cmdLines = wrapText(`COMMAND: ${card.commandText}`, wrapChars, 4);
+    const cmdLines = wrapTextByWidth(`COMMAND: ${card.commandText}`, RULES_MAX_WIDTH_PX, rulesFontSize, 4);
     for (const line of cmdLines) {
       rulesParts.push(renderStyledLine(line, cursorY));
       cursorY += lineStep;
@@ -807,14 +885,14 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
         `<line x1="19" y1="${sepY.toFixed(1)}" x2="233" y2="${sepY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.7" opacity="0.65"/>`,
       );
       cursorY += 3.0;
-      const deployedLines = wrapText(`DEPLOYED: ${cleanRulesText}`, wrapChars, 4);
+      const deployedLines = wrapTextByWidth(`DEPLOYED: ${cleanRulesText}`, RULES_MAX_WIDTH_PX, rulesFontSize, 4);
       for (const line of deployedLines) {
         rulesParts.push(renderStyledLine(line, cursorY));
         cursorY += lineStep;
       }
     }
   } else if (cleanRulesText) {
-    const bodyLines = wrapText(cleanRulesText, wrapChars, 6);
+    const bodyLines = wrapTextByWidth(cleanRulesText, RULES_MAX_WIDTH_PX, rulesFontSize, 6);
     for (const line of bodyLines) {
       rulesParts.push(renderStyledLine(line, cursorY));
       cursorY += lineStep;
@@ -823,20 +901,21 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   const rulesTextSvg = rulesParts.join("");
 
-  // Flavor text pinned cleanly near the bottom of the 108px rules box (y <= 327) with zero overlap
+  // Flavor text pinned cleanly near the bottom of the 108px rules box (y <= 327)
   let flavorSvg = "";
   const rulesBottomY = rulesParts.length === 0 ? textStartY + 2 : cursorY - lineStep * 0.35;
   if (card.flavorText) {
-    const allFlavorLines = wrapText(card.flavorText, 41);
+    const flavorFontSize = 7.9;
+    const allFlavorLines = wrapTextByWidth(card.flavorText, FLAVOR_MAX_WIDTH_PX, flavorFontSize);
     const maxFlavorLines = allFlavorLines.length <= 2 ? allFlavorLines.length : 0;
     if (maxFlavorLines > 0) {
-      const blockHeight = 5 + maxFlavorLines * 9.4;
-      const dividerY = 327 - blockHeight;
-      if (dividerY >= rulesBottomY + 4) {
+      const blockHeight = 4.5 + maxFlavorLines * 9.2;
+      const dividerY = 328.5 - blockHeight;
+      if (dividerY >= rulesBottomY + 1.5) {
         const flavorNodes = allFlavorLines
           .map((line, idx) => {
-            const fy = dividerY + 9.6 + idx * 9.4;
-            return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="7.9" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
+            const fy = dividerY + 9.2 + idx * 9.2;
+            return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="${flavorFontSize}" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
           })
           .join("");
         flavorSvg = `<line x1="19" y1="${dividerY.toFixed(1)}" x2="233" y2="${dividerY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.6" opacity="0.45"/>${flavorNodes}`;
