@@ -3148,7 +3148,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Crater-Nine Mass Driver",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "Strip the vein, fire the ingots upstairs, abandon the pit.",
+    "flavorText": "Surface tenure is scheduled for fourteen months, or until the ore grade drops below 4%. The rail stays; the barracks get loaded onto the last sled.",
     "draftTier": "FIXED",
     "artPrompt": "Panoramic railgun track rising out of an open basalt strip-mine crater, heat-scarred steel gantries",
     "artAsset": "assets/generated/COL-01.webp"
@@ -3158,7 +3158,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Meridian Caloric Hub",
     "polity": "STEWARD_GRID",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "Every calorie accounted for; every hectare on schedule.",
+    "flavorText": "\"We lost forty percent of the seed stock on descent. If an agricultural inspector tells you a gate stays locked, do not argue with him about property rights.\" - Directorate Circular 04, L+6",
     "draftTier": "FIXED",
     "artPrompt": "Hexagonal agro-domes, heavy rail spurs, and atmospheric processors arranged on a surveyed grid",
     "artAsset": "assets/generated/COL-02.webp"
@@ -3168,7 +3168,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Zero-Trust Telemetry Spire",
     "polity": "THE_AUDIT",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "What cannot be measured is an unpatched vulnerability.",
+    "flavorText": "Continuous optical and RF coverage across 68% of Toliman b's northern hemisphere. Unmapped corridors are classified as unverified hazard zones by default.",
     "draftTier": "FIXED",
     "artPrompt": "Tall matte-ceramic antenna tower ringed by radar dishes and active point-defense laser turrets",
     "artAsset": "assets/generated/COL-03.webp"
@@ -3178,7 +3178,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Sub-Glacial Freeport",
     "polity": "THE_BLINDSPOT",
     "rulesText": "(Vanilla v0.1)",
-    "flavorText": "Three kilometers of blue ice blocks every Audit satellite.",
+    "flavorText": "Built around an auxiliary cryo-core hauled under the southern ice cap in Year 3. Audit orbital passes still log the thermal plume as a geothermal vent.",
     "draftTier": "FIXED",
     "artPrompt": "Docked unregistered freighters inside a carved glacial cavern lit by amber work-lamps",
     "artAsset": "assets/generated/COL-04.webp"
@@ -3188,7 +3188,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Perimeter Turret Post",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept.",
-    "flavorText": "Passports verified; interceptors armed.",
+    "flavorText": "Acoustic sensors verify transponder IDs at four hundred meters. Units lacking a valid hash are routed into the firing cone.",
     "draftTier": "COMMON",
     "artPrompt": "Matte ceramic blast-baffle pillbox topped with an automated optical point-defense laser turret and lidar mast",
     "artAsset": "assets/generated/CYB-01.webp"
@@ -3198,7 +3198,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Checksum Probe",
     "polity": "THE_AUDIT",
     "rulesText": "Shielded.",
-    "flavorText": "Pings every hull plate for unauthorized welds.",
+    "flavorText": "Scans passing hulls against the original ISV Meridian manifest. Unlogged weld seams trigger an automatic customs lien.",
     "draftTier": "COMMON",
     "artPrompt": "Compact white-ceramic orbital sensor sphere ringed by Whipple-shield plates and directional radar dishes",
     "artAsset": "assets/generated/CYB-02.webp"
@@ -3208,7 +3208,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Riot-Lattice Chassis",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Armor 1.",
-    "flavorText": "Non-lethal is a configurable parameter.",
+    "flavorText": "\"Rubber slugs do not reliably penetrate a work-suit pressure shell. Switch the hopper to sintered ceramic if the picket line crosses the yellow paint.\" - Precinct 2 Shift Directive",
     "draftTier": "COMMON",
     "artPrompt": "Angular bipedal Audit pacification walker carrying a composite ceramic riot-baffle and acoustic crowd-control emitter",
     "artAsset": "assets/generated/CYB-03.webp"
@@ -3218,7 +3218,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Aegis Picket Frigate",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Shielded.",
-    "flavorText": "Holds geostationary lock over the spire.",
+    "flavorText": "Keeps a continuous point-defense laser lock over the equatorial spire. Its Whipple panels have to be swapped every six months from micrometeorite pitting alone.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Sleek matte-ceramic orbital escort vessel fitted with hexagonal ERA armor tiles and twin point-defense turrets",
     "artAsset": "assets/generated/CYB-04.webp"
@@ -3228,7 +3228,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Field-Patch Rig",
     "polity": "THE_AUDIT",
     "rulesText": "On Play: Heal 3 damage from a friendly unit.",
-    "flavorText": "Rapid-cure foam and arc-welders seal breaches mid-firefight.",
+    "flavorText": "Two-part polyurethane foam sets in twelve seconds at ambient pressure. It is not rated for structural load, though nobody tells the mechanics that.",
     "draftTier": "COMMON",
     "artPrompt": "Tracked Audit service chassis extending articulated arc-welding arms and pressurized structural-foam nozzles",
     "artAsset": "assets/generated/CYB-05.webp"
@@ -3238,7 +3238,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Orbital Watchtower",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Armor 1.",
-    "flavorText": "Nothing crosses the terminator unlogged.",
+    "flavorText": "Tracks every thermal plume above fifty kilowatts across the northern hemisphere. The blind spots are well known, which is why the Blindspot lives in them.",
     "draftTier": "COMMON",
     "artPrompt": "Tall vertical orbital surveillance pylon clad in sloped ceramic armor plates and tiered telemetry dishes",
     "artAsset": "assets/generated/CYB-06.webp"
@@ -3248,7 +3248,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Barrier Recalibration",
     "polity": "THE_AUDIT",
     "rulesText": "Heal 2 damage from a unit and give it a Shield token.",
-    "flavorText": "Cycle point-defense optics and bolt fresh ERA tiles.",
+    "flavorText": "Bolt a fresh reactive ceramic plate over the weld seam and zero the point-defense optics before the next pass.",
     "draftTier": "COMMON",
     "artPrompt": "Technical schematic showing automated point-defense intercept arcs and ceramic plate lock-indicators",
     "artAsset": "assets/generated/CYB-07.webp"
@@ -3258,7 +3258,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Administrative Revocation",
     "polity": "THE_AUDIT",
     "rulesText": "Defeat an enemy unit with 4 or less remaining HP.",
-    "flavorText": "Operating permit rescinded effective immediately.",
+    "flavorText": "\"Operating license 44-B has been suspended pending review. Your chassis will be immobilized at the next telemetry handshake.\" - Compliance Notice 819",
     "draftTier": "COMMON",
     "artPrompt": "Cryptographic audit log overlay stamping a red termination vector across a target chassis wireframe",
     "artAsset": "assets/generated/CYB-08.webp"
@@ -3268,7 +3268,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Decommission",
     "polity": "THE_AUDIT",
     "rulesText": "Defeat an enemy non-Director unit.",
-    "flavorText": "Asset flagged obsolete. Recycling authorized.",
+    "flavorText": "An unregistered vehicle that refuses a remote shutdown command is reclassified as hazardous salvage.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Precision orbital laser-designation schematic locking onto a heavy hull's structural weak points",
     "artAsset": "assets/generated/CYB-09.webp"
@@ -3278,7 +3278,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Compliance Enforcer",
     "polity": "THE_AUDIT",
     "rulesText": "Armor 1.",
-    "flavorText": "Polite voice module; tungsten knuckles.",
+    "flavorText": "Fitted with a calm public-address speaker and a hydraulic bolt-cutter rated for airlock hinges.",
     "draftTier": "COMMON",
     "artPrompt": "Heavy humanoid ceramic-armored Audit security frame striding past a checkpoint barrier",
     "artAsset": "assets/generated/CYB-10.webp"
@@ -3288,7 +3288,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Quarantine Drone-Carrier",
     "polity": "THE_AUDIT",
     "rulesText": "Shielded. On Play: Defeat an enemy unit with 2 or less remaining HP.",
-    "flavorText": "Containment precedes investigation.",
+    "flavorText": "Drops automated containment pickets around any settlement whose bio-assay deviates by more than two percent from baseline.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Boxy white-and-slate orbital carrier launching small interceptor pods from recessed ceramic launch bays",
     "artAsset": "assets/generated/CYB-11.webp"
@@ -3298,7 +3298,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Zero-Tolerance Bastion",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Armor 2.",
-    "flavorText": "Not one millimeter of unmonitored approach.",
+    "flavorText": "Layered boron-carbide plates over poured basalt. Built on the assumption that any negotiation conducted within rifle range has already failed.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Fortified hexagonal surface bunker layered in thick composite ceramic armor and overlapping radar sweeps",
     "artAsset": "assets/generated/CYB-12.webp"
@@ -3308,7 +3308,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Panopticon Dreadnought",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Shielded. On Play: Defeat an enemy non-Director unit with Cost 5 or less.",
-    "flavorText": "Its targeting ledger covers half a hemisphere.",
+    "flavorText": "\"Orbital sovereignty is mostly a matter of having more power to your lidar than your neighbors do.\" - Arbiter-7, Strategic Review 11",
     "draftTier": "RARE",
     "artPrompt": "Colossal octagonal Audit orbital command ship bristling with phased-array radar panels, ERA plating, and precision laser batteries",
     "artAsset": "assets/generated/CYB-13.webp"
@@ -3318,7 +3318,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Sterilization Sweep",
     "polity": "THE_AUDIT",
     "rulesText": "Deal 3 damage to each unit.",
-    "flavorText": "Resetting sector to baseline telemetry.",
+    "flavorText": "Unregistered biomass exceeded sector threshold. Area reclassified as pre-habitable as of 04:00 UTC.",
     "draftTier": "RARE",
     "artPrompt": "Wide-area orbital thermal-purge diagram sweeping simultaneous laser-grid passes across both orbital and surface bands",
     "artAsset": "assets/generated/CYB-14.webp"
@@ -3328,7 +3328,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Myco-Link Sensor Node",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept. On Defeat: Draw 1 card.",
-    "flavorText": "Root filaments carry fiber-optic pulses cleanly.",
+    "flavorText": "Even if the relay mast gets shelled, the underground fungal strand keeps carrying the last ten seconds of telemetry to the next junction.",
     "draftTier": "COMMON",
     "artPrompt": "Tripod ceramic telemetry relay staked into Toliman regolith with native glowing-tipped mycelial strands braided around its base",
     "artAsset": "assets/generated/CYB-15.webp"
@@ -3338,7 +3338,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Harmonic Relay Array",
     "polity": "THE_AUDIT",
     "rulesText": "Triage 1. On Play: Give another friendly Orbital unit a Shield token.",
-    "flavorText": "Tuned to Toliman's magnetosphere.",
+    "flavorText": "Tunes its dish arrays to Toliman b's magnetospheric drift so orbital point-defense grids stay synced during solar storms.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Delicate geometric orbital antenna lattice unfurling copper-ceramic collector rings above an aurora horizon",
     "artAsset": "assets/generated/CYB-16.webp"
@@ -3348,7 +3348,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Chorus Med-Walker",
     "polity": "THE_AUDIT",
     "rulesText": "Shielded, Triage 2.",
-    "flavorText": "Triage routed by distributed consensus.",
+    "flavorText": "\"Human dispatchers argue over which bunker gets the last trauma kit. The mesh routes the walker by survival probability in four milliseconds.\" - Mara Solis",
     "draftTier": "UNCOMMON",
     "artPrompt": "Six-legged matte-white medical evacuation walker armored in ablative ceramic plates with dual dish relays",
     "artAsset": "assets/generated/CYB-17.webp"
@@ -3358,7 +3358,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ionosphere Shepherd",
     "polity": "THE_AUDIT",
     "rulesText": "Armor 1. On Attack: Draw 1 card and heal 2 damage from your Colony.",
-    "flavorText": "Bends aurora currents into defensive curtains.",
+    "flavorText": "Rides the upper auroral current sheets to keep orbital relays charged when the lower deck is socked in with dust.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Long electrodynamic-tether orbital station with armored central core harvesting magnetospheric energy above Toliman",
     "artAsset": "assets/generated/CYB-18.webp"
@@ -3368,7 +3368,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Distributed Consensus",
     "polity": "THE_AUDIT",
     "rulesText": "Draw 2 cards. If you control a Intercept unit, heal 2 damage from your Colony.",
-    "flavorText": "Ten thousand nodes vote inside three milliseconds.",
+    "flavorText": "\"Fourteen thousand ground spikes wired through the root mat, and not one committee chair in the loop.\" - Mara Solis",
     "draftTier": "COMMON",
     "artPrompt": "Clean network-topology graph connecting surface sensor nodes and orbital relays in synchronized cyan pulses",
     "artAsset": "assets/generated/CYB-19.webp"
@@ -3378,7 +3378,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Immutable Citadel-Walker",
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Shielded, Armor 1.",
-    "flavorText": "Formally verified against every known caliber.",
+    "flavorText": "The hull spec has not been amended since Year 12. Every Foundry caliber currently in production was tested against a mockup before the final welds were signed off.",
     "draftTier": "RARE",
     "artPrompt": "Massive quadruped ceramic fortress-walker layered in ERA blocks and active point-defense laser pods",
     "artAsset": "assets/generated/CYB-20.webp"
@@ -3388,7 +3388,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Total Lockdown",
     "polity": "THE_AUDIT",
     "rulesText": "Defeat an enemy unit with 3 or less remaining HP, give up to one friendly unit a Shield token, and heal 4 damage from your Colony.",
-    "flavorText": "Blast doors sealed. Airlocks slaved to Core.",
+    "flavorText": "\"Airlock overrides revoked across Sectors 1 through 6. Please remain inside your assigned pressure volume until the audit concludes.\" - Arbiter-7",
     "draftTier": "RARE",
     "artPrompt": "High-contrast colony defense schematic showing concentric bulkhead locks, target neutralization, and active point-defense arcs",
     "artAsset": "assets/generated/CYB-21.webp"
@@ -3399,7 +3399,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Salvo 1. On Attack: Deal 1 damage to the enemy Colony.",
     "commandText": "Action [Exhaust]: Give a friendly unit +1/+0 this round.",
-    "flavorText": "Safety margins don't make orbital velocity.",
+    "flavorText": "\"The manual assumes we have a drydock in orbit. We have a torch and two spare gaskets.\"",
     "draftTier": "FIXED",
     "artPrompt": "Heavy ablative drop-mech with twin mass-driver gauntlets and scorched heat-shield pauldrons",
     "artAsset": "assets/generated/DIR-01.webp"
@@ -3410,7 +3410,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Bypass. On Attack: Give another friendly unit +1/+0 this round.",
     "commandText": "Action [Exhaust]: If you played an Orbital card this round, deal 1 damage to an enemy unit.",
-    "flavorText": "Toliman's jetstreams do half the burn for us.",
+    "flavorText": "\"Fuel is expensive. The upper-level crosswind is free if your pilot isn't terrified of a little buffet.\"",
     "draftTier": "FIXED",
     "artPrompt": "Sleek lifting-body orbital skiff banking across upper-atmosphere cloud bands with glowing radiator fins",
     "artAsset": "assets/generated/DIR-02.webp"
@@ -3421,7 +3421,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "STEWARD_GRID",
     "rulesText": "Breach, Armor 1. On Attack: Create a 1/1 Drone token.",
     "commandText": "Action [Exhaust, exhaust a friendly Drone or 1-cost unit]: Ready 1 resource.",
-    "flavorText": "Clear the scrub. Pour the ferrocrete.",
+    "flavorText": "\"We can study the local ecology after the cold-storage surplus clears five years. Until then, grade it flat.\"",
     "draftTier": "FIXED",
     "artPrompt": "Right-facing three-quarter close-up of a low-slung brutalist armored command half-track crawler with angled steel prow, survey radar mast, and open rear launch bay deploying small wheeled utility drones across fresh ferrocrete slabs",
     "artAsset": "assets/generated/DIR-03.webp"
@@ -3432,7 +3432,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "STEWARD_GRID",
     "rulesText": "Triage 2. On Attack: Put a +1/+1 counter on another friendly unit.",
     "commandText": "Action [Exhaust]: Heal 1 damage from a friendly unit.",
-    "flavorText": "The native mat already solved soil nitrogen.",
+    "flavorText": "\"Half the colonists still try to bleach the soil before planting. The fungus fixes nitrogen better than our reactors do.\"",
     "draftTier": "FIXED",
     "artPrompt": "Bio-dome command walker draped in engineered Toliman lichen mats and modular irrigation struts",
     "artAsset": "assets/generated/DIR-04.webp"
@@ -3443,7 +3443,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "THE_AUDIT",
     "rulesText": "Intercept, Shielded. On Attack: Defeat an exhausted enemy unit with 3 or less remaining HP.",
     "commandText": "Action [Exhaust, Pay 1]: Give a friendly Intercept unit Armor 1 this round.",
-    "flavorText": "Variance detected. Initiating remediation.",
+    "flavorText": "Charter Section 9.4 authorizes kinetic containment whenever a sector's telemetry goes dark for more than six hours.",
     "draftTier": "FIXED",
     "artPrompt": "Octagonal orbital compliance platform clad in ceramic ERA tiles, lidar domes, and point-defense arrays",
     "artAsset": "assets/generated/DIR-05.webp"
@@ -3454,7 +3454,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "THE_AUDIT",
     "rulesText": "Armor 1. On Attack: Give a friendly non-Director unit a Shield token.",
     "commandText": "Action [Exhaust]: If you control a Shielded unit, draw 1 card, then discard 1 card from hand (auto-skip if empty).",
-    "flavorText": "The planet hums in terahertz if you listen.",
+    "flavorText": "\"Splice a ground relay into the root mat and you get eighty kilometers of low-loss optical trunk for the cost of a copper spike.\"",
     "draftTier": "FIXED",
     "artPrompt": "Ground telemetry relay chassis with dish arrays tapped directly into glowing mycelial ground filaments",
     "artAsset": "assets/generated/DIR-06.webp"
@@ -3465,7 +3465,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "THE_BLINDSPOT",
     "rulesText": "Bypass. On Attack: Exhaust 1 ready enemy resource.",
     "commandText": "Action [Exhaust, Pay 2]: Exhaust an enemy unit with Cost 2 or less.",
-    "flavorText": "Your encryption key went to auction an hour ago.",
+    "flavorText": "\"Nobody down here steals ships anymore. You just buy the transponder lease from a clerk who didn't get his winter ration.\"",
     "draftTier": "FIXED",
     "artPrompt": "Faceted radar-absorbent stealth skiff bristling with stolen directional antennae and burst-laser pods",
     "artAsset": "assets/generated/DIR-07.webp"
@@ -3476,7 +3476,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Attack: Draw 1 card if you played an Event this round.",
     "commandText": "Action [Exhaust]: Return a friendly damaged non-Director unit costing 2 or less to your hand; it costs 1 less this round.",
-    "flavorText": "No transponder, no tariff.",
+    "flavorText": "Coating a hull in local chromatophore slurry cuts radar return by half and smells like wet sulfur for a month.",
     "draftTier": "FIXED",
     "artPrompt": "Low-observable orbital courier coated in matte chromatophore composite skimming a magnetic storm front",
     "artAsset": "assets/generated/DIR-08.webp"
@@ -3486,7 +3486,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ablative Drop-Rig",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Salvo 1.",
-    "flavorText": "Built for one reentry and zero landings.",
+    "flavorText": "Rated for one atmospheric entry. The recovery manual consists of a single page explaining how to strip the copper wiring.",
     "draftTier": "COMMON",
     "artPrompt": "Charred conical reentry pod slamming into basalt dust on retro-rockets, riveted heat-shield panels",
     "artAsset": "assets/generated/KIN-01.webp"
@@ -3496,7 +3496,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Deorbit Skiff",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Bypass.",
-    "flavorText": "Small enough to slip inside point-defense arcs.",
+    "flavorText": "No life support beyond a six-hour suit tether. The radar cross-section is small mostly because there is nothing left to bolt onto the frame.",
     "draftTier": "COMMON",
     "artPrompt": "Bare-frame wedge orbital interceptor with oversized main thruster bell and twin nose tungsten-dart pods",
     "artAsset": "assets/generated/KIN-02.webp"
@@ -3506,7 +3506,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Slag-Cutter Crew",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Breach.",
-    "flavorText": "Plasma torches cut basalt and barricades alike.",
+    "flavorText": "\"Standard bulkhead alloy melts at 1,400 Kelvin. Our pit lances run at 3,200. Tell the Steward Grid to buy thicker doors.\" - Crater-Nine Shift Log 214",
     "draftTier": "COMMON",
     "artPrompt": "Two miners in heat-reflective aluminized rigs bracing an industrial thermal-lance cutter across a crater trench",
     "artAsset": "assets/generated/KIN-03.webp"
@@ -3516,7 +3516,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Mass-Driver Packet",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Salvo 2.",
-    "flavorText": "Cargo pod or kinetic warhead—depends on the brake burn.",
+    "flavorText": "Whether a three-ton iron slug counts as freight or ordnance is decided by whether the customer paid for the braking thrusters.",
     "draftTier": "COMMON",
     "artPrompt": "Finless cylindrical tungsten-steel canister streaking along an orbital vector with attitude jets flaring",
     "artAsset": "assets/generated/KIN-04.webp"
@@ -3526,7 +3526,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Thermal-Lance Walker",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Hot-Drop.",
-    "flavorText": "Hits the crater floor with servos already hot.",
+    "flavorText": "Pre-heated in the drop bay so the hydraulic fluid doesn't seize on touchdown. Operators are advised not to touch the cabin wall for the first ten minutes.",
     "draftTier": "COMMON",
     "artPrompt": "Squat bipedal Foundry mining mech with glowing slag-cutter boom and heat-blistered roll-cage",
     "artAsset": "assets/generated/KIN-05.webp"
@@ -3536,7 +3536,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Apogee Interceptor",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Hot-Drop, Bypass.",
-    "flavorText": "Shield lattices shatter under tungsten darts.",
+    "flavorText": "\"Point-defense lasers do fine against missiles. They do almost nothing to four hundred grams of unguided tungsten moving at six kilometers a second.\" - Capt. Sera Kael",
     "draftTier": "UNCOMMON",
     "artPrompt": "Sharp delta-wing high-orbit strike craft firing a burst of unguided hypervelocity flechettes",
     "artAsset": "assets/generated/KIN-06.webp"
@@ -3546,7 +3546,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Tungsten Rod Drop",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 3 damage to a Surface unit.",
-    "flavorText": "Gravity supplies the propellant.",
+    "flavorText": "Dropping a steel bar from 220 kilometers up takes two kilograms of cold-gas propellant. Lifting it back out of the Well takes a small fortune.",
     "draftTier": "COMMON",
     "artPrompt": "Ballistic schematic showing a vertical orbital kinetic impactor piercing atmospheric layers onto a crater grid",
     "artAsset": "assets/generated/KIN-07.webp"
@@ -3556,7 +3556,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Thruster Overburn",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Give a friendly unit +2/+0 and Breach this round.",
-    "flavorText": "Redline the core; sort out the slag tomorrow.",
+    "flavorText": "Warranty voided above 112% chamber pressure. Most Foundry pilots treat 112% as cruise.",
     "draftTier": "COMMON",
     "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume",
     "artAsset": "assets/generated/KIN-08.webp"
@@ -3566,7 +3566,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Flak Curtain",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 4 damage to an Orbital unit, or 2 damage to a Surface unit.",
-    "flavorText": "Low orbit is choked with shrapnel.",
+    "flavorText": "\"The Audit filed three formal complaints about orbital debris after the August skirmish. We offered to sell them sweepers.\" - Foreman Vane",
     "draftTier": "COMMON",
     "artPrompt": "Dense shell-burst trajectory plot filling a low-orbit altitude band with metallic fragments",
     "artAsset": "assets/generated/KIN-09.webp"
@@ -3576,7 +3576,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Scorched-Seam Shocktroop",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "On Play: Deal 1 damage to your Colony.",
-    "flavorText": "Hazard pay comes out of the medical budget.",
+    "flavorText": "Crew mortality is billed under consumables rather than personnel to keep quarterly retention numbers flat.",
     "draftTier": "COMMON",
     "artPrompt": "Heavy Foundry breach team in scuffed ablative ceramic vests advancing out of a smoking drop-pod",
     "artAsset": "assets/generated/KIN-10.webp"
@@ -3586,7 +3586,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Strip-Mine Demolisher",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Salvo 1. On Defeat: Deal 2 damage to the enemy Colony.",
-    "flavorText": "Rigged with seismic charges from the factory.",
+    "flavorText": "If the drive axle fails, the seismic charges remain wired to the dead-man switch.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Tracked demolition tractor strapped with modular seismic-charge drums and a reinforced plow blade",
     "artAsset": "assets/generated/KIN-11.webp"
@@ -3596,7 +3596,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Cinder-Class Corvette",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "On Attack: Deal 1 damage to a Surface unit.",
-    "flavorText": "Close air support from ninety kilometers up.",
+    "flavorText": "\"At ninety kilometers altitude, the crater looks like a schematic. Makes the firing solution much easier to sign off on.\" - Gunnery Officer H. Marek",
     "draftTier": "UNCOMMON",
     "artPrompt": "Angular low-orbit gunship with belly-mounted railgun barrels angled downward toward planetary cloud tops",
     "artAsset": "assets/generated/KIN-12.webp"
@@ -3606,7 +3606,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Slag-Furnace Dreadnought",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Breach. On Play: Deal 2 damage to an enemy unit and 1 damage to a friendly unit.",
-    "flavorText": "Its exhaust plume glasses the launchpad.",
+    "flavorText": "Built from a stripped ISV Meridian cargo truss. Its exhaust plume still clears everything within four hundred meters of the docking ring.",
     "draftTier": "RARE",
     "artPrompt": "Massive orbital smelter-barge armed with dual mass-driver cannons and glowing cherry-red radiator wings",
     "artAsset": "assets/generated/KIN-13.webp"
@@ -3616,7 +3616,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Quota Liquidation",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Defeat a friendly unit to deal 4 damage to an enemy unit in the same arena.",
-    "flavorText": "Write the rig off as an expendable casing.",
+    "flavorText": "\"A damaged excavator costs more to tow back to Crater-Nine than it is worth as an improvised shaped charge.\" - Foreman Vane",
     "draftTier": "UNCOMMON",
     "artPrompt": "Schematic of a remote overload detonation turning a mining rig into a directional shrapnel blast",
     "artAsset": "assets/generated/KIN-14.webp"
@@ -3626,7 +3626,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Vent-Harvester Buggy",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "On Attack: If you control an Orbital unit, gets +2/+0 this round.",
-    "flavorText": "Runs on raw geothermal sulfur.",
+    "flavorText": "Burns raw fumarole sulfur whenever orbital weather satellites spot a fresh vent line.",
     "draftTier": "COMMON",
     "artPrompt": "Low-slung six-wheel desert buggy with a pressurized sulfur-steam turbine tank and welded roll-bars",
     "artAsset": "assets/generated/KIN-15.webp"
@@ -3636,7 +3636,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Lightning-Sail Cutter",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Elusive, Salvo 1.",
-    "flavorText": "Tacks straight across upper-atmosphere static.",
+    "flavorText": "Drags a two-kilometer copper tether through Toliman b's magnetosphere to harvest thrust without burning a drop of reaction mass.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Slender high-altitude electrodynamic tether craft riding luminous Toliman cloud-band storm fronts",
     "artAsset": "assets/generated/KIN-16.webp"
@@ -3646,7 +3646,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Magma-Vein Driller",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Breach. On Play: Ready 1 exhausted resource if an enemy unit took damage this round.",
-    "flavorText": "Tap a live conduit and the grid surges.",
+    "flavorText": "Taps shallow basalt fissures directly into the local power bus. The cables last about six weeks before the acid eats through the jacket.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Heavy bore-rig anchored over a glowing volcanic fissure with insulated thermal-tap cables",
     "artAsset": "assets/generated/KIN-17.webp"
@@ -3656,7 +3656,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Cyclone Outrider",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Hot-Drop. On Attack: Put a +1/+1 counter on this unit.",
-    "flavorText": "Faster with every pass through the dust wall.",
+    "flavorText": "\"Stay inside the dust wall. Their optics go blind at forty meters and our intakes run cooler in the shade.\" - Capt. Sera Kael",
     "draftTier": "RARE",
     "artPrompt": "Armored high-speed surface skimmer with turbine intakes slicing across a red-ochre dust squall",
     "artAsset": "assets/generated/KIN-18.webp"
@@ -3666,7 +3666,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ion-Squall Surge",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 2 damage to an enemy unit. If you control both a Surface and Orbital unit, deal 4 instead.",
-    "flavorText": "Ground beacons guide the sky-bolt home.",
+    "flavorText": "A laser-ionized channel from low orbit will coax a charged cloud deck to ground itself wherever you plant the transponder.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Tactical diagram linking an orbital relay satellite and surface beacon to trigger a directed atmospheric discharge",
     "artAsset": "assets/generated/KIN-19.webp"
@@ -3676,7 +3676,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Apex Mass-Catapult",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Hot-Drop, Breach.",
-    "flavorText": "Built to fling ore freighters; repurposed for war.",
+    "flavorText": "Designed to toss refined nickel pellets into low orbit. Lowering the elevation rails to fifteen degrees was not in the original spec, but the bolts fit.",
     "draftTier": "RARE",
     "artPrompt": "Colossal mobile rail-launcher crawler braced on hydraulic outriggers firing a glowing projectile",
     "artAsset": "assets/generated/KIN-20.webp"
@@ -3686,7 +3686,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Kepler Bombardment",
     "polity": "DROP_FOUNDRIES",
     "rulesText": "Deal 4 damage to an enemy unit, deal 2 damage to the enemy Colony, and draw 1 card.",
-    "flavorText": "No bunker outlasts orbital mechanics.",
+    "flavorText": "\"You can dig a bunker ten meters deeper. We just release the package half an orbit earlier.\" - Foreman Vane",
     "draftTier": "RARE",
     "artPrompt": "Orbital mechanics plot showing a multi-rod kinetic strike converging on a fortified colony grid",
     "artAsset": "assets/generated/KIN-21.webp"
@@ -3696,7 +3696,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Caloric Survey Drone",
     "polity": "STEWARD_GRID",
     "rulesText": "On Defeat: Heal 1 damage from your Colony.",
-    "flavorText": "Catalogs topsoil even as it's scrapped.",
+    "flavorText": "Core-sample packets upload on a thirty-second loop. Even if the chassis takes a round, the soil assay makes it back to Meridian.",
     "draftTier": "COMMON",
     "artPrompt": "Compact six-wheeled agricultural sensor drone with core-drill boom and bright industrial trim",
     "artAsset": "assets/generated/LOG-01.webp"
@@ -3706,7 +3706,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Gantry Lifter",
     "polity": "STEWARD_GRID",
     "rulesText": "",
-    "flavorText": "Hauls forty-ton pre-fab rings before breakfast.",
+    "flavorText": "Four chemical thrusters welded to an open aluminum truss. Slow enough to bore an Audit intercept pilot, and heavy enough to move a pressurized bay intact.",
     "draftTier": "COMMON",
     "artPrompt": "Heavy orbital truss-frame cargo crane with quad chemical thrusters clamping a habitat ring",
     "artAsset": "assets/generated/LOG-02.webp"
@@ -3716,7 +3716,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Supply-Line Crawler",
     "polity": "STEWARD_GRID",
     "rulesText": "On Defeat: Put the top card of your deck into your Resource Zone exhausted.",
-    "flavorText": "Even its chassis strips down into spare conduit.",
+    "flavorText": "Every bolt on the standard Grid tractor uses the same 14mm thread. A wreck on the road is still a parts depot for the convoy behind it.",
     "draftTier": "COMMON",
     "artPrompt": "Low-profile tracked logistics tractor towing modular cable reels and battery skids",
     "artAsset": "assets/generated/LOG-03.webp"
@@ -3726,7 +3726,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Heavy Dozer-Rig",
     "polity": "STEWARD_GRID",
     "rulesText": "Breach.",
-    "flavorText": "Grades a highway at twelve kilometers an hour.",
+    "flavorText": "\"Twelve kilometers an hour on flat basalt. Six if there is a Foundry outpost in the right-of-way.\" - Road Maintenance Crew 7",
     "draftTier": "COMMON",
     "artPrompt": "Oversized armored earthmover with wide hydraulic blade and reinforced roll-cage cab",
     "artAsset": "assets/generated/LOG-04.webp"
@@ -3736,7 +3736,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Orbital Seed-Vault",
     "polity": "STEWARD_GRID",
     "rulesText": "Intercept, Triage 1.",
-    "flavorText": "Ten thousand Terran cultivars behind triple hull.",
+    "flavorText": "Holds forty-two hundred Terran cultivars in liquid nitrogen, plus the remaining backup yeast strains from the ISV Meridian. Authorized to interpose between any unverified bogey and the basin.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Thick cylindrical orbital depository wrapped in Whipple armor plates and solar fins",
     "artAsset": "assets/generated/LOG-05.webp"
@@ -3746,7 +3746,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Arcology Hauler",
     "polity": "STEWARD_GRID",
     "rulesText": "Breach.",
-    "flavorText": "When the district moves, it moves on treads.",
+    "flavorText": "When the water table drops below forty meters, the Steward Grid does not abandon the housing block. They jack it onto six track assemblies and drag it north.",
     "draftTier": "COMMON",
     "artPrompt": "Colossal multi-deck tracked habitat transporter crawling across graded regolith",
     "artAsset": "assets/generated/LOG-06.webp"
@@ -3756,7 +3756,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Grid Expansion",
     "polity": "STEWARD_GRID",
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted.",
-    "flavorText": "New substations online ahead of five-year projection.",
+    "flavorText": "Substation 19 came online four days ahead of the five-year schedule. The extra two megawatts were allocated before the breaker closed.",
     "draftTier": "COMMON",
     "artPrompt": "Hexagonal civil-engineering schematic mapping new power conduits and relay hubs across a basin",
     "artAsset": "assets/generated/LOG-07.webp"
@@ -3766,7 +3766,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Convoy Escort",
     "polity": "STEWARD_GRID",
     "rulesText": "Put a +1/+1 counter on up to two friendly units.",
-    "flavorText": "Standardized ammo racks pay dividends.",
+    "flavorText": "Standardized battery racks and common ammo crates let any two tractors share spares without stopping the column.",
     "draftTier": "COMMON",
     "artPrompt": "Tactical supply manifest diagram linking two crawler silhouettes with resupply vectors",
     "artAsset": "assets/generated/LOG-08.webp"
@@ -3776,7 +3776,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Bulldoze Through",
     "polity": "STEWARD_GRID",
     "rulesText": "Choose a friendly Surface unit. It deals damage equal to its Attack to an enemy Surface unit.",
-    "flavorText": "Mass times traction solves most roadblocks.",
+    "flavorText": "\"A sixty-ton grader does not need a gun mount to clear a roadblock. It just needs first gear.\" - Planner Oren Vance",
     "draftTier": "COMMON",
     "artPrompt": "Force-vector blueprint showing a heavy crawler ramming straight through a barricaded trench",
     "artAsset": "assets/generated/LOG-09.webp"
@@ -3786,7 +3786,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ferrocrete Paver",
     "polity": "STEWARD_GRID",
     "rulesText": "On Play: Create a 1/1 Drone token.",
-    "flavorText": "Seals the native loam under gray slab.",
+    "flavorText": "Pours four centimeters of sintered regolith over raw Silt. Nothing native grows back through it for at least twenty years.",
     "draftTier": "COMMON",
     "artPrompt": "Wide-track industrial paving rig extruding concrete slabs with a compact utility drone alongside",
     "artAsset": "assets/generated/LOG-10.webp"
@@ -3796,7 +3796,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Quota Taskmaster",
     "polity": "STEWARD_GRID",
     "rulesText": "On Attack: You may defeat a friendly Drone to give this unit +2/+2 this round.",
-    "flavorText": "Drones are cheaper than missed deadlines.",
+    "flavorText": "\"If stripping a utility drone for its capacitor bank gets the trench finished before frost, strip two.\" - Sector 4 Foreman's Manual",
     "draftTier": "UNCOMMON",
     "artPrompt": "Heavy foreman command-walker with floodlights directing expendable loader drones forward",
     "artAsset": "assets/generated/LOG-11.webp"
@@ -3806,7 +3806,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Bulk-Ore Barge",
     "polity": "STEWARD_GRID",
     "rulesText": "Armor 1. On Play: Exhaust a friendly unit to ready 2 resources.",
-    "flavorText": "Docking priority overrides crew rest.",
+    "flavorText": "Transferring three hundred tons of refined phosphate takes priority over crew rotation. Exhausted tugs wait in the queue.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Boxy high-capacity orbital freighter with armored ore hoppers and tug-docking clamps",
     "artAsset": "assets/generated/LOG-12.webp"
@@ -3816,7 +3816,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Terraformer Leviathan",
     "polity": "STEWARD_GRID",
     "rulesText": "Breach, Armor 1. On Play: Deal 2 damage to all other Surface units.",
-    "flavorText": "Flattens ridges into neat agricultural quadrants.",
+    "flavorText": "Levels a ridgeline to a two-percent grade in a single shift. Standing within a hundred meters of the intake blades is a disciplinary offense.",
     "draftTier": "RARE",
     "artPrompt": "Monumental multi-tracked planetary grader venting steam stacks across a leveled canyon",
     "artAsset": "assets/generated/LOG-13.webp"
@@ -3826,7 +3826,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Strip-Clear Protocol",
     "polity": "STEWARD_GRID",
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted, then create two 1/1 Drone tokens.",
-    "flavorText": "Clear the basin. Shift two starts at dawn.",
+    "flavorText": "\"Earth sent us ten thousand books on political theory and four spare bearing presses. We burned the books in Year 2.\" - Planner Oren Vance",
     "draftTier": "UNCOMMON",
     "artPrompt": "Topographical survey grid marking cleared excavation sectors and twin drone deployment markers",
     "artAsset": "assets/generated/LOG-14.webp"
@@ -3836,7 +3836,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Lichen-Graft Tender",
     "polity": "STEWARD_GRID",
     "rulesText": "Triage 1.",
-    "flavorText": "Native crust binds loose regolith in hours.",
+    "flavorText": "Engineered Toliman crust binds loose dust in six hours and keeps the abrasive silt out of the airlock seals.",
     "draftTier": "COMMON",
     "artPrompt": "Light utility walker spraying engineered Toliman lichen slurry across cracked basalt",
     "artAsset": "assets/generated/LOG-15.webp"
@@ -3846,7 +3846,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Bio-Dome Aerostat",
     "polity": "STEWARD_GRID",
     "rulesText": "On Play: Put a +1/+1 counter on another friendly unit.",
-    "flavorText": "Drifts upper-cloud moisture toward dry sectors.",
+    "flavorText": "Tethered at twelve kilometers to bleed upper-deck moisture down into dry perimeter basins. The hull fabric is mostly woven local fiber.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Rigid lenticular high-altitude greenhouse dirigible suspended above Toliman cloud decks",
     "artAsset": "assets/generated/LOG-16.webp"
@@ -3856,7 +3856,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Symbiont Harvester",
     "polity": "STEWARD_GRID",
     "rulesText": "On Attack: Heal 2 damage from another friendly unit.",
-    "flavorText": "Chitin plates knit back together overnight.",
+    "flavorText": "\"We stopped importing synthetic sealant for the outer panels. The cultured resin knits small punctures overnight if you keep it damp.\" - Dr. Linnea Cho",
     "draftTier": "UNCOMMON",
     "artPrompt": "Articulated bio-engineering crawler with modular vats and chitin-composite armor panels",
     "artAsset": "assets/generated/LOG-17.webp"
@@ -3866,7 +3866,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Canopy Behemoth",
     "polity": "STEWARD_GRID",
     "rulesText": "Intercept, Triage 1.",
-    "flavorText": "Half cargo walker, half ambulatory greenhouse.",
+    "flavorText": "Carries four hundred square meters of active hydroponics on a slow eight-legged chassis. Crews sleep under the trays because the humidity is better than in the barracks.",
     "draftTier": "RARE",
     "artPrompt": "Towering six-legged mobile agro-dome draped in terraced native flora and irrigation trusses",
     "artAsset": "assets/generated/LOG-18.webp"
@@ -3876,7 +3876,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Spore-Bloom Overgrowth",
     "polity": "STEWARD_GRID",
     "rulesText": "Give all friendly units +1/+1 this round and heal 3 damage from your Colony.",
-    "flavorText": "Spring arrives on the Steward's timetable.",
+    "flavorText": "Triggering a controlled local bloom adds three percent to the autumn caloric reserve, provided everyone remembers to change their intake filters.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Botanical telemetry overlay showing rapid mycelial and canopy expansion across a colony sector",
     "artAsset": "assets/generated/LOG-19.webp"
@@ -3886,7 +3886,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Planetary Spine-Crawler",
     "polity": "STEWARD_GRID",
     "rulesText": "Breach. On Play: Create two 1/1 Drone tokens.",
-    "flavorText": "A rolling factory floor three hundred meters long.",
+    "flavorText": "Three hundred meters of rolling machine shop, cold storage, and drone bays. Meridian's insurance policy in case the main domes ever lose pressure.",
     "draftTier": "RARE",
     "artPrompt": "Enormous articulated mobile refinery train deploying utility drones from rear ramps",
     "artAsset": "assets/generated/LOG-20.webp"
@@ -3896,7 +3896,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Redundant Supply Chain",
     "polity": "STEWARD_GRID",
     "rulesText": "Put the top card of your deck into your Resource Zone exhausted, draw 1 card, and heal 4 damage from your Colony.",
-    "flavorText": "Amateurs study firepower; Stewards study cold storage.",
+    "flavorText": "\"Drop-Foundries argue about delta-v. The Audit argues about protocol. We count how many weeks of frozen potatoes are left in Vault Three.\" - Dr. Linnea Cho, Quarter 4 Review",
     "draftTier": "RARE",
     "artPrompt": "Closed-loop logistics flow diagram connecting orbital silos, surface depots, and reserve power lines",
     "artAsset": "assets/generated/LOG-21.webp"
@@ -3906,7 +3906,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "First-Wave Survey Rover",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Create a 1/1 Microsat token if you have 4 or more resources.",
-    "flavorText": "Six wheels, solar mast, forty years past warranty.",
+    "flavorText": "Stamped ISV MERIDIAN, SERVICE LIFE 10 YRS. Still rolling at L+40 on three mismatched wheel motors and a spare mast-launcher welded to the rack.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Weathered six-wheeled exploration rover with fold-out solar mast and tiny launch canister on roof",
     "artAsset": "assets/generated/NEU-01.webp"
@@ -3916,7 +3916,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Beacon Microsat",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Still chirping original landing coordinates.",
+    "flavorText": "Still broadcasting the original Year 0 landing ellipse on a legacy VHF band. Nobody has bothered to deorbit them because they make decent range markers.",
     "draftTier": "COMMON",
     "artPrompt": "Compact octagonal aluminum cubesat with cross-dipole antennae against starfield",
     "artAsset": "assets/generated/NEU-02.webp"
@@ -3926,7 +3926,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Colonial Militia Squad",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Printed rifles and patch-sealed pressure suits.",
+    "flavorText": "Sintered-polymer rifles and patched work suits. They do not hold a trench against a Foundry walker, though they keep the perimeter honest.",
     "draftTier": "COMMON",
     "artPrompt": "Three colonists in bulky legacy EVA utility suits bracing behind basalt boulders with matte polymer rifles",
     "artAsset": "assets/generated/NEU-03.webp"
@@ -3936,7 +3936,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Lagrange Patrol Skiff",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Intercept.",
-    "flavorText": "First responder for micrometeorites and pirates alike.",
+    "flavorText": "Originally chartered to clear loose insulation and stray bolts from the transfer lanes. Adding a nose-mounted coilgun took one afternoon in the machine shop.",
     "draftTier": "COMMON",
     "artPrompt": "Utilitarian boxy orbital utility boat with RCS thruster pods and nose-mounted tracking dish",
     "artAsset": "assets/generated/NEU-04.webp"
@@ -3946,7 +3946,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Prefab Trench-Wall",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Intercept.",
-    "flavorText": "Slagged regolith blocks stacked two deep.",
+    "flavorText": "Two courses of microwave-sintered regolith blocks. Ugly to look at, cheap to pour, and thick enough to stop small arms.",
     "draftTier": "COMMON",
     "artPrompt": "Interlocking sintered-regolith bunker slabs with firing slits and welded rebar bracing",
     "artAsset": "assets/generated/NEU-05.webp"
@@ -3956,7 +3956,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "All-Terrain Hauler",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Runs on methane, ethanol, or stubbornness.",
+    "flavorText": "\"Runs on bottled methane, grain alcohol, or whatever the depot mechanic swears is diesel. Just do not ask it to climb a grade above fifteen percent.\" - Convoy Driver R. Toms",
     "draftTier": "COMMON",
     "artPrompt": "Articulated eight-wheel flatbed cargo truck hauling pressurized fuel drums across dusty flats",
     "artAsset": "assets/generated/NEU-06.webp"
@@ -3966,7 +3966,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Orbital Relay Tug",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Keeps the comm-ring out of graveyard decay.",
+    "flavorText": "Spends most of its life nudging decaying comm-sats back into higher orbits before the upper atmosphere drags them down into the Burn Track.",
     "draftTier": "COMMON",
     "artPrompt": "Industrial truss-frame orbital tug pushing a dish-ring satellite with cold-gas thrusters",
     "artAsset": "assets/generated/NEU-07.webp"
@@ -3976,7 +3976,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Tamed Ridge-Stalker",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Hot-Drop.",
-    "flavorText": "Six legs and zero fear of engine noise.",
+    "flavorText": "Six-legged native scavenger that learned to follow tractor exhaust for warm scraps. Handlers keep their visors down around them even after feeding.",
     "draftTier": "COMMON",
     "artPrompt": "Lean six-legged chitinous Toliman predator wearing a bolted telemetry collar mid-sprint",
     "artAsset": "assets/generated/NEU-08.webp"
@@ -3986,7 +3986,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Point-Defense Picket",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Intercept.",
-    "flavorText": "Rotary lasers welded to an old fuel tank.",
+    "flavorText": "A surplus rotary laser bolted to a spent liquid-oxygen tank. Not much to look at on telemetry, though it forces incoming skiffs to burn extra fuel dodging.",
     "draftTier": "COMMON",
     "artPrompt": "Repurposed cylindrical propellant tank fitted with twin gimbaled optical laser turrets in low orbit",
     "artAsset": "assets/generated/NEU-09.webp"
@@ -3996,7 +3996,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Excavation Mech",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Breach.",
-    "flavorText": "Mining claw works fine on bulkhead doors.",
+    "flavorText": "Hydraulic pincers rated for forty tons of fractured basalt do not make a meaningful distinction between ore seams and colony bulkheads.",
     "draftTier": "COMMON",
     "artPrompt": "Squat yellow-gray industrial loader walker with hydraulic rock-shears and roll-cage cockpit",
     "artAsset": "assets/generated/NEU-10.webp"
@@ -4006,7 +4006,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Cryo-Ark Hulk",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Armor 1.",
-    "flavorText": "Stripped section of the original colony ship.",
+    "flavorText": "Four hundred meters of stripped ISV Meridian drive-spine still holding a stable orbit. Every polity claims salvage rights; none of them can afford to tow it home.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Massive battered titanium ring-hull segment reinforced with bolted Whipple shield plates in orbit",
     "artAsset": "assets/generated/NEU-11.webp"
@@ -4016,7 +4016,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Wild Chitin-Crusher",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "",
-    "flavorText": "Terran steel still struggles with Toliman megafauna.",
+    "flavorText": "Evolved to crack silica-rich root nodules and shrug off dust-storm grit. Standard 7.62mm rounds mostly just annoy it.",
     "draftTier": "COMMON",
     "artPrompt": "Armored six-limbed Toliman grazer-beast with thick overlapping silica-chitin plates",
     "artAsset": "assets/generated/NEU-12.webp"
@@ -4026,7 +4026,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Salvaged Carrier-Frame",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Create two 1/1 Microsat tokens.",
-    "flavorText": "Hangar bays repurposed for drone swarms.",
+    "flavorText": "An old orbital shuttle bay stripped of its life-support pods to make room for forty microsat launch tubes.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Open-ribbed orbital cargo spine launching clusters of small octagonal microsats from rail racks",
     "artAsset": "assets/generated/NEU-13.webp"
@@ -4036,7 +4036,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ridgeback Apex-Beast",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Breach.",
-    "flavorText": "Colonies build walls around its migration path.",
+    "flavorText": "\"You do not build a fence to stop a herd of ridgebacks. You survey their autumn track and put your greenhouse two kilometers east of it.\" - Basin Survey Report 09",
     "draftTier": "COMMON",
     "artPrompt": "Towering crested Toliman megafauna striding over a crushed survey mast on a rocky ridge",
     "artAsset": "assets/generated/NEU-14.webp"
@@ -4046,7 +4046,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Emergency Patch-Kit",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Heal 2 damage from a unit or your Colony.",
-    "flavorText": "Foam sealant first, questions later.",
+    "flavorText": "Expanding sealant foam and two rolls of aluminized tape. Keeps the air inside the hull long enough to reach a real workshop.",
     "draftTier": "COMMON",
     "artPrompt": "Technical schematic of a pressurized structural-foam canister sealing a hull fracture",
     "artAsset": "assets/generated/NEU-15.webp"
@@ -4056,7 +4056,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Recon Sweep",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Draw 1 card and deal 1 damage to a unit.",
-    "flavorText": "High-pass thermal scan caught their exhaust.",
+    "flavorText": "Even a quiet crawler has to dump waste heat eventually. Wait for the dusk thermal pass and read the bright spots off the screen.",
     "draftTier": "COMMON",
     "artPrompt": "Orbital infrared swath-map highlighting glowing radiator plumes against a dark terrain grid",
     "artAsset": "assets/generated/NEU-16.webp"
@@ -4066,7 +4066,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Point-Blank Salvo",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Deal 3 damage to an exhausted unit.",
-    "flavorText": "Wait until their radiators flare open.",
+    "flavorText": "Wait until the target finishes its burn and cracks its radiator panels open, then put a burst straight through the cooling manifold.",
     "draftTier": "COMMON",
     "artPrompt": "Tactical ballistic vector diagram showing autocannon tracers converging on an overheated hull",
     "artAsset": "assets/generated/NEU-17.webp"
@@ -4076,7 +4076,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Scuttle Charge",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Defeat a damaged non-Director unit.",
-    "flavorText": "Every hull has a fracture line.",
+    "flavorText": "Every pressurized frame on Toliman b is already holding ten tons of internal stress. A small charge on an existing crack lets the atmosphere finish the job.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Schematic cutaway of shaped demolition charges clamped along a structural bulkhead seam",
     "artAsset": "assets/generated/NEU-18.webp"
@@ -4086,7 +4086,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Indentured Shock-Team",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Deal 1 damage to your Colony.",
-    "flavorText": "Contracts paid off by the meter gained.",
+    "flavorText": "Transit debt is amortized per linear meter of secured perimeter. Most contractors clear their balance in four deployments, assuming their suit seals hold.",
     "draftTier": "COMMON",
     "artPrompt": "Hardened frontier breachers in stenciled orange-black pressurized armor advancing across raw slag",
     "artAsset": "assets/generated/STN-01.webp"
@@ -4096,7 +4096,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Orbital Enforcer Cutter",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Salvo 1. On Play: Defeat a damaged unit with 2 or less remaining HP.",
-    "flavorText": "Mercy isn't in the charter.",
+    "flavorText": "\"Recovering a crippled hull takes a tug, two shifts, and four hundred kilos of propellant. Putting a 30mm round through its battery bus takes two seconds.\" - Patrol Ledger 12",
     "draftTier": "UNCOMMON",
     "artPrompt": "Heavy angular patrol gunship with forward autocannon pods and scorched dark-iron hull plating",
     "artAsset": "assets/generated/STN-02.webp"
@@ -4106,7 +4106,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ruthless Directive",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Deal 1 damage to a friendly unit to draw 2 cards.",
-    "flavorText": "Telemetry pulled from a burning chassis is still data.",
+    "flavorText": "If a chassis is already losing coolant, keep the telemetry mast powered until the bus melts. The sensor log is worth more than the frame.",
     "draftTier": "COMMON",
     "artPrompt": "High-contrast engineering telemetry printout extracting diagnostic bursts from an overheating frame",
     "artAsset": "assets/generated/STN-03.webp"
@@ -4116,7 +4116,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Xeno-Flora Scout",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "On Play: Heal 2 damage from your Colony.",
-    "flavorText": "Follows spore-trails where rovers bog down.",
+    "flavorText": "Tracks native spore-mats across basalt flats where wheeled rovers bog down, flagging viable water pockets for the hab crews behind her.",
     "draftTier": "COMMON",
     "artPrompt": "Frontier ecologist in teal-trimmed EVA rig mapping luminous Toliman mycelial pathways across damp regolith",
     "artAsset": "assets/generated/STN-04.webp"
@@ -4126,7 +4126,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Symbiotic Sky-Manta",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Elusive, Triage 1.",
-    "flavorText": "Bred to graze upper-atmosphere radiation belts.",
+    "flavorText": "Upper-atmosphere aero-fauna graze the radiation belts at forty kilometers. Clamping a passive relay pod to a juvenile's dorsal ridge costs almost nothing in mass.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Wide-winged translucent Toliman aero-organism fitted with a lightweight teal telemetry harness in high clouds",
     "artAsset": "assets/generated/STN-05.webp"
@@ -4136,7 +4136,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Adaptive Convergence",
     "polity": "COLONIAL_BASELINE",
     "rulesText": "Put a +1/+1 counter on a friendly unit and draw 1 card.",
-    "flavorText": "Every colony wave learns to bend or breaks.",
+    "flavorText": "\"The first-fallers brought blueprints for an Earth colony. The kids born on Toliman b just bolt whatever works onto whatever still runs.\" - Dr. Linnea Cho",
     "draftTier": "COMMON",
     "artPrompt": "Clean structural diagram illustrating native chitin-lattice reinforcement grafted onto a human alloy strut",
     "artAsset": "assets/generated/STN-06.webp"
@@ -4146,7 +4146,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Dead-Drop Courier",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive.",
-    "flavorText": "Carries physical flash-rods—nothing to intercept.",
+    "flavorText": "Encrypted solid-state sticks carried in a lead-lined hip pouch. Slower than laser comms, though nobody has figured out how to wiretap a dirt road.",
     "draftTier": "COMMON",
     "artPrompt": "Low-profile matte-black surface runner in insulated cold-weather gear sprinting along a glacial ridge with a sealed data-cylinder",
     "artAsset": "assets/generated/SUB-01.webp"
@@ -4156,7 +4156,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Spoofed Transponder Pod",
     "polity": "THE_BLINDSPOT",
     "rulesText": "On Play: Exhaust an enemy unit with Cost 2 or less.",
-    "flavorText": "Reads as an Audit supply buoy until range zero.",
+    "flavorText": "Broadcasts a valid Meridian calibration hash until it closes inside four hundred meters, leaving the receiving turret two seconds to decide whether to shoot its own weather buoy.",
     "draftTier": "COMMON",
     "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils",
     "artAsset": "assets/generated/SUB-02.webp"
@@ -4166,7 +4166,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ice-Shelf Skimmer",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Bypass.",
-    "flavorText": "Hugs the crevasse floor below radar horizon.",
+    "flavorText": "Runs two meters above the crevasse floor on worn ceramic runners. Audit orbital radar can only see the top of the Shelf, not what moves under the overhang.",
     "draftTier": "COMMON",
     "artPrompt": "Flat faceted hover-sled skimming low through a blue-ice canyon beneath faint orbital scan beams",
     "artAsset": "assets/generated/SUB-03.webp"
@@ -4176,7 +4176,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Radar-Shadow Cutter",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive.",
-    "flavorText": "Matte carbon tiles drink lidar sweeps whole.",
+    "flavorText": "Carbon-foam baffles absorb the return pulse, though the hull traps enough waste heat that the pilot has to vent coolant behind Ballast every six hours.",
     "draftTier": "COMMON",
     "artPrompt": "Razor-edged faceted obsidian orbital dart with recessed cold-gas thrusters and tucked radiator louvers",
     "artAsset": "assets/generated/SUB-04.webp"
@@ -4186,7 +4186,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "ECM Jammer Skiff",
     "polity": "THE_BLINDSPOT",
     "rulesText": "On Attack: Exhaust an enemy unit in this arena.",
-    "flavorText": "Fills enemy HUDs with white snow.",
+    "flavorText": "Floods the local telemetry band with twenty thousand copies of the Steward Grid's morning weather report until the enemy fire-control stack locks up.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Asymmetric black-and-amber orbital utility boat bristling with wide-band directional jamming dishes",
     "artAsset": "assets/generated/SUB-05.webp"
@@ -4196,7 +4196,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Jury-Rigged Proxy Mech",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Hot-Drop, Elusive.",
-    "flavorText": "Piloted over burst-laser from three valleys away.",
+    "flavorText": "Driven over a tight-beam optical relay from a trench four kilometers back. The chassis is mostly salvaged Foundry steel, so nobody complains when it takes a mortar.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Stripped industrial walker welded with matte stealth baffles and a roof-mounted optical laser receiver",
     "artAsset": "assets/generated/SUB-06.webp"
@@ -4206,7 +4206,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Signal Blackout",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Exhaust up to two enemy units in the same arena.",
-    "flavorText": "Hard to return fire when your turrets reboot.",
+    "flavorText": "\"Their turrets run on a shared clock. Desync the master oscillator by forty milliseconds and half the perimeter drops into safe mode.\" - Freeport Signals Manual, Ch. 3",
     "draftTier": "COMMON",
     "artPrompt": "Tactical electronic-warfare waveform diagram drowning two target lock-reticles in jagged amber static",
     "artAsset": "assets/generated/SUB-07.webp"
@@ -4216,7 +4216,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Cold-Boot Recall",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Return a non-Director unit with Cost 3 or less to its owner's hand.",
-    "flavorText": "False evacuation ping cleared the whole landing pad.",
+    "flavorText": "Injecting a forged hull-breach alert into an automated transport's safety bus is usually cheaper than fighting it.",
     "draftTier": "COMMON",
     "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid",
     "artAsset": "assets/generated/SUB-08.webp"
@@ -4226,7 +4226,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Tariff Siphon",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Exhaust an enemy unit and draw 1 card.",
-    "flavorText": "Every Audit ledger has a rounding margin.",
+    "flavorText": "\"Every customs ledger has a two-percent shrinkage line. We just make sure it shrinks into our bay.\" - Broker Renzo",
     "draftTier": "COMMON",
     "artPrompt": "Intercepted telemetry packet-stream diagram tapping encrypted bandwidth off an orbital relay line",
     "artAsset": "assets/generated/SUB-09.webp"
@@ -4236,7 +4236,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Black-Market Fixer",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Bypass. On Attack: If hitting the enemy Colony, ready 1 resource.",
-    "flavorText": "Sells spare parts to both sides of the siege.",
+    "flavorText": "Ships replacement O-rings to Crater-Nine on Tuesday and sells the crater's shift schedule to an Audit customs cutter on Wednesday.",
     "draftTier": "COMMON",
     "artPrompt": "Unmarked six-wheeled armored cargo van parked in a basalt overhang with crates of salvaged thrusters",
     "artAsset": "assets/generated/SUB-10.webp"
@@ -4246,7 +4246,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Conduit Saboteur",
     "polity": "THE_BLINDSPOT",
     "rulesText": "On Play: Exhaust 1 ready enemy resource.",
-    "flavorText": "One shaped charge darkens three refineries.",
+    "flavorText": "One forty-gram thermite puck on a trunk bus drops an entire substation offline for six hours while the Grid argues over which crew owns the repair ticket.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Cloaked sapper crouching beside a high-voltage colony power trunk clamping a timed cutting charge",
     "artAsset": "assets/generated/SUB-11.webp"
@@ -4256,7 +4256,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Hijacked Tug",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Bypass. On Play: Return an exhausted enemy unit costing 3 or less to its owner's hand.",
-    "flavorText": "New hull serials painted before the hull cooled.",
+    "flavorText": "Repainted inside a glacial hangar before the main bell finished cooling. The original owner is still paying insurance on it.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Re-welded orbital salvage tug with scorched registry plates and heavy magnetic grapple arms",
     "artAsset": "assets/generated/SUB-12.webp"
@@ -4266,7 +4266,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Syndicate Shadow-Cruiser",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Hot-Drop, Bypass. On Attack: Exhaust an enemy unit in either arena.",
-    "flavorText": "Unregistered, over-gunned, and expensive to hire.",
+    "flavorText": "Built from decommissioned ore tugs welded around an unlogged capacitor bank. Nobody admits to owning it, though everyone knows the docking fee.",
     "draftTier": "RARE",
     "artPrompt": "Heavy faceted matte-black orbital frigate with concealed railgun bays and gold-foil thermal baffles",
     "artAsset": "assets/generated/SUB-13.webp"
@@ -4276,7 +4276,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Ransomware Spike",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Opponent's Events cost +2 resources this round; draw 1 card.",
-    "flavorText": "Pay in refined lithium or fly manual.",
+    "flavorText": "\"The Audit spent six years proving their ledger could not be forged. They forgot to check whether it could be stalled.\" - Broker Renzo",
     "draftTier": "UNCOMMON",
     "artPrompt": "High-contrast diagnostic terminal overlay showing locked command routines and an amber cryptographic lockout key",
     "artAsset": "assets/generated/SUB-14.webp"
@@ -4286,7 +4286,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Chameleon Scavenger",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Play: Draw 1 card if you control another Elusive unit.",
-    "flavorText": "Coats her poncho in native chromatophore slime.",
+    "flavorText": "Smears cultured native pigment over her visor and breather pack. You have to keep the slurry damp or it flakes off in dry wind.",
     "draftTier": "COMMON",
     "artPrompt": "Agile Blindspot scout draped in mottled adaptive-pigment tarp crouching among basalt boulders",
     "artAsset": "assets/generated/SUB-15.webp"
@@ -4296,7 +4296,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Aurora Drift-Sloop",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Attack: You may return another friendly unit to hand to ready 1 resource.",
-    "flavorText": "Hides inside magnetic storm curtains.",
+    "flavorText": "Parks inside the high-latitude magnetic noise where Audit lidar loses lock, then drops out of the curtain long enough to haul a damaged skiff back upstairs.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Slender matte-carbon orbital glider riding luminous Toliman upper-atmosphere aurora bands with stowed radiators",
     "artAsset": "assets/generated/SUB-16.webp"
@@ -4306,7 +4306,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Bog-Mist Infiltrator",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Bypass. On Attack: Put a +1/+1 counter on this unit if the defender is exhausted.",
-    "flavorText": "Strikes while the mud clogs their actuators.",
+    "flavorText": "Waits in the wet lowland silt until the opposing patrol's leg actuators start grinding, then walks past their firing arc.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Light amphibian walker coated in dull silt and native moss emerging from a geothermal fog bank",
     "artAsset": "assets/generated/SUB-17.webp"
@@ -4316,7 +4316,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Phantom Relay Mothership",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive. On Play: Return a non-Director unit costing 4 or less to its owner's hand.",
-    "flavorText": "Never docks at the same ice-cove twice.",
+    "flavorText": "Never anchors at the same ice cove twice. Crews get the next rendezvous coordinates six hours before departure on a paper slip.",
     "draftTier": "RARE",
     "artPrompt": "Long stealth-faceted orbital tender ship with recessed drone hangars and folded passive-cooling fins",
     "artAsset": "assets/generated/SUB-18.webp"
@@ -4326,7 +4326,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Vanish into Static",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Return a friendly non-Director unit to your hand and draw 1 card.",
-    "flavorText": "Nothing left on site but warm bootprints.",
+    "flavorText": "\"Cut the transponder and dump a canister of foil into the updraft. They will spend an hour chasing the wind.\" - Nyx",
     "draftTier": "COMMON",
     "artPrompt": "Thermal-signature map showing a decoy flare masking an extraction vector into a radar blindspot",
     "artAsset": "assets/generated/SUB-19.webp"
@@ -4336,7 +4336,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Null-Signature Phantom",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Elusive, Bypass. On Attack: Exhaust an enemy unit with Cost 4 or less.",
-    "flavorText": "Audit telemetry swears that sector is vacuum.",
+    "flavorText": "Liquid-nitrogen baffles mask the drive exhaust for ninety seconds. Audit orbital logs still record the corridor as empty vacuum.",
     "draftTier": "RARE",
     "artPrompt": "Ultra-low-observable faceted orbital strike craft painted in radar-absorbent black against deep starfield",
     "artAsset": "assets/generated/SUB-20.webp"
@@ -4346,7 +4346,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "False-Flag Reroute",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Return an enemy non-Director unit to its owner's hand, exhaust up to one other enemy unit, and draw 1 card.",
-    "flavorText": "Their whole relief column marched to the wrong crater.",
+    "flavorText": "\"We didn't have to ambush their relief column. We just updated their route table with a rockslide that wasn't there.\" - Nyx",
     "draftTier": "RARE",
     "artPrompt": "Split tactical operations map showing forged transponder beacons misdirecting two rival formations",
     "artAsset": "assets/generated/SUB-21.webp"

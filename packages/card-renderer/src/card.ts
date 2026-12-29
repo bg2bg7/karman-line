@@ -842,7 +842,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   // Comfortable typography taking advantage of the full rules box width with safe right margin across fonts
   const RULES_MAX_WIDTH_PX = 194;
-  const FLAVOR_MAX_WIDTH_PX = 200;
+  const FLAVOR_MAX_WIDTH_PX = 180;
   let rulesFontSize = 10.6;
   let lineStep = 12.6;
   if (isDirector && combinedLen > 165) {
@@ -901,24 +901,30 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
 
   const rulesTextSvg = rulesParts.join("");
 
-  // Flavor text pinned cleanly near the bottom of the 108px rules box (y <= 327)
+  // Flavor text pinned cleanly near the bottom of the 108px rules box (y <= 328.5)
+  // Dynamically fits multi-line flavor text into remaining space below rulesBottomY
   let flavorSvg = "";
   const rulesBottomY = rulesParts.length === 0 ? textStartY + 2 : cursorY - lineStep * 0.35;
   if (card.flavorText) {
-    const flavorFontSize = 7.9;
-    const allFlavorLines = wrapTextByWidth(card.flavorText, FLAVOR_MAX_WIDTH_PX, flavorFontSize);
-    const maxFlavorLines = allFlavorLines.length <= 2 ? allFlavorLines.length : 0;
-    if (maxFlavorLines > 0) {
-      const blockHeight = 4.5 + maxFlavorLines * 9.2;
-      const dividerY = 328.5 - blockHeight;
-      if (dividerY >= rulesBottomY + 1.5) {
-        const flavorNodes = allFlavorLines
+    const availH = 328.5 - (rulesBottomY + 1.5);
+    const candidates: Array<{ fontSize: number; step: number }> = [
+      { fontSize: 7.6, step: 8.7 },
+      { fontSize: 7.1, step: 8.1 },
+      { fontSize: 6.7, step: 7.6 },
+    ];
+    for (const cand of candidates) {
+      const lines = wrapTextByWidth(card.flavorText, FLAVOR_MAX_WIDTH_PX, cand.fontSize);
+      const blockHeight = 3.5 + lines.length * cand.step;
+      if (lines.length > 0 && blockHeight <= availH) {
+        const dividerY = 328.5 - blockHeight;
+        const flavorNodes = lines
           .map((line, idx) => {
-            const fy = dividerY + 9.2 + idx * 9.2;
-            return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="${flavorFontSize}" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
+            const fy = dividerY + cand.step + idx * cand.step - 0.6;
+            return `<text x="19" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="${cand.fontSize}" font-style="italic" opacity="0.9">${escapeXml(line)}</text>`;
           })
           .join("");
         flavorSvg = `<line x1="19" y1="${dividerY.toFixed(1)}" x2="233" y2="${dividerY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.6" opacity="0.45"/>${flavorNodes}`;
+        break;
       }
     }
   }
