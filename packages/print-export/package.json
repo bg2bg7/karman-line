@@ -13,6 +13,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "export:pdf": "tsx src/cli.ts --format pdf",
+    "export:playset": "tsx src/cli.ts --format pdf --preset playset --page-size Letter",
+    "export:sample": "tsx src/cli.ts --format pdf --preset sample --page-size Letter",
     "export:tts": "tsx src/cli.ts --format tts"
   },
   "dependencies": {

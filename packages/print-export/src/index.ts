@@ -1,23 +1,30 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import type { CardFull } from "@game/cards";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { TOKEN_CARDS, type CardFull } from "@game/cards";
 import {
   getCardOrientation,
   renderCardSvg,
   type DirectorFace,
+  type RenderCardSvgOptions,
 } from "@game/card-renderer";
 import { chromium, type LaunchOptions } from "playwright";
 
-export const PRINT_EXPORT_VERSION = "0.1.0";
+export const PRINT_EXPORT_VERSION = "0.2.0";
 
 export type PrintPageSize = "A4" | "Letter";
 export type DirectorExportMode = "both" | "command" | "deployed";
+export type PrintPreset = "singles" | "playset" | "sample";
 
 export interface PrintPdfOptions {
   /** Paper format for 9-up sheets. Defaults to "A4" (fits full 63x88mm + 3mm bleed). */
   pageSize?: PrintPageSize;
   /** Whether to include both Command front and Deployed back for Directors. Defaults to "both". */
   directorMode?: DirectorExportMode;
+  /** Base URL (e.g. file:///repo/root/) used to resolve relative artAsset paths. Auto-detected if omitted. */
+  artBaseUrl?: string;
   /** Optional explicit Chromium/Chrome binary path. Auto-detects /usr/bin/google-chrome if omitted. */
   executablePath?: string;
 }
@@ -33,8 +40,106 @@ export interface TtsSpriteOptions {
   cellHeight?: number;
   /** Whether to include both Command front and Deployed back for Directors. Defaults to "both". */
   directorMode?: DirectorExportMode;
+  /** Base URL used to resolve relative artAsset paths. Auto-detected if omitted. */
+  artBaseUrl?: string;
   /** Optional explicit Chromium/Chrome binary path. Auto-detects /usr/bin/google-chrome if omitted. */
   executablePath?: string;
+}
+
+/** Printable Token cards with full presentation metadata matching @game/cards TOKEN_CARDS. */
+export const TOKEN_CARDS_FULL: readonly CardFull[] = TOKEN_CARDS.map((tok) =>
+  tok.id === "TOK-DRONE"
+    ? {
+        ...tok,
+        name: "Utility Drone",
+        polity: "COLONIAL_BASELINE",
+        rulesText: "Surface Token Unit.",
+        flavorText:
+          "Printed in ten minutes from recycled basalt-fiber filament and a salvage stepper motor.",
+      }
+    : {
+        ...tok,
+        name: "Orbital Microsat",
+        polity: "COLONIAL_BASELINE",
+        rulesText: "Orbital Token Unit.",
+        flavorText:
+          "Cube-frame relay bus kicked off an upper-stage rail with forty watts of solar foil.",
+      },
+);
+
+/**
+ * Expands a full set into a 1x complete tabletop playset aligned to full 9-up pages:
+ * - 1x of every Colony (4 faces)
+ * - 1x of every Director (8 cards -> 16 faces when both Command + Deployed are printed)
+ * - 3x of every Unit and Event (108 x 3 = 324 cards, grouped in playset triplets)
+ * - 10x Utility Drone + 6x Orbital Microsat tokens (16 tokens)
+ * Total for Zero Margin = 360 rendered faces = exactly 40 full 9-up Letter sheets (0 blank slots).
+ */
+export function buildPlaysetCards(
+  cards: readonly CardFull[],
+  options?: { copiesPerDeckable?: number; droneTokens?: number; microsatTokens?: number },
+): CardFull[] {
+  const copies = options?.copiesPerDeckable ?? 3;
+  const droneCount = options?.droneTokens ?? 10;
+  const microsatCount = options?.microsatTokens ?? 6;
+
+  const colonies = cards.filter((c) => c.cardType === "COLONY");
+  const directors = cards.filter((c) => c.cardType === "DIRECTOR");
+  const deckables = cards.filter((c) => c.cardType === "UNIT" || c.cardType === "EVENT");
+
+  const out: CardFull[] = [...colonies, ...directors];
+  for (const card of deckables) {
+    for (let i = 0; i < copies; i++) {
+      out.push(card);
+    }
+  }
+
+  const droneTok = TOKEN_CARDS_FULL.find((t) => t.id === "TOK-DRONE");
+  const microsatTok = TOKEN_CARDS_FULL.find((t) => t.id === "TOK-MICROSAT");
+  if (droneTok) {
+    for (let i = 0; i < droneCount; i++) out.push(droneTok);
+  }
+  if (microsatTok) {
+    for (let i = 0; i < microsatCount; i++) out.push(microsatTok);
+  }
+  return out;
+}
+
+/**
+ * Builds an 18-face (2-page) proof-of-concept sample covering every card layout and frame type:
+ * all 4 horizontal Colonies, 3 double-sided Directors (6 faces), 6 Units/Events across Doctrines/Stances,
+ * and both Token types — ideal for a cheap 2-sheet print & sleeve-fit test before printing a full playset.
+ */
+export function buildSampleProofCards(cards: readonly CardFull[]): CardFull[] {
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const ids = [
+    // 4 horizontal full-bleed Colonies (4 faces)
+    "COL-01",
+    "COL-02",
+    "COL-03",
+    "COL-04",
+    // 3 double-sided Directors (6 faces when directorMode="both")
+    "DIR-01",
+    "DIR-04",
+    "DIR-05",
+    // 6 representative Units & Events across Doctrines, Stances & Neutral (6 faces)
+    "KIN-01",
+    "LOG-04",
+    "CYB-13",
+    "SUB-07",
+    "STN-01",
+    "NEU-01",
+  ];
+  const out: CardFull[] = [];
+  for (const id of ids) {
+    const found = byId.get(id);
+    if (found) out.push(found);
+  }
+  // +2 Tokens = 18 total rendered faces (exact 2 Letter sheets)
+  for (const tok of TOKEN_CARDS_FULL) {
+    out.push(tok);
+  }
+  return out;
 }
 
 interface PrintableFaceEntry {
@@ -72,6 +177,27 @@ const SYSTEM_CHROME_PATH = "/usr/bin/google-chrome";
  */
 export function detectChromiumExecutablePath(): string | undefined {
   return fs.existsSync(SYSTEM_CHROME_PATH) ? SYSTEM_CHROME_PATH : undefined;
+}
+
+/**
+ * Locates the workspace root containing `assets/generated/` and returns its file:// base URL.
+ */
+export function detectArtBaseUrl(): string | undefined {
+  const moduleDir = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    process.cwd(),
+    path.resolve(process.cwd(), ".."),
+    path.resolve(process.cwd(), "../.."),
+    path.resolve(moduleDir, "../../.."),
+    path.resolve(moduleDir, "../../../.."),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, "assets", "generated"))) {
+      const url = pathToFileURL(dir).href;
+      return url.endsWith("/") ? url : `${url}/`;
+    }
+  }
+  return undefined;
 }
 
 function buildLaunchOptions(explicitPath?: string): LaunchOptions {
@@ -120,6 +246,7 @@ export function buildPrintSheetHtml(
   cards: readonly CardFull[],
   pageSize: PrintPageSize = "A4",
   directorMode: DirectorExportMode = "both",
+  artBaseUrl?: string,
 ): string {
   const entries = expandCardFaces(cards, directorMode);
   const pages = chunkArray(entries, 9);
@@ -135,10 +262,10 @@ export function buildPrintSheetHtml(
       const cells = pageEntries
         .map(({ card, face }) => {
           const isLandscape = getCardOrientation(card, face) === "LANDSCAPE";
-          const svg = renderCardSvg(
-            card,
-            face !== undefined ? { showBleed: true, face } : { showBleed: true },
-          );
+          const svgOpts: RenderCardSvgOptions = { showBleed: true };
+          if (face !== undefined) svgOpts.face = face;
+          if (artBaseUrl !== undefined) svgOpts.artBaseUrl = artBaseUrl;
+          const svg = renderCardSvg(card, svgOpts);
           const inner = isLandscape
             ? `<div class="landscape-rotator">${svg}</div>`
             : svg;
@@ -248,6 +375,7 @@ function buildTtsEntriesHtml(
   rows: number,
   cellWidth: number,
   cellHeight: number,
+  artBaseUrl?: string,
 ): string {
   const totalSlots = columns * rows;
   const totalWidth = columns * cellWidth;
@@ -259,12 +387,13 @@ function buildTtsEntriesHtml(
     if (entry) {
       const { card, face } = entry;
       const isLandscape = getCardOrientation(card, face) === "LANDSCAPE";
-      const svgOpts = {
+      const svgOpts: RenderCardSvgOptions = {
         width: isLandscape ? cellHeight : cellWidth,
         height: isLandscape ? cellWidth : cellHeight,
         showBleed: false,
-        ...(face !== undefined ? { face } : {}),
       };
+      if (face !== undefined) svgOpts.face = face;
+      if (artBaseUrl !== undefined) svgOpts.artBaseUrl = artBaseUrl;
       const svg = renderCardSvg(card, svgOpts);
       if (isLandscape) {
         cells.push(`<div class="slot"><div class="tts-landscape-rotator">${svg}</div></div>`);
@@ -346,46 +475,103 @@ export function buildTtsSheetHtml(
   cellWidth: number,
   cellHeight: number,
   directorMode: DirectorExportMode = "both",
+  artBaseUrl?: string,
 ): string {
   const entries = expandCardFaces(cards, directorMode);
-  return buildTtsEntriesHtml(entries, columns, rows, cellWidth, cellHeight);
+  return buildTtsEntriesHtml(entries, columns, rows, cellWidth, cellHeight, artBaseUrl);
 }
 
 /**
- * Renders 300-DPI 63mm x 88mm (+ 3mm bleed) printable 9-up PDF sheets with crop marks using Playwright.
+ * Loads HTML into Playwright via a temporary local file so Chromium can resolve
+ * local `file://` `.webp` card art assets cleanly without origin blocking.
+ */
+async function withTempHtmlPage<T>(
+  html: string,
+  fn: (fileUrl: string) => Promise<T>,
+): Promise<T> {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "karman-print-"));
+  const tmpFile = path.join(tmpDir, "sheet.html");
+  try {
+    fs.writeFileSync(tmpFile, html, "utf8");
+    return await fn(pathToFileURL(tmpFile).href);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function tryOptimizePdfPrepress(pdfPath: string): void {
+  const tmpOpt = `${pdfPath}.opt.pdf`;
+  try {
+    execFileSync(
+      "gs",
+      [
+        "-sDEVICE=pdfwrite",
+        "-dCompatibilityLevel=1.5",
+        "-dPDFSETTINGS=/prepress",
+        "-dColorImageResolution=300",
+        "-dGrayImageResolution=300",
+        "-dMonoImageResolution=600",
+        "-dNOPAUSE",
+        "-dQUIET",
+        "-dBATCH",
+        `-sOutputFile=${tmpOpt}`,
+        pdfPath,
+      ],
+      { stdio: "ignore" },
+    );
+    if (fs.existsSync(tmpOpt) && fs.statSync(tmpOpt).size > 0) {
+      fs.renameSync(tmpOpt, pdfPath);
+    }
+  } catch {
+    // Ghostscript not installed or failed; keep original Chromium PDF intact
+    if (fs.existsSync(tmpOpt)) {
+      fs.rmSync(tmpOpt, { force: true });
+    }
+  }
+}
+
+/**
+ * Renders 300-DPI 63mm x 88mm (+ bleed) printable 9-up PDF sheets with crop marks using Playwright.
  */
 export async function exportPrintPdf(
   cards: readonly CardFull[],
   outputPath: string,
   options?: PrintPdfOptions,
-): Promise<void> {
+): Promise<{ pages: number; faces: number }> {
   if (cards.length === 0) {
     throw new Error("exportPrintPdf requires at least one card.");
   }
 
   const pageSize = options?.pageSize ?? "A4";
   const directorMode = options?.directorMode ?? "both";
+  const artBaseUrl = options?.artBaseUrl ?? detectArtBaseUrl();
   const resolvedOut = path.resolve(outputPath);
   fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
 
-  const html = buildPrintSheetHtml(cards, pageSize, directorMode);
+  const faces = expandCardFaces(cards, directorMode).length;
+  const pages = Math.ceil(faces / 9);
+  const html = buildPrintSheetHtml(cards, pageSize, directorMode, artBaseUrl);
   const browser = await chromium.launch(buildLaunchOptions(options?.executablePath));
   try {
     const page = await browser.newPage({
       // 300 DPI relative to CSS 96 DPI (~3.125x) for crisp vector/pixel rasterization
       deviceScaleFactor: 3.125,
     });
-    await page.setContent(html, { waitUntil: "load" });
-    await page.pdf({
-      path: resolvedOut,
-      format: pageSize,
-      printBackground: true,
-      preferCSSPageSize: true,
-      margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+    await withTempHtmlPage(html, async (fileUrl) => {
+      await page.goto(fileUrl, { waitUntil: "networkidle" });
+      await page.pdf({
+        path: resolvedOut,
+        format: pageSize,
+        printBackground: true,
+        preferCSSPageSize: true,
+        margin: { top: "0mm", right: "0mm", bottom: "0mm", left: "0mm" },
+      });
     });
   } finally {
     await browser.close();
   }
+  tryOptimizePdfPrepress(resolvedOut);
+  return { pages, faces };
 }
 
 /**
@@ -407,6 +593,7 @@ export async function exportTtsSpriteSheet(
   const cellWidth = options?.cellWidth ?? 409;
   const cellHeight = options?.cellHeight ?? 572;
   const directorMode = options?.directorMode ?? "both";
+  const artBaseUrl = options?.artBaseUrl ?? detectArtBaseUrl();
   const sheetWidth = columns * cellWidth;
   const sheetHeight = rows * cellHeight;
 
@@ -431,12 +618,21 @@ export async function exportTtsSpriteSheet(
           ? resolvedOut
           : path.join(parsed.dir, `${parsed.name}-sheet${idx + 1}${ext}`);
 
-      const html = buildTtsEntriesHtml(sheetEntries, columns, rows, cellWidth, cellHeight);
-      await page.setContent(html, { waitUntil: "load" });
-      await page.screenshot({
-        path: targetPath,
-        type: "png",
-        fullPage: false,
+      const html = buildTtsEntriesHtml(
+        sheetEntries,
+        columns,
+        rows,
+        cellWidth,
+        cellHeight,
+        artBaseUrl,
+      );
+      await withTempHtmlPage(html, async (fileUrl) => {
+        await page.goto(fileUrl, { waitUntil: "networkidle" });
+        await page.screenshot({
+          path: targetPath,
+          type: "png",
+          fullPage: false,
+        });
       });
     }
   } finally {
