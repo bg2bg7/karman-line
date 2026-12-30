@@ -5,10 +5,12 @@ import { CardsPage } from "./routes/CardsPage";
 import { DecksPage } from "./routes/DecksPage";
 import { PlayPage } from "./routes/PlayPage";
 import { RulesPage } from "./routes/RulesPage";
+import { StartersPage } from "./routes/StartersPage";
 
 const NAV_ITEMS: Array<{ route: RouteName; label: string }> = [
   { route: "rules", label: "RULES" },
   { route: "cards", label: "CARDS (120)" },
+  { route: "starters", label: "STARTERS (8)" },
   { route: "decks", label: "DECKS" },
   { route: "play", label: "PLAY" },
 ];
@@ -28,7 +30,13 @@ export function App() {
 
   const handleNav = (route: RouteName) => {
     navigateTo(route);
-    setParsed({ route, replayParam: null, deckParam: null, puzzleParam: null });
+    setParsed({
+      route,
+      replayParam: null,
+      deckParam: null,
+      puzzleParam: null,
+      starterParam: null,
+    });
   };
 
   const isPlayRoute = parsed.route === "play";
@@ -76,6 +84,7 @@ export function App() {
       <main className={`main-container ${isPlayRoute ? "main-container-play" : ""}`}>
         {parsed.route === "rules" && <RulesPage />}
         {parsed.route === "cards" && <CardsPage />}
+        {parsed.route === "starters" && <StartersPage initialDeckId={parsed.starterParam} />}
         {parsed.route === "decks" && <DecksPage initialDeckParam={parsed.deckParam} />}
         {parsed.route === "play" && (
           <PlayPage replayParam={parsed.replayParam} puzzleParam={parsed.puzzleParam} />

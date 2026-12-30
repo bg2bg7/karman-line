@@ -1,16 +1,18 @@
-export type RouteName = "rules" | "cards" | "decks" | "play";
+export type RouteName = "rules" | "cards" | "starters" | "decks" | "play";
 
 export interface ParsedRoute {
   route: RouteName;
   replayParam: string | null;
   deckParam: string | null;
   puzzleParam: string | null;
+  starterParam: string | null;
 }
 
 function matchRouteSegment(raw: string): RouteName | null {
   const cleaned = raw.replace(/^\/+|\/+$/g, "").toLowerCase();
   if (cleaned === "rules") return "rules";
   if (cleaned === "cards") return "cards";
+  if (cleaned === "starters") return "starters";
   if (cleaned === "decks") return "decks";
   if (cleaned === "play") return "play";
   return null;
@@ -27,6 +29,7 @@ export function parseLocation(loc: Location = window.location): ParsedRoute {
       replayParam: replayMatch[1],
       deckParam: null,
       puzzleParam: null,
+      starterParam: null,
     };
   }
 
@@ -38,39 +41,69 @@ export function parseLocation(loc: Location = window.location): ParsedRoute {
       replayParam: null,
       deckParam: null,
       puzzleParam: puzzleMatch[1],
+      starterParam: null,
     };
   }
 
   // 3. #deck=<base64url> opens /decks with imported deck
-  const deckMatch = hash.match(/deck=([A-Za-z0-9_-]+)/);
+  const deckMatch = hash.match(/(?:^#|&)deck=([A-Za-z0-9_-]+)/);
   if (deckMatch && deckMatch[1]) {
     return {
       route: "decks",
       replayParam: null,
       deckParam: deckMatch[1],
       puzzleParam: null,
+      starterParam: null,
     };
   }
 
-  // 4. Hash route (#/rules, #/cards, #/decks, #/play)
+  // 4. Hash route (#/rules, #/cards, #/starters, #/starters/<deckId>, #/decks, #/play)
   if (hash.startsWith("#/")) {
-    const hashPath = hash.slice(2).split("?")[0] ?? "";
-    const matched = matchRouteSegment(hashPath);
+    const [rawPath = "", rawQuery = ""] = hash.slice(2).split("?");
+    const parts = rawPath.split("/").filter(Boolean);
+    const matched = matchRouteSegment(parts[0] ?? "");
     if (matched) {
-      return { route: matched, replayParam: null, deckParam: null, puzzleParam: null };
+      let starterParam: string | null = null;
+      if (matched === "starters") {
+        if (parts[1]) {
+          starterParam = decodeURIComponent(parts[1]);
+        } else if (rawQuery) {
+          const params = new URLSearchParams(rawQuery);
+          starterParam = params.get("deck");
+        }
+      }
+      return {
+        route: matched,
+        replayParam: null,
+        deckParam: null,
+        puzzleParam: null,
+        starterParam,
+      };
     }
   }
 
-  // 5. Pathname route (/rules, /cards, /decks, /play or /repo-subpath/play)
+  // 5. Pathname route (/rules, /cards, /starters, /decks, /play or /repo-subpath/starters)
   const segments = loc.pathname.split("/").filter(Boolean);
   const lastSeg = segments[segments.length - 1] ?? "";
   const pathMatched = matchRouteSegment(lastSeg);
   if (pathMatched) {
-    return { route: pathMatched, replayParam: null, deckParam: null, puzzleParam: null };
+    return {
+      route: pathMatched,
+      replayParam: null,
+      deckParam: null,
+      puzzleParam: null,
+      starterParam: null,
+    };
   }
 
   // 6. Default landing route
-  return { route: "rules", replayParam: null, deckParam: null, puzzleParam: null };
+  return {
+    route: "rules",
+    replayParam: null,
+    deckParam: null,
+    puzzleParam: null,
+    starterParam: null,
+  };
 }
 
 export function navigateTo(route: RouteName, extraHash?: string): void {
