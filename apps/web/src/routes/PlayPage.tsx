@@ -2514,29 +2514,32 @@ export function PlayPage({ replayParam, puzzleParam, onNavigate }: PlayPageProps
                 const isLandscape =
                   getCardOrientation(activeInspector.card, activeInspector.face) === "LANDSCAPE";
                 return (
-                  <>
-                    <div
-                      className={`inspector-card-frame ${
-                        isLandscape ? "is-landscape" : "is-portrait"
-                      }`}
-                    >
-                      <CardView
-                        card={activeInspector.card}
-                        {...(activeInspector.face !== undefined
-                          ? { face: activeInspector.face }
-                          : {})}
-                      />
-                    </div>
-                    {activeInspector.summary && (
-                      <div className="inspector-summary mono" title={activeInspector.summary}>
-                        {activeInspector.summary}
-                      </div>
-                    )}
-                  </>
+                  <div
+                    className={`inspector-card-frame ${
+                      isLandscape ? "is-landscape" : "is-portrait"
+                    }`}
+                  >
+                    <CardView
+                      card={activeInspector.card}
+                      {...(activeInspector.face !== undefined
+                        ? { face: activeInspector.face }
+                        : {})}
+                    />
+                  </div>
                 );
               })() : (
                 <div className="inspector-empty mono">Hover any card to inspect</div>
               )}
+            </div>
+
+            <div
+              className="inspector-summary mono"
+              title={activeInspector?.summary ?? activeInspector?.card.name ?? ""}
+            >
+              {activeInspector?.summary ??
+                (activeInspector
+                  ? `${activeInspector.card.name} · ${activeInspector.card.id}`
+                  : "Hover any card, unit, colony, or manifest entry")}
             </div>
           </section>
 

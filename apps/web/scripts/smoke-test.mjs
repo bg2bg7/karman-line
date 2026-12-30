@@ -349,11 +349,22 @@ async function run() {
       { timeout: 10000 },
     );
 
+    // Verify Inspector panel has strict fixed height between default landscape Director and hovered portrait Unit
+    const inspectorDefaultBox = await page.locator('[data-testid="pinned-card-inspector"]').boundingBox();
     // Verify Live Combat Math Preview pill appears when selecting a ready attacker and hovering a legal enemy unit
     await page.locator('[data-testid="arena-surface-self"] .unit-board-tile.can-attack').first().click();
     await page.waitForTimeout(80);
     await page.locator('[data-testid="arena-surface-opp"] .unit-board-tile.valid-target').first().hover();
     await page.waitForSelector('[data-testid="combat-math-pill"]', { timeout: 5000 });
+    const inspectorPortraitBox = await page.locator('[data-testid="pinned-card-inspector"]').boundingBox();
+    assert(
+      Boolean(
+        inspectorDefaultBox &&
+          inspectorPortraitBox &&
+          Math.abs(inspectorDefaultBox.height - inspectorPortraitBox.height) < 0.5,
+      ),
+      `Inspector panel height shifted between landscape & portrait cards: default=${inspectorDefaultBox?.height}, portrait=${inspectorPortraitBox?.height}`,
+    );
     if (process.env.SAVE_SCREENSHOTS) {
       await page.screenshot({ path: `${process.env.SAVE_SCREENSHOTS}/play-1080p-combat.png` });
     }
