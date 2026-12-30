@@ -2348,9 +2348,18 @@ textarea {
   background: rgba(239, 68, 68, 0.14);
 }
 
+.starter-overall-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 .matchup-meta {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  gap: 6px 10px;
   font-size: 11px;
   color: var(--text-muted);
 }
