@@ -8,6 +8,7 @@ const det = @import("determinize.zig");
 const greedy = @import("greedy.zig");
 const hybrid = @import("hybrid.zig");
 const evolve = @import("evolve.zig");
+const evolve_mono = @import("evolve_mono.zig");
 
 fn formatActionTag(buf: []u8, a: t.GameAction) []const u8 {
     var fbs = std.io.fixedBufferStream(buf);
@@ -339,6 +340,35 @@ fn runAll28Benchmark(alloc: std.mem.Allocator, is_hybrid: bool, seeds_per_pair: 
         const wr = if (g > 0) @as(f64, @floatFromInt(wins[d])) * 100.0 / @as(f64, @floatFromInt(g)) else 0.0;
         std.debug.print("  {s: <32} {d: >3}-{d: <3} ({d:.1}%)\n", .{ cd.STARTER_DECKS[d].name, wins[d], losses[d], wr });
     }
+
+    if (is_hybrid) {
+        const mf = try std.fs.cwd().createFile("starter-matchup-matrix.json", .{});
+        defer mf.close();
+        const mw = mf.writer();
+        try mw.print("{{\"gamesPerPair\":{d},\"totalGames\":{d},\"maxIters\":{d},\"decks\":[", .{
+            seeds_per_pair * 2,
+            total_games,
+            max_iters,
+        });
+        for (0..n_decks) |d| {
+            if (d > 0) try mw.writeByte(',');
+            try mw.print("{{\"id\":\"{s}\",\"wins\":{d},\"losses\":{d}}}", .{ cd.STARTER_DECKS[d].name, wins[d], losses[d] });
+        }
+        try mw.writeAll("],\"pairs\":[");
+        for (0..n_pairs) |i| {
+            if (i > 0) try mw.writeByte(',');
+            const g = results[i].wins_a + results[i].wins_b;
+            const avg_r = if (g > 0) @as(f64, @floatFromInt(results[i].total_rounds)) / @as(f64, @floatFromInt(g)) else 0.0;
+            try mw.print("{{\"a\":\"{s}\",\"b\":\"{s}\",\"winsA\":{d},\"winsB\":{d},\"avgRounds\":{d:.2}}}", .{
+                cd.STARTER_DECKS[tasks[i].deck_a].name,
+                cd.STARTER_DECKS[tasks[i].deck_b].name,
+                results[i].wins_a,
+                results[i].wins_b,
+                avg_r,
+            });
+        }
+        try mw.writeAll("]}\n");
+    }
 }
 
 pub fn main() !void {
@@ -361,6 +391,20 @@ pub fn main() !void {
         const seeds: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 8;
         const iters: u32 = if (args.len >= 5) try std.fmt.parseInt(u32, args[4], 10) else 24;
         try evolve.runFocusTest(alloc, jpath, seeds, iters);
+    } else if (args.len >= 2 and std.mem.eql(u8, args[1], "evolve-mono-5hr")) {
+        const secs: u64 = if (args.len >= 3) try std.fmt.parseInt(u64, args[2], 10) else 18000;
+        const screen_iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 24;
+        const gate_iters: u32 = if (args.len >= 5) try std.fmt.parseInt(u32, args[4], 10) else 48;
+        const seed: u32 = if (args.len >= 6) try std.fmt.parseInt(u32, args[5], 10) else 2026;
+        const apex_path: []const u8 = if (args.len >= 7) args[6] else "apex-benchmarks.json";
+        const ckpt_path: []const u8 = if (args.len >= 8) args[7] else "evolve-mono-5hr-checkpoint.json";
+        const val_seeds: u32 = if (args.len >= 9) try std.fmt.parseInt(u32, args[8], 10) else 10;
+        try evolve_mono.runMono5HrEvolution(alloc, secs, screen_iters, gate_iters, seed, apex_path, ckpt_path, val_seeds);
+    } else if (args.len >= 2 and std.mem.eql(u8, args[1], "evolve-mono")) {
+        const secs: u64 = if (args.len >= 3) try std.fmt.parseInt(u64, args[2], 10) else 240;
+        const iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 24;
+        const seed: u32 = if (args.len >= 5) try std.fmt.parseInt(u32, args[4], 10) else 101;
+        try evolve.runMonoEvolution(alloc, secs, iters, seed);
     } else if (args.len >= 2 and std.mem.eql(u8, args[1], "evolve")) {
         const secs: u64 = if (args.len >= 3) try std.fmt.parseInt(u64, args[2], 10) else 300;
         const iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 24;

@@ -328,6 +328,7 @@ fn mutateGenome(
     parent_b: *const DeckGenome,
     shell: *const ShellInfo,
     gen: u32,
+    allow_splash: bool,
     rng: *prng.RngState,
 ) DeckGenome {
     var child = parent_a.*;
@@ -361,7 +362,7 @@ fn mutateGenome(
         // Package swap (2-3 copies)
         const drop_cid = child.cards[prng.nextInt(rng, DECK_SIZE)];
         const drop_cost: i16 = @as(i16, cd.CARDS[drop_cid].cost);
-        const add_cid = pickCardWeighted(shell, &child, drop_cost, true, 2, rng) orelse return child;
+        const add_cid = pickCardWeighted(shell, &child, drop_cost, allow_splash, 2, rng) orelse return child;
         if (add_cid != drop_cid) {
             const max_add = MAX_COPIES - child.countCopies(add_cid);
             var replaced: u8 = 0;
@@ -388,7 +389,7 @@ fn mutateGenome(
         }
         if (!bumped) {
             const drop_cost: i16 = @as(i16, cd.CARDS[drop_cid].cost);
-            if (pickCardWeighted(shell, &child, drop_cost, true, 2, rng)) |add_cid| {
+            if (pickCardWeighted(shell, &child, drop_cost, allow_splash, 2, rng)) |add_cid| {
                 child.cards[drop_idx] = add_cid;
             }
         }
@@ -399,7 +400,7 @@ fn mutateGenome(
         while (s < num_swaps) : (s += 1) {
             const drop_idx = prng.nextInt(rng, DECK_SIZE);
             const drop_cost: i16 = @as(i16, cd.CARDS[child.cards[drop_idx]].cost);
-            if (pickCardWeighted(shell, &child, drop_cost, true, 2, rng)) |add_cid| {
+            if (pickCardWeighted(shell, &child, drop_cost, allow_splash, 2, rng)) |add_cid| {
                 child.cards[drop_idx] = add_cid;
             }
         }
@@ -818,7 +819,7 @@ pub fn runEvolution(
 
     while (std.time.nanoTimestamp() < deadline_ns) : (gen += 1) {
         for (0..NUM_SHELLS) |si| {
-            mutants[si] = mutateGenome(&elites[si][0], &elites[si][1], &shells[si], gen, &rng);
+            mutants[si] = mutateGenome(&elites[si][0], &elites[si][1], &shells[si], gen, true, &rng);
         }
 
         // Stage 1: 6 paired-seed games/mutant (192 games)
@@ -1400,3 +1401,380 @@ pub fn runFocusTest(alloc: std.mem.Allocator, json_path: []const u8, seeds_per_p
         });
     }
 }
+
+pub fn runMonoEvolution(
+    alloc: std.mem.Allocator,
+    duration_secs: u64,
+    max_iters: u32,
+    master_seed: u32,
+) !void {
+    const N = cd.STARTER_DECKS.len; // 8 mono-Doctrine starters
+    var shells: [N]ShellInfo = undefined;
+    var elites: [N][2]DeckGenome = undefined;
+    var originals: [N]t.DeckConfig = undefined;
+    var rng = prng.seedPrng(master_seed);
+
+    for (0..N) |i| {
+        const sd = cd.STARTER_DECKS[i];
+        originals[i] = sd;
+        var sh = ShellInfo{
+            .director_id = sd.director_num_id,
+            .colony_id = sd.colony_num_id,
+            .is_mono = true,
+        };
+        for (0..cd.NUM_CARDS) |id| {
+            const card = &cd.CARDS[id];
+            if (card.card_type != .unit and card.card_type != .event) continue;
+            if (st.computeAspectPenaltyForPool(sd.colony_num_id, sd.director_num_id, @intCast(id)) == 0) {
+                sh.zero_pen_cards[sh.zero_pen_len] = @intCast(id);
+                sh.zero_pen_len += 1;
+            }
+        }
+        shells[i] = sh;
+
+        elites[i][0] = .{
+            .shell_idx = i,
+            .colony_id = sd.colony_num_id,
+            .director_id = sd.director_num_id,
+            .cards = sd.main_deck,
+            .gen_born = 0,
+        };
+        elites[i][0].sortCards();
+        elites[i][1] = buildHeuristicSeedDeck(i, &shells[i], i == 0 or i == 3, &rng);
+    }
+
+    var pool: std.Thread.Pool = undefined;
+    try pool.init(.{ .allocator = alloc });
+    defer pool.deinit();
+
+    const start_ns = std.time.nanoTimestamp();
+    const deadline_ns = start_ns + @as(i128, duration_secs) * 1_000_000_000;
+    var total_games: u64 = 0;
+
+    std.debug.print("Starting 8-Deck Mono-Doctrine Hybrid GA ({d}s budget, {d} iters, {d} threads, seed={d})\n", .{
+        duration_secs,
+        max_iters,
+        pool.threads.len,
+        master_seed,
+    });
+
+    // Helper: evaluate all 8 elites against the other 7 elites (2 seeds x 2 sides = 28 games each)
+    const refreshElites = struct {
+        fn run(
+            p: *std.Thread.Pool,
+            a: std.mem.Allocator,
+            el: *[N][2]DeckGenome,
+            base_seed: u32,
+            iters: u32,
+            games_acc: *u64,
+        ) void {
+            var opp_buf: [N][N - 1]t.DeckConfig = undefined;
+            var jobs: [N]EvalJob = undefined;
+            var res: [N]EvalResult = undefined;
+            var wg: std.Thread.WaitGroup = .{};
+            for (0..N) |i| {
+                var oi: usize = 0;
+                for (0..N) |j| {
+                    if (j == i) continue;
+                    opp_buf[i][oi] = el[j][0].toDeckConfig();
+                    oi += 1;
+                }
+                jobs[i] = .{
+                    .cand_idx = i,
+                    .cand_deck = el[i][0].toDeckConfig(),
+                    .opp_decks = &opp_buf[i],
+                    .base_seed = base_seed +% @as(u32, @intCast(i)) *% 71,
+                    .max_iters = iters,
+                };
+                p.spawnWg(&wg, evalWorker, .{ jobs[i], &res[i], a });
+            }
+            p.waitAndWork(&wg);
+            for (0..N) |i| {
+                el[i][0].wins = res[i].wins;
+                el[i][0].games = res[i].games;
+                games_acc.* += res[i].tel.total_games;
+                a.destroy(res[i].tel);
+            }
+            // Run a 2nd seed batch for 28 games per elite
+            var wg2: std.Thread.WaitGroup = .{};
+            for (0..N) |i| {
+                jobs[i].base_seed = base_seed +% 10007 +% @as(u32, @intCast(i)) *% 71;
+                p.spawnWg(&wg2, evalWorker, .{ jobs[i], &res[i], a });
+            }
+            p.waitAndWork(&wg2);
+            for (0..N) |i| {
+                el[i][0].wins += res[i].wins;
+                el[i][0].games += res[i].games;
+                games_acc.* += res[i].tel.total_games;
+                a.destroy(res[i].tel);
+            }
+        }
+    }.run;
+
+    refreshElites(&pool, alloc, &elites, 20000, max_iters, &total_games);
+
+    var gen: u32 = 1;
+    while (std.time.nanoTimestamp() < deadline_ns) : (gen += 1) {
+        // 2 mutants per shell = 16 mutants
+        var mutants: [N * 2]DeckGenome = undefined;
+        var opp_buf: [N][N - 1]t.DeckConfig = undefined;
+        for (0..N) |i| {
+            var oi: usize = 0;
+            for (0..N) |j| {
+                if (j == i) continue;
+                opp_buf[i][oi] = elites[j][0].toDeckConfig();
+                oi += 1;
+            }
+            mutants[i * 2] = mutateGenome(&elites[i][0], &elites[i][1], &shells[i], gen, false, &rng);
+            mutants[i * 2 + 1] = mutateGenome(&elites[i][0], &elites[i][1], &shells[i], gen, false, &rng);
+        }
+
+        // Stage 1: 14 games per mutant (all 7 other elites x 2 sides) = 224 games
+        var jobs1: [N * 2]EvalJob = undefined;
+        var res1: [N * 2]EvalResult = undefined;
+        {
+            var wg: std.Thread.WaitGroup = .{};
+            for (0..(N * 2)) |mi| {
+                const si = mi / 2;
+                jobs1[mi] = .{
+                    .cand_idx = mi,
+                    .cand_deck = mutants[mi].toDeckConfig(),
+                    .opp_decks = &opp_buf[si],
+                    .base_seed = 60000 +% gen *% 1013 +% @as(u32, @intCast(mi)) *% 41,
+                    .max_iters = max_iters,
+                };
+                pool.spawnWg(&wg, evalWorker, .{ jobs1[mi], &res1[mi], alloc });
+            }
+            pool.waitAndWork(&wg);
+            for (0..(N * 2)) |mi| {
+                mutants[mi].wins = res1[mi].wins;
+                mutants[mi].games = res1[mi].games;
+                total_games += res1[mi].tel.total_games;
+                alloc.destroy(res1[mi].tel);
+            }
+        }
+
+        if (std.time.nanoTimestamp() >= deadline_ns) break;
+
+        // Stage 2: pick best mutant per shell; if within 8pp of elite (or >=43%), confirm with +28 games (42 total)
+        var promoted: [N]usize = undefined;
+        var promoted_len: usize = 0;
+        for (0..N) |si| {
+            const m0 = si * 2;
+            const m1 = si * 2 + 1;
+            const best_m = if (mutants[m0].winRate() >= mutants[m1].winRate()) m0 else m1;
+            const thresh = @min(elites[si][0].winRate() - 0.08, 0.43);
+            if (mutants[best_m].winRate() >= thresh) {
+                promoted[promoted_len] = best_m;
+                promoted_len += 1;
+            }
+        }
+
+        var replacements: usize = 0;
+        if (promoted_len > 0) {
+            var jobs2: [N * 2]EvalJob = undefined;
+            var res2: [N * 2]EvalResult = undefined;
+            var wg: std.Thread.WaitGroup = .{};
+            for (promoted[0..promoted_len], 0..) |mi, pi| {
+                const si = mi / 2;
+                jobs2[pi * 2] = .{
+                    .cand_idx = mi,
+                    .cand_deck = mutants[mi].toDeckConfig(),
+                    .opp_decks = &opp_buf[si],
+                    .base_seed = 800000 +% gen *% 2029 +% @as(u32, @intCast(si)) *% 59,
+                    .max_iters = max_iters,
+                };
+                jobs2[pi * 2 + 1] = .{
+                    .cand_idx = mi,
+                    .cand_deck = mutants[mi].toDeckConfig(),
+                    .opp_decks = &opp_buf[si],
+                    .base_seed = 950000 +% gen *% 2029 +% @as(u32, @intCast(si)) *% 59,
+                    .max_iters = max_iters,
+                };
+                pool.spawnWg(&wg, evalWorker, .{ jobs2[pi * 2], &res2[pi * 2], alloc });
+                pool.spawnWg(&wg, evalWorker, .{ jobs2[pi * 2 + 1], &res2[pi * 2 + 1], alloc });
+            }
+            pool.waitAndWork(&wg);
+
+            for (promoted[0..promoted_len], 0..) |mi, pi| {
+                const si = mi / 2;
+                mutants[mi].wins += res2[pi * 2].wins + res2[pi * 2 + 1].wins;
+                mutants[mi].games += res2[pi * 2].games + res2[pi * 2 + 1].games;
+                total_games += res2[pi * 2].tel.total_games + res2[pi * 2 + 1].tel.total_games;
+                alloc.destroy(res2[pi * 2].tel);
+                alloc.destroy(res2[pi * 2 + 1].tel);
+
+                if (mutants[mi].winRate() > elites[si][0].winRate()) {
+                    elites[si][1] = elites[si][0];
+                    elites[si][0] = mutants[mi];
+                    replacements += 1;
+                } else if (mutants[mi].winRate() > elites[si][1].winRate()) {
+                    elites[si][1] = mutants[mi];
+                }
+            }
+        }
+
+        // Refresh elite baselines every 8 generations to prevent stale lucky-spike lock-in
+        if (gen % 8 == 0) {
+            refreshElites(&pool, alloc, &elites, 300000 +% gen *% 997, max_iters, &total_games);
+        }
+
+        const elapsed_s = @as(f64, @floatFromInt(std.time.nanoTimestamp() - start_ns)) / 1e9;
+        if (gen == 1 or gen % 5 == 0) {
+            std.debug.print("Mono Gen {d: >3} | {d: >5.1}s | games={d: >5} ({d:.1}/s) | prom={d} repl={d}\n", .{
+                gen,
+                elapsed_s,
+                total_games,
+                @as(f64, @floatFromInt(total_games)) / elapsed_s,
+                promoted_len,
+                replacements,
+            });
+        }
+    }
+
+    const last_gen = if (gen > 1) gen - 1 else 1;
+    std.debug.print("\nRunning final validation: 8-deck Evolved Round-Robin (560g) + Direct A/B vs Originals (320g)...\n", .{});
+
+    // 1. Full 8-deck Evolved Round-Robin (28 pairs x 10 seeds x 2 sides = 560 games)
+    const RRJob = struct {
+        a: usize,
+        b: usize,
+        da: t.DeckConfig,
+        db: t.DeckConfig,
+        seeds: u32,
+        base_seed: u32,
+        iters: u32,
+    };
+    const RRRes = struct { wa: u32 = 0, wb: u32 = 0 };
+    const rrWorker = struct {
+        fn run(job: RRJob, out: *RRRes, a: std.mem.Allocator) void {
+            const ws = a.create(hybrid.HybridWorkspace) catch return;
+            defer a.destroy(ws);
+            ws.* = .{};
+            const tel = a.create(Telemetry) catch return;
+            defer a.destroy(tel);
+            tel.* = .{};
+            var wa: u32 = 0;
+            var wb: u32 = 0;
+            var s: u32 = 0;
+            while (s < job.seeds) : (s += 1) {
+                const seed = job.base_seed +% s *% 31;
+                if (playHybridGameWithTelemetry(ws, &job.da, &job.db, seed, job.iters, tel)) |w| {
+                    if (w == 0) wa += 1 else wb += 1;
+                }
+                if (playHybridGameWithTelemetry(ws, &job.db, &job.da, seed, job.iters, tel)) |w| {
+                    if (w == 1) wa += 1 else wb += 1;
+                }
+            }
+            out.* = .{ .wa = wa, .wb = wb };
+        }
+    }.run;
+
+    const N_PAIRS = (N * (N - 1)) / 2;
+    var rr_jobs: [N_PAIRS]RRJob = undefined;
+    var rr_res: [N_PAIRS]RRRes = undefined;
+    var evolved_cfgs: [N]t.DeckConfig = undefined;
+    for (0..N) |i| evolved_cfgs[i] = elites[i][0].toDeckConfig();
+
+    var pi: usize = 0;
+    for (0..N) |a| {
+        for (a + 1..N) |b| {
+            rr_jobs[pi] = .{
+                .a = a,
+                .b = b,
+                .da = evolved_cfgs[a],
+                .db = evolved_cfgs[b],
+                .seeds = 10,
+                .base_seed = 90000 +% @as(u32, @intCast(pi)) *% 100,
+                .iters = max_iters,
+            };
+            pi += 1;
+        }
+    }
+
+    var ab_jobs: [N]RRJob = undefined;
+    var ab_res: [N]RRRes = undefined;
+    for (0..N) |i| {
+        ab_jobs[i] = .{
+            .a = i,
+            .b = i,
+            .da = evolved_cfgs[i],
+            .db = originals[i],
+            .seeds = 20,
+            .base_seed = 555000 +% @as(u32, @intCast(i)) *% 1009,
+            .iters = max_iters,
+        };
+    }
+
+    {
+        var wg: std.Thread.WaitGroup = .{};
+        for (0..N_PAIRS) |k| pool.spawnWg(&wg, rrWorker, .{ rr_jobs[k], &rr_res[k], alloc });
+        for (0..N) |i| pool.spawnWg(&wg, rrWorker, .{ ab_jobs[i], &ab_res[i], alloc });
+        pool.waitAndWork(&wg);
+    }
+
+    var rr_wins = [_]u32{0} ** N;
+    var rr_games = [_]u32{0} ** N;
+    for (0..N_PAIRS) |k| {
+        rr_wins[rr_jobs[k].a] += rr_res[k].wa;
+        rr_games[rr_jobs[k].a] += rr_res[k].wa + rr_res[k].wb;
+        rr_wins[rr_jobs[k].b] += rr_res[k].wb;
+        rr_games[rr_jobs[k].b] += rr_res[k].wa + rr_res[k].wb;
+    }
+
+    const total_s = @as(f64, @floatFromInt(std.time.nanoTimestamp() - start_ns)) / 1e9;
+    std.debug.print("\n=== MONO-DOCTRINE HYBRID EVOLUTION COMPLETE (Gen {d}, {d} GA games, {d:.1}s) ===\n", .{
+        last_gen,
+        total_games,
+        total_s,
+    });
+    std.debug.print("  {s: <32} | Evolved RR (140g) | vs Original (40g) | Gen\n", .{"Deck"});
+    for (0..N) |i| {
+        const rr_wr = @as(f64, @floatFromInt(rr_wins[i])) * 100.0 / @as(f64, @floatFromInt(rr_games[i]));
+        const ab_tot = ab_res[i].wa + ab_res[i].wb;
+        const ab_wr = @as(f64, @floatFromInt(ab_res[i].wa)) * 100.0 / @as(f64, @floatFromInt(ab_tot));
+        std.debug.print("  {s: <32} | {d: >3}-{d: <3} ({d: >5.1}%)   | {d: >2}-{d: <2} ({d: >5.1}%)     | {d}\n", .{
+            originals[i].name,
+            rr_wins[i],
+            rr_games[i] - rr_wins[i],
+            rr_wr,
+            ab_res[i].wa,
+            ab_res[i].wb,
+            ab_wr,
+            elites[i][0].gen_born,
+        });
+    }
+
+    // Save JSON report
+    const file = try std.fs.cwd().createFile("evolve-mono-report.json", .{});
+    defer file.close();
+    const w = file.writer();
+    try w.print("{{\"generation\":{d},\"gaGames\":{d},\"elapsedSec\":{d:.2},\"maxIters\":{d},\"decks\":[\n", .{
+        last_gen,
+        total_games,
+        total_s,
+        max_iters,
+    });
+    for (0..N) |i| {
+        const g = &elites[i][0];
+        if (i > 0) try w.writeAll(",\n");
+        try w.print("  {{\"name\":\"{s}\",\"director\":\"{s}\",\"colony\":\"{s}\",\"rrWins\":{d},\"rrGames\":{d},\"abWins\":{d},\"abLosses\":{d},\"genBorn\":{d},\"cards\":[", .{
+            originals[i].name,
+            cd.CARDS[g.director_id].id,
+            cd.CARDS[g.colony_id].id,
+            rr_wins[i],
+            rr_games[i],
+            ab_res[i].wa,
+            ab_res[i].wb,
+            g.gen_born,
+        });
+        for (g.cards, 0..) |cid, ci| {
+            if (ci > 0) try w.writeByte(',');
+            try w.print("\"{s}\"", .{cd.CARDS[cid].id});
+        }
+        try w.writeAll("]}");
+    }
+    try w.writeAll("\n]}\n");
+    std.debug.print("Saved evolve-mono-report.json\n", .{});
+}
+

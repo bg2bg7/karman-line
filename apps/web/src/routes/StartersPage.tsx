@@ -481,14 +481,12 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
             <div>
               <h3 className="starter-section-title">Matchup Breakdown vs. Field</h3>
               <p className="starter-muted-note">
-                Verdicts from the 560-game Hybrid ISMCTS gauntlet (20 games/pair, paired seeds
-                swapping P0/P1), with 2,800-game Greedy baselines (100 games/pair) alongside. Click
-                any opponent to jump to its tab.
+                Verdicts from the 1,400-game Hybrid ISMCTS gauntlet (50 games/pair at 48 iterations,
+                paired seeds swapping P0/P1). Click any opponent to jump to its tab.
               </p>
             </div>
             <div className="starter-overall-pills mono">
               <span className="starter-pill">Hybrid: {guide.hybridOverall}</span>
-              <span className="starter-pill">Greedy: {guide.greedyOverall}</span>
             </div>
           </div>
 
@@ -520,7 +518,6 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                   </div>
                   <div className="matchup-meta mono">
                     <span>Hybrid: {m.record}</span>
-                    <span>Greedy: {m.greedyRecord}</span>
                     <span>{m.avgRounds.toFixed(1)}r</span>
                   </div>
                   <p className="matchup-plan">{m.plan}</p>
