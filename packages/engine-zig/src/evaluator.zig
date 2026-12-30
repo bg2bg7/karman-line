@@ -31,7 +31,7 @@ inline fn unitBoardValue(unit: *const t.UnitInstance) f64 {
     const elusive_val: f64 = if (st.unitHasKeyword(unit, .elusive)) 0.9 else 0.0;
     const saboteur_val: f64 = if (st.unitHasKeyword(unit, .saboteur)) 0.8 else 0.0;
     const overwhelm_val: f64 = if (st.unitHasKeyword(unit, .overwhelm)) 0.6 else 0.0;
-    const ready_val: f64 = if (!unit.exhausted) 0.8 else 0.0;
+    const ready_val: f64 = if (!unit.exhausted) 0.4 + effective_atk * 0.25 else 0.0;
 
     return effective_atk * 1.1 +
         remaining_hp * 0.9 +
@@ -87,10 +87,23 @@ pub fn evaluateStateRaw(state: *const t.GameState, perspective: t.PlayerId) f64 
     const res_score = (effectiveResources(me.total_resources) - effectiveResources(opp.total_resources)) * 1.4;
     const hand_score = (@as(f64, @floatFromInt(me.hand_len)) - @as(f64, @floatFromInt(opp.hand_len))) * 1.1;
 
+    var tempo_res_score: f64 = 0.0;
+    if (state.phase == .action or state.phase == .pending_ambush) {
+        const my_tr: f64 = if (me.hand_len > 0)
+            @as(f64, @floatFromInt(@min(@as(u16, me.ready_resources), @as(u16, me.hand_len) * 2))) * 0.35
+        else
+            0.0;
+        const opp_tr: f64 = if (opp.hand_len > 0)
+            @as(f64, @floatFromInt(@min(@as(u16, opp.ready_resources), @as(u16, opp.hand_len) * 2))) * 0.35
+        else
+            0.0;
+        tempo_res_score = my_tr - opp_tr;
+    }
+
     const priority_holder = state.priority_claimed_by orelse state.priority_player;
     const priority_score: f64 = if (priority_holder == perspective) 1.25 else -1.25;
 
-    return hp_score + board_score + director_score + res_score + hand_score + priority_score;
+    return hp_score + board_score + director_score + res_score + hand_score + tempo_res_score + priority_score;
 }
 
 pub fn evaluateState(state: *const t.GameState, perspective: t.PlayerId) f64 {

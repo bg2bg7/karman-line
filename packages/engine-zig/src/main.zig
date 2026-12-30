@@ -356,6 +356,11 @@ pub fn main() !void {
         const seeds: u32 = if (args.len >= 3) try std.fmt.parseInt(u32, args[2], 10) else 10;
         const iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 48;
         try runAll28Benchmark(alloc, true, seeds, iters);
+    } else if (args.len >= 2 and std.mem.eql(u8, args[1], "test-focus")) {
+        const jpath: []const u8 = if (args.len >= 3) args[2] else "focus-decks.json";
+        const seeds: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 8;
+        const iters: u32 = if (args.len >= 5) try std.fmt.parseInt(u32, args[4], 10) else 24;
+        try evolve.runFocusTest(alloc, jpath, seeds, iters);
     } else if (args.len >= 2 and std.mem.eql(u8, args[1], "evolve")) {
         const secs: u64 = if (args.len >= 3) try std.fmt.parseInt(u64, args[2], 10) else 300;
         const iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 24;

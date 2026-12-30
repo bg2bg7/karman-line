@@ -1,6 +1,6 @@
 {
   "formatId": "zero-margin-only-v1",
-  "formatHash": "30f793693aee90c7499bff4c3725b48b03db69dbebcbb819136a3db85c606e37",
+  "formatHash": "47071014626c05edcd789e45da23bfc105717db29e010adc37e3381e425aef74",
   "puzzles": [
     {
       "id": "puzzle-1-bypass-breach",
@@ -11,7 +11,7 @@
       "observation": {
         "engineSemver": "0.1.0",
         "formatId": "zero-margin-only-v1",
-        "formatHash": "a5551821a8f0fbe6265c4019f2675559402d36d52364594afc7fe02b6395d22b",
+        "formatHash": "b6575aa5f0cda0da5fdc96b93954c279dff75de94cac929f00a3ca0301351b7a",
         "openDecklists": true,
         "viewer": 0,
         "round": 5,
@@ -165,7 +165,7 @@
       "observation": {
         "engineSemver": "0.1.0",
         "formatId": "zero-margin-only-v1",
-        "formatHash": "a5551821a8f0fbe6265c4019f2675559402d36d52364594afc7fe02b6395d22b",
+        "formatHash": "b6575aa5f0cda0da5fdc96b93954c279dff75de94cac929f00a3ca0301351b7a",
         "openDecklists": true,
         "viewer": 0,
         "round": 5,
@@ -310,7 +310,7 @@
       "observation": {
         "engineSemver": "0.1.0",
         "formatId": "zero-margin-only-v1",
-        "formatHash": "a5551821a8f0fbe6265c4019f2675559402d36d52364594afc7fe02b6395d22b",
+        "formatHash": "b6575aa5f0cda0da5fdc96b93954c279dff75de94cac929f00a3ca0301351b7a",
         "openDecklists": true,
         "viewer": 0,
         "round": 5,
@@ -454,7 +454,7 @@
       "observation": {
         "engineSemver": "0.1.0",
         "formatId": "zero-margin-only-v1",
-        "formatHash": "a5551821a8f0fbe6265c4019f2675559402d36d52364594afc7fe02b6395d22b",
+        "formatHash": "b6575aa5f0cda0da5fdc96b93954c279dff75de94cac929f00a3ca0301351b7a",
         "openDecklists": true,
         "viewer": 0,
         "round": 5,
@@ -595,7 +595,7 @@
       "observation": {
         "engineSemver": "0.1.0",
         "formatId": "zero-margin-only-v1",
-        "formatHash": "a5551821a8f0fbe6265c4019f2675559402d36d52364594afc7fe02b6395d22b",
+        "formatHash": "b6575aa5f0cda0da5fdc96b93954c279dff75de94cac929f00a3ca0301351b7a",
         "openDecklists": true,
         "viewer": 0,
         "round": 5,

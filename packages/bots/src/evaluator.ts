@@ -38,7 +38,7 @@ function unitBoardValue(unit: UnitInstance, format: CompiledFormat): number {
   const elusiveVal = unitHasKeyword(unit, "ELUSIVE", format) ? 0.9 : 0;
   const saboteurVal = unitHasKeyword(unit, "SABOTEUR", format) ? 0.8 : 0;
   const overwhelmVal = unitHasKeyword(unit, "OVERWHELM", format) ? 0.6 : 0;
-  const readyVal = !unit.exhausted ? 0.8 : 0;
+  const readyVal = !unit.exhausted ? 0.4 + effectiveAtk * 0.25 : 0;
 
   return (
     effectiveAtk * 1.1 +
@@ -97,17 +97,26 @@ export function evaluateState(
   if (!me.directorInCommand) directorScore += 3.5;
   if (!opp.directorInCommand) directorScore -= 3.5;
 
-  // 4. Resource & card advantage (tapering after 7 resources)
+  // 4. Resource & card advantage (tapering after 7 resources) + active-round ready-resource tempo
   const resScore =
     (effectiveResources(me.totalResources) - effectiveResources(opp.totalResources)) * 1.4;
   const handScore = (me.hand.length - opp.hand.length) * 1.1;
+  let tempoResScore = 0;
+  if (state.phase === "ACTION" || state.phase === "PENDING_AMBUSH") {
+    const myTempoRes =
+      me.hand.length > 0 ? Math.min(me.readyResources, me.hand.length * 2) * 0.35 : 0;
+    const oppTempoRes =
+      opp.hand.length > 0 ? Math.min(opp.readyResources, opp.hand.length * 2) * 0.35 : 0;
+    tempoResScore = myTempoRes - oppTempoRes;
+  }
 
   // 5. Priority bonus (+1.25 to the player holding or having claimed Priority)
   const priorityHolder =
     state.priorityClaimedBy !== null ? state.priorityClaimedBy : state.priorityPlayer;
   const priorityScore = priorityHolder === perspective ? 1.25 : -1.25;
 
-  const rawScore = hpScore + boardScore + directorScore + resScore + handScore + priorityScore;
+  const rawScore =
+    hpScore + boardScore + directorScore + resScore + handScore + tempoResScore + priorityScore;
   const squashed = Math.tanh(rawScore / SCORE_SCALE);
 
   if (squashed >= NON_TERMINAL_CLAMP) return NON_TERMINAL_CLAMP;

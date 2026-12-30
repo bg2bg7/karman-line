@@ -910,7 +910,6 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "commandAction": {
       "timing": "COMMAND_ACTION",
       "cost": {
-        "resourceCost": 1,
         "exhaustDirector": true
       },
       "effects": [
@@ -1259,35 +1258,17 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "atk": 5,
     "hp": 5,
     "primitives": [
+      "AMBUSH",
       "OVERWHELM"
     ],
     "trigger": {
       "timing": "ON_PLAY",
-      "targetSlots": [
-        {
-          "slot": 0,
-          "scope": "ENEMY_UNIT"
-        },
-        {
-          "slot": 1,
-          "scope": "FRIENDLY_UNIT"
-        }
-      ],
       "effects": [
         {
           "op": "DEAL_DAMAGE",
           "amount": 2,
           "target": {
-            "kind": "SLOT",
-            "slot": 0
-          }
-        },
-        {
-          "op": "DEAL_DAMAGE",
-          "amount": 1,
-          "target": {
-            "kind": "SLOT",
-            "slot": 1
+            "kind": "FRIENDLY_COLONY"
           }
         }
       ]
@@ -2513,7 +2494,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
           "slot": 0,
           "scope": "ENEMY_UNIT",
           "filter": {
-            "maxCost": 2
+            "maxCost": 3
           }
         }
       ],
@@ -2607,7 +2588,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
   {
     "id": "SUB-07",
     "cardType": "EVENT",
-    "cost": 3,
+    "cost": 2,
     "aspects": [
       "SUBVERSION"
     ],
@@ -2668,7 +2649,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
   {
     "id": "SUB-09",
     "cardType": "EVENT",
-    "cost": 2,
+    "cost": 1,
     "aspects": [
       "SUBVERSION"
     ],
@@ -2733,13 +2714,15 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "arena": "SURFACE",
     "atk": 3,
     "hp": 3,
-    "primitives": [],
+    "primitives": [
+      "SABOTEUR"
+    ],
     "trigger": {
       "timing": "ON_PLAY",
       "effects": [
         {
           "op": "EXHAUST_ENEMY_RES",
-          "count": 1
+          "count": 2
         }
       ]
     }
@@ -2765,8 +2748,8 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
           "slot": 0,
           "scope": "ENEMY_UNIT",
           "filter": {
-            "maxCost": 3,
-            "exhaustedOnly": true
+            "excludeDirector": true,
+            "maxCost": 4
           }
         }
       ],
@@ -2790,8 +2773,8 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "DOMINION"
     ],
     "arena": "ORBITAL",
-    "atk": 5,
-    "hp": 5,
+    "atk": 6,
+    "hp": 6,
     "primitives": [
       "AMBUSH",
       "SABOTEUR"
@@ -3555,7 +3538,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "KIN-13",
     "name": "Slag-Furnace Dreadnought",
     "polity": "DROP_FOUNDRIES",
-    "rulesText": "Breach. On Play: Deal 2 damage to an enemy unit and 1 damage to a friendly unit.",
+    "rulesText": "Hot-Drop, Breach. On Play: Deal 2 damage to your Colony.",
     "flavorText": "Built from a stripped ISV Meridian cargo truss. Its exhaust plume still clears everything within four hundred meters of the docking ring.",
     "draftTier": "RARE",
     "artPrompt": "Massive orbital smelter-barge armed with dual mass-driver cannons and glowing cherry-red radiator wings",
@@ -4105,7 +4088,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "SUB-02",
     "name": "Spoofed Transponder Pod",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "On Play: Exhaust an enemy unit with Cost 2 or less.",
+    "rulesText": "On Play: Exhaust an enemy unit with Cost 3 or less.",
     "flavorText": "Broadcasts a valid Meridian calibration hash until it closes inside four hundred meters, leaving the receiving turret two seconds to decide whether to shoot its own weather buoy.",
     "draftTier": "COMMON",
     "artPrompt": "Repainted orbital cargo canister fitted with jury-rigged ECM dipole antennae and false Audit ID stencils",
@@ -4195,7 +4178,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "SUB-11",
     "name": "Conduit Saboteur",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "On Play: Exhaust 1 ready enemy resource.",
+    "rulesText": "Bypass. On Play: Exhaust up to 2 ready enemy resources.",
     "flavorText": "One forty-gram thermite puck on a trunk bus drops an entire substation offline for six hours while the Grid argues over which crew owns the repair ticket.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Cloaked sapper crouching beside a high-voltage colony power trunk clamping a timed cutting charge",
@@ -4205,7 +4188,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "SUB-12",
     "name": "Hijacked Tug",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "Bypass. On Play: Return an exhausted enemy unit costing 3 or less to its owner's hand.",
+    "rulesText": "Bypass. On Play: Return an enemy non-Director unit costing 4 or less to its owner's hand.",
     "flavorText": "Repainted inside a glacial hangar before the main bell finished cooling. The original owner is still paying insurance on it.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Re-welded orbital salvage tug with scorched registry plates and heavy magnetic grapple arms",
@@ -4705,7 +4688,7 @@ export const ZERO_MARGIN_MANIFEST: SetManifest = {
   "setId": "zero-margin-v0.1.0-draft",
   "name": "Zero Margin (v0.1 Draft)",
   "engineSemver": "0.1.0",
-  "mechHash": "8cef513c6f98d3d008fb53823ee4fadf38a1b99bd934549b43ce3d23db301e23",
+  "mechHash": "81d3eec586b5fdfe19f15fa42595bbc51d42ebdb3139ee4284c94bb009bbb6f9",
   "cardCount": 120,
   "locked": false
 };
@@ -4724,7 +4707,7 @@ export const ZERO_MARGIN_FORMAT: FormatManifest = {
     "fatigueDamage": 3
   },
   "setMechHashes": {
-    "zero-margin-v0.1.0-draft": "8cef513c6f98d3d008fb53823ee4fadf38a1b99bd934549b43ce3d23db301e23"
+    "zero-margin-v0.1.0-draft": "81d3eec586b5fdfe19f15fa42595bbc51d42ebdb3139ee4284c94bb009bbb6f9"
   },
-  "formatHash": "30f793693aee90c7499bff4c3725b48b03db69dbebcbb819136a3db85c606e37"
+  "formatHash": "47071014626c05edcd789e45da23bfc105717db29e010adc37e3381e425aef74"
 };

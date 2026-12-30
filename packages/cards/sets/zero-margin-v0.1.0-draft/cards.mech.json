@@ -907,8 +907,7 @@
     "commandAction": {
       "timing": "COMMAND_ACTION",
       "cost": {
-        "exhaustDirector": true,
-        "resourceCost": 1
+        "exhaustDirector": true
       },
       "effects": [
         {
@@ -1256,35 +1255,17 @@
     "atk": 5,
     "hp": 5,
     "primitives": [
+      "AMBUSH",
       "OVERWHELM"
     ],
     "trigger": {
       "timing": "ON_PLAY",
-      "targetSlots": [
-        {
-          "slot": 0,
-          "scope": "ENEMY_UNIT"
-        },
-        {
-          "slot": 1,
-          "scope": "FRIENDLY_UNIT"
-        }
-      ],
       "effects": [
         {
           "op": "DEAL_DAMAGE",
           "amount": 2,
           "target": {
-            "kind": "SLOT",
-            "slot": 0
-          }
-        },
-        {
-          "op": "DEAL_DAMAGE",
-          "amount": 1,
-          "target": {
-            "kind": "SLOT",
-            "slot": 1
+            "kind": "FRIENDLY_COLONY"
           }
         }
       ]
@@ -2510,7 +2491,7 @@
           "slot": 0,
           "scope": "ENEMY_UNIT",
           "filter": {
-            "maxCost": 2
+            "maxCost": 3
           }
         }
       ],
@@ -2604,7 +2585,7 @@
   {
     "id": "SUB-07",
     "cardType": "EVENT",
-    "cost": 3,
+    "cost": 2,
     "aspects": [
       "SUBVERSION"
     ],
@@ -2665,7 +2646,7 @@
   {
     "id": "SUB-09",
     "cardType": "EVENT",
-    "cost": 2,
+    "cost": 1,
     "aspects": [
       "SUBVERSION"
     ],
@@ -2730,13 +2711,15 @@
     "arena": "SURFACE",
     "atk": 3,
     "hp": 3,
-    "primitives": [],
+    "primitives": [
+      "SABOTEUR"
+    ],
     "trigger": {
       "timing": "ON_PLAY",
       "effects": [
         {
           "op": "EXHAUST_ENEMY_RES",
-          "count": 1
+          "count": 2
         }
       ]
     }
@@ -2762,8 +2745,8 @@
           "slot": 0,
           "scope": "ENEMY_UNIT",
           "filter": {
-            "exhaustedOnly": true,
-            "maxCost": 3
+            "excludeDirector": true,
+            "maxCost": 4
           }
         }
       ],
@@ -2787,8 +2770,8 @@
       "DOMINION"
     ],
     "arena": "ORBITAL",
-    "atk": 5,
-    "hp": 5,
+    "atk": 6,
+    "hp": 6,
     "primitives": [
       "AMBUSH",
       "SABOTEUR"

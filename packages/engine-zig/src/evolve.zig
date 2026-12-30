@@ -1213,3 +1213,190 @@ fn printAndSaveReport(
     });
     std.debug.print("Saved evolve-report.md & evolve-report.json\n", .{});
 }
+
+const FocusDeckJson = struct {
+    name: []const u8,
+    isFocus: bool,
+    colony: []const u8,
+    director: []const u8,
+    cards: [][]const u8,
+};
+
+fn cardIdToNumId(id: []const u8) u16 {
+    for (0..cd.NUM_CARDS) |i| {
+        if (std.mem.eql(u8, cd.CARDS[i].id, id)) return @intCast(i);
+    }
+    return 0;
+}
+
+pub fn runFocusTest(alloc: std.mem.Allocator, json_path: []const u8, seeds_per_pair: u32, max_iters: u32) !void {
+    const data = try std.fs.cwd().readFileAlloc(alloc, json_path, 8 * 1024 * 1024);
+    defer alloc.free(data);
+    const parsed = try std.json.parseFromSlice([]FocusDeckJson, alloc, data, .{ .ignore_unknown_fields = true });
+    defer parsed.deinit();
+
+    const n = parsed.value.len;
+    var decks = try alloc.alloc(t.DeckConfig, n);
+    defer alloc.free(decks);
+    var is_focus = try alloc.alloc(bool, n);
+    defer alloc.free(is_focus);
+
+    for (parsed.value, 0..) |d, i| {
+        var main_deck: [DECK_SIZE]u16 = undefined;
+        for (0..DECK_SIZE) |ci| {
+            main_deck[ci] = cardIdToNumId(d.cards[ci]);
+        }
+        decks[i] = .{
+            .name = d.name,
+            .colony_num_id = cardIdToNumId(d.colony),
+            .director_num_id = cardIdToNumId(d.director),
+            .main_deck = main_deck,
+        };
+        is_focus[i] = d.isFocus;
+    }
+
+    const FocusJob = struct {
+        a: usize,
+        b: usize,
+        deck_a: t.DeckConfig,
+        deck_b: t.DeckConfig,
+        seeds: u32,
+        base_seed: u32,
+        max_iters: u32,
+    };
+    const FocusRes = struct {
+        wins_a: u32 = 0,
+        wins_b: u32 = 0,
+        tel: *Telemetry = undefined,
+    };
+
+    var job_list = std.ArrayList(FocusJob).init(alloc);
+    defer job_list.deinit();
+
+    var pair_idx: u32 = 0;
+    for (0..n) |a| {
+        var b = a + 1;
+        while (b < n) : (b += 1) {
+            if (!is_focus[a] and !is_focus[b]) continue;
+            try job_list.append(.{
+                .a = a,
+                .b = b,
+                .deck_a = decks[a],
+                .deck_b = decks[b],
+                .seeds = seeds_per_pair,
+                .base_seed = 400000 +% pair_idx *% 1009,
+                .max_iters = max_iters,
+            });
+            pair_idx += 1;
+        }
+    }
+
+    var results = try alloc.alloc(FocusRes, job_list.items.len);
+    defer alloc.free(results);
+
+    var pool: std.Thread.Pool = undefined;
+    try pool.init(.{ .allocator = alloc });
+    defer pool.deinit();
+
+    const worker = struct {
+        fn run(job: FocusJob, out: *FocusRes, a: std.mem.Allocator) void {
+            const ws = a.create(hybrid.HybridWorkspace) catch return;
+            defer a.destroy(ws);
+            ws.* = .{};
+            const tel = a.create(Telemetry) catch return;
+            tel.* = .{};
+            var wa: u32 = 0;
+            var wb: u32 = 0;
+            var s: u32 = 0;
+            while (s < job.seeds) : (s += 1) {
+                const seed = job.base_seed +% s *% 31;
+                if (playHybridGameWithTelemetry(ws, &job.deck_a, &job.deck_b, seed, job.max_iters, tel)) |w| {
+                    if (w == 0) wa += 1 else wb += 1;
+                }
+                if (playHybridGameWithTelemetry(ws, &job.deck_b, &job.deck_a, seed, job.max_iters, tel)) |w| {
+                    if (w == 1) wa += 1 else wb += 1;
+                }
+            }
+            out.* = .{ .wins_a = wa, .wins_b = wb, .tel = tel };
+        }
+    };
+
+    var timer = try std.time.Timer.start();
+    var wg: std.Thread.WaitGroup = .{};
+    for (job_list.items, 0..) |job, i| {
+        pool.spawnWg(&wg, worker.run, .{ job, &results[i], alloc });
+    }
+    pool.waitAndWork(&wg);
+
+    const global_tel = try alloc.create(Telemetry);
+    defer alloc.destroy(global_tel);
+    global_tel.* = .{};
+
+    var deck_wins = try alloc.alloc(u32, n);
+    defer alloc.free(deck_wins);
+    var deck_games = try alloc.alloc(u32, n);
+    defer alloc.free(deck_games);
+    @memset(deck_wins, 0);
+    @memset(deck_games, 0);
+
+    for (job_list.items, 0..) |job, i| {
+        deck_wins[job.a] += results[i].wins_a;
+        deck_games[job.a] += results[i].wins_a + results[i].wins_b;
+        deck_wins[job.b] += results[i].wins_b;
+        deck_games[job.b] += results[i].wins_a + results[i].wins_b;
+        global_tel.mergeFrom(results[i].tel);
+        alloc.destroy(results[i].tel);
+    }
+
+    const elapsed_s = @as(f64, @floatFromInt(timer.read())) / 1e9;
+    std.debug.print("\n=== TARGETED HYBRID TEST ({d} games, {d} pairs, {d} iters) in {d:.2}s ({d:.1} g/s) ===\n", .{
+        global_tel.total_games,
+        job_list.items.len,
+        max_iters,
+        elapsed_s,
+        @as(f64, @floatFromInt(global_tel.total_games)) / elapsed_s,
+    });
+
+    std.debug.print("\n--- FOCUS DECK STANDINGS ---\n", .{});
+    for (0..n) |i| {
+        if (!is_focus[i]) continue;
+        const wr = if (deck_games[i] > 0) @as(f64, @floatFromInt(deck_wins[i])) * 100.0 / @as(f64, @floatFromInt(deck_games[i])) else 0.0;
+        std.debug.print("  {s: <36} {d: >3}-{d: <3} ({d: >5.1}%)\n", .{
+            decks[i].name,
+            deck_wins[i],
+            deck_games[i] - deck_wins[i],
+            wr,
+        });
+    }
+
+    std.debug.print("\n--- TARGET CARD TELEMETRY (KIN-13, SUB-12, SUB-09, SUB-11) ---\n", .{});
+    const focus_ids = [_][]const u8{ "KIN-13", "SUB-12", "SUB-09", "SUB-11" };
+    for (focus_ids) |fid| {
+        const cid = cardIdToNumId(fid);
+        const cs = global_tel.cards[cid];
+        const oh_wr = if (cs.oh_games > 0) @as(f64, @floatFromInt(cs.oh_wins)) * 100.0 / @as(f64, @floatFromInt(cs.oh_games)) else 0.0;
+        const not_oh_g = if (cs.in_deck_games > cs.oh_games) cs.in_deck_games - cs.oh_games else 0;
+        const not_oh_w = if (cs.in_deck_wins > cs.oh_wins) cs.in_deck_wins - cs.oh_wins else 0;
+        const not_oh_wr = if (not_oh_g > 0) @as(f64, @floatFromInt(not_oh_w)) * 100.0 / @as(f64, @floatFromInt(not_oh_g)) else 0.0;
+
+        const dr_wr = if (cs.drawn_games > 0) @as(f64, @floatFromInt(cs.drawn_wins)) * 100.0 / @as(f64, @floatFromInt(cs.drawn_games)) else 0.0;
+        const nd_g = if (cs.in_deck_games > cs.drawn_games) cs.in_deck_games - cs.drawn_games else 0;
+        const nd_w = if (cs.in_deck_wins > cs.drawn_wins) cs.in_deck_wins - cs.drawn_wins else 0;
+        const nd_wr = if (nd_g > 0) @as(f64, @floatFromInt(nd_w)) * 100.0 / @as(f64, @floatFromInt(nd_g)) else 0.0;
+
+        const pl_wr = if (cs.played_games > 0) @as(f64, @floatFromInt(cs.played_wins)) * 100.0 / @as(f64, @floatFromInt(cs.played_games)) else 0.0;
+
+        std.debug.print("  {s} | InDeck n={d: >4} | OH {d: >5.1}% (IWD {d: >5.1}pp, n={d: >3}) | Drawn {d: >5.1}% (IWD {d: >5.1}pp, n={d: >4}) | Played {d: >5.1}% (n={d: >4})\n", .{
+            fid,
+            cs.in_deck_games,
+            oh_wr,
+            oh_wr - not_oh_wr,
+            cs.oh_games,
+            dr_wr,
+            dr_wr - nd_wr,
+            cs.drawn_games,
+            pl_wr,
+            cs.played_games,
+        });
+    }
+}
