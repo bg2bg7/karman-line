@@ -56,6 +56,7 @@ export const TOKEN_CARDS_FULL: readonly CardFull[] = TOKEN_CARDS.map((tok) =>
         rulesText: "Surface Token Unit.",
         flavorText:
           "Printed in ten minutes from recycled basalt-fiber filament and a salvage stepper motor.",
+        artAsset: "assets/generated/TOK-DRONE.webp",
       }
     : {
         ...tok,
@@ -64,6 +65,7 @@ export const TOKEN_CARDS_FULL: readonly CardFull[] = TOKEN_CARDS.map((tok) =>
         rulesText: "Orbital Token Unit.",
         flavorText:
           "Cube-frame relay bus kicked off an upper-stage rail with forty watts of solar foil.",
+        artAsset: "assets/generated/TOK-MICROSAT.webp",
       },
 );
 

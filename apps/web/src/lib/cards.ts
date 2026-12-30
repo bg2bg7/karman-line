@@ -62,6 +62,7 @@ export const DRONE_TOKEN_FULL: CardFull = {
   polity: "COLONIAL_BASELINE",
   rulesText: "Token Unit (Surface).",
   flavorText: "Expendable autonomous chassis fabricated from regolith slurry.",
+  artAsset: "assets/generated/TOK-DRONE.webp",
 };
 
 export const MICROSAT_TOKEN_FULL: CardFull = {
@@ -77,6 +78,7 @@ export const MICROSAT_TOKEN_FULL: CardFull = {
   polity: "COLONIAL_BASELINE",
   rulesText: "Token Unit (Orbital).",
   flavorText: "CubeSat swarm node relaying fire-control telemetry.",
+  artAsset: "assets/generated/TOK-MICROSAT.webp",
 };
 
 export const CARD_BY_ID: ReadonlyMap<string, CardFull> = new Map<string, CardFull>([
