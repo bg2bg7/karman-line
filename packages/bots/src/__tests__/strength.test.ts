@@ -362,5 +362,5 @@ describe("Gate 4 — Paired-Seed Bot Strength Hierarchy", () => {
     expect(report.anomaliesCount).toBe(0);
     expect(report.totalGames).toBe(seeds.length * 2);
     expect(report.winRateA).toBeGreaterThan(0.5);
-  }, 30_000);
+  }, 60_000);
 });

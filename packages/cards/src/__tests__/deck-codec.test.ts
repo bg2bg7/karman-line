@@ -69,11 +69,14 @@ describe("Hashed Deck Export & Rules-Drift Verification", () => {
     });
     expect(dirDrift?.expectedHash).not.toBe(dirDrift?.currentHash);
 
+    const expectedKinQty = starter.mainDeck.filter((id) => id === "KIN-04").length;
+    expect(expectedKinQty).toBeGreaterThan(0);
+
     const kinDrift = result.driftedCards.find((d) => d.id === "KIN-04");
     expect(kinDrift).toMatchObject({
       id: "KIN-04",
       slot: "MAIN",
-      qty: 3,
+      qty: expectedKinQty,
       reason: "RULES_CHANGED",
     });
     expect(kinDrift?.currentHash).toBe(
