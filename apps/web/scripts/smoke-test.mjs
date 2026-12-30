@@ -169,23 +169,34 @@ async function run() {
     assert(Boolean(decksHeading && decksHeading.trim().length > 0), "/decks did not render heading");
     console.log(`[Gate 5] Verified /rules (8 TOC anchors, ${chipCount} CardChips, hover SVG, mobile TOC) and /decks`);
 
-    // 5. Mount /play, verify interactive staging + Undo/Cancel + Action Space drawer, and complete Round 1 -> Round 2
+    // 5. Mount /play at 1920x1080, verify Right Rail tabs, staging, Round 1 -> Round 2, and 6-unit/7-hand stress at 1920x1080 & 2560x1440
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto(`${baseUrl}/play`, { waitUntil: "networkidle" });
     await page.waitForSelector('[data-testid="play-table"]', { timeout: 10000 });
-    await page.waitForSelector('[data-testid="drawer-actions-btn"]', { timeout: 10000 });
+    await page.waitForSelector('[data-testid="tab-actions"]', { timeout: 10000 });
 
-    // Verify Action Space drawer opens and shows raw legal actions, then close with Escape
-    await page.locator('[data-testid="drawer-actions-btn"]').click();
-    await page.waitForSelector('[data-testid="play-drawer-actions"]', { timeout: 5000 });
+    // Verify Right Rail Actions tab displays raw legal actions (no modal drawer needed)
+    await page.locator('[data-testid="tab-actions"]').click();
+    await page.waitForSelector('[data-testid="actions-panel"]', { timeout: 5000 });
     const rawActionCount = await page.locator('[data-testid="legal-action-btn"]').count();
-    assert(rawActionCount > 0, `Expected Action Space drawer to show legal actions, found ${rawActionCount}`);
+    assert(rawActionCount > 0, `Expected Actions tab to show legal actions, found ${rawActionCount}`);
+    await page.locator('[data-testid="tab-manifest"]').click();
+    await page.waitForSelector('[data-testid="opp-manifest-panel"]', { timeout: 5000 });
+
+    // Verify Setup & Puzzles drawer opens and closes on Escape
+    await page.locator('[data-testid="drawer-setup-btn"]').click();
+    await page.waitForSelector('[data-testid="play-drawer-setup"]', { timeout: 5000 });
     await page.keyboard.press("Escape");
+    assert((await page.locator('[data-testid="play-drawer-setup"]').count()) === 0, "Setup drawer should close on Escape");
 
     // Verify interactive partial-mulligan staging + Undo/Clear
     await page.locator('[data-testid="hand-card-0"]').click();
     await page.waitForSelector('[data-testid="action-staging-bar"]', { timeout: 5000 });
     await page.locator('[data-testid="staging-undo-btn"]').click();
     assert((await page.locator('[data-testid="action-staging-bar"]').count()) === 0, "Expected Undo to clear 1-card mulligan selection");
+
+    // Switch Bot Speed to Instant for fast deterministic Round 1 -> Round 2 verification
+    await page.locator('[data-testid="bot-speed-toggle"]').click();
 
     let actionsTaken = 0;
     let reachedRound2 = false;
@@ -207,7 +218,7 @@ async function run() {
         if ((await keepBtn.count()) > 0) {
           await keepBtn.click();
           actionsTaken++;
-          await page.waitForTimeout(120);
+          await page.waitForTimeout(100);
           continue;
         }
       }
@@ -219,7 +230,7 @@ async function run() {
           await page.locator('[data-testid="hand-card-1"]').click();
           await confirmBtn.click();
           actionsTaken++;
-          await page.waitForTimeout(120);
+          await page.waitForTimeout(100);
           continue;
         }
       }
@@ -241,25 +252,184 @@ async function run() {
       }
 
       if (!clicked) {
-        // Fallback: check if waiting for bot or open Action Space drawer for discard/etc.
         const firstPlayableHand = page.locator(".play-hand-card.playable").first();
         if ((await firstPlayableHand.count()) > 0) {
           await firstPlayableHand.click();
           clicked = true;
         } else {
-          await page.waitForTimeout(150);
+          await page.waitForTimeout(120);
           continue;
         }
       }
 
       actionsTaken++;
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(100);
     }
 
     assert(reachedRound2, `Did not complete Round 1 within ${maxSteps} steps (actionsTaken=${actionsTaken})`);
+
+    // 6. Stress-test 6 units in one arena + 7 cards in hand at BOTH 1920x1080 and 2560x1440
+    const puzzlesJson = JSON.parse(
+      readFileSync(path.resolve(__dirname, "../../../packages/bots/src/puzzles/zero-margin-puzzles.json"), "utf8"),
+    );
+    const baseObs = structuredClone(puzzlesJson.puzzles[0].observation);
+    const mkUnit = (uid, cardNumId, opts = {}) => ({
+      uid,
+      cardNumId,
+      damage: opts.damage ?? 0,
+      plusOneCounters: opts.plusOneCounters ?? 0,
+      tempAtkMod: 0,
+      tempHpMod: 0,
+      tempKeywordsMask: 0,
+      tempArmorMod: opts.tempArmorMod ?? 0,
+      hasShield: opts.hasShield ?? false,
+      exhausted: opts.exhausted ?? false,
+      enteredRound: 4,
+    });
+    const surfaceUnitIds = [33, 35, 37, 42, 43, 47];
+    const oppSurfaceIds = [4, 6, 8, 13, 15, 18];
+    const stressObs = {
+      ...baseObs,
+      round: 6,
+      phase: "ACTION",
+      activePlayer: 0,
+      priorityPlayer: 0,
+      self: {
+        ...baseObs.self,
+        colonyDamage: 7,
+        directorExhausted: false,
+        directorDeployCount: 0,
+        totalResources: 7,
+        readyResources: 6,
+        capacitor: 1,
+        hasDeltaVCell: true,
+        hand: [33, 35, 37, 39, 40, 42, 45],
+        resourcedCardNumIds: [33, 33, 35, 37, 39, 40, 42],
+        orbital: [
+          mkUnit(201, 110, { hasShield: true }),
+          mkUnit(202, 45, { damage: 1, exhausted: true, tempArmorMod: 1 }),
+        ],
+        surface: [
+          mkUnit(101, surfaceUnitIds[0], { hasShield: true }),
+          mkUnit(102, surfaceUnitIds[1], { damage: 1, plusOneCounters: 1, tempArmorMod: 1 }),
+          mkUnit(103, surfaceUnitIds[2], { damage: 2, exhausted: true }),
+          mkUnit(104, surfaceUnitIds[3]),
+          mkUnit(105, surfaceUnitIds[4], { damage: 1, hasShield: true }),
+          mkUnit(106, surfaceUnitIds[5], { exhausted: true }),
+        ],
+      },
+      opponent: {
+        ...baseObs.opponent,
+        colonyDamage: 12,
+        totalResources: 6,
+        readyResources: 4,
+        capacitor: 1,
+        handCount: 5,
+        resourcedCardNumIds: [4, 4, 6, 8, 13, 15],
+        orbital: [
+          mkUnit(301, 7, { hasShield: true, exhausted: true }),
+        ],
+        surface: [
+          mkUnit(302, oppSurfaceIds[0], { damage: 1, hasShield: true }),
+          mkUnit(303, oppSurfaceIds[1], { exhausted: true }),
+          mkUnit(304, oppSurfaceIds[2]),
+          mkUnit(305, oppSurfaceIds[3], { damage: 2 }),
+          mkUnit(306, oppSurfaceIds[4], { exhausted: true }),
+          mkUnit(307, oppSurfaceIds[5]),
+        ],
+      },
+    };
+
+    await page.evaluate((o) => window.__KL_LOAD_OBSERVATION__(o), stressObs);
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('[data-testid="arena-surface-self"] .unit-board-tile').length === 6 &&
+        document.querySelectorAll('[data-testid="play-hand-dock"] .play-hand-card').length === 7,
+      undefined,
+      { timeout: 10000 },
+    );
+
+    // Verify Live Combat Math Preview pill appears when selecting a ready attacker and hovering a legal enemy unit
+    await page.locator('[data-testid="arena-surface-self"] .unit-board-tile.can-attack').first().click();
+    await page.waitForTimeout(80);
+    await page.locator('[data-testid="arena-surface-opp"] .unit-board-tile.valid-target').first().hover();
+    await page.waitForSelector('[data-testid="combat-math-pill"]', { timeout: 5000 });
+    if (process.env.SAVE_SCREENSHOTS) {
+      await page.screenshot({ path: `${process.env.SAVE_SCREENSHOTS}/play-1080p-combat.png` });
+    }
+    await page.keyboard.press("Escape");
+
+    for (const vp of [
+      { width: 1920, height: 1080 },
+      { width: 2560, height: 1440 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.waitForTimeout(150);
+
+      if (process.env.SAVE_SCREENSHOTS) {
+        await page.screenshot({ path: `${process.env.SAVE_SCREENSHOTS}/play-${vp.width}x${vp.height}.png` });
+      }
+
+      const metrics = await page.evaluate(() => {
+        const doc = document.documentElement;
+        const arena = document.querySelector('[data-testid="arena-surface-self"]');
+        const arenaRect = arena.getBoundingClientRect();
+        const tiles = Array.from(arena.querySelectorAll(".unit-board-tile")).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+        });
+        const handCards = Array.from(document.querySelectorAll('[data-testid="play-hand-dock"] .play-hand-card')).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        });
+        return {
+          innerWidth: window.innerWidth,
+          innerHeight: window.innerHeight,
+          scrollWidth: doc.scrollWidth,
+          scrollHeight: doc.scrollHeight,
+          arenaRect: { left: arenaRect.left, right: arenaRect.right, top: arenaRect.top, bottom: arenaRect.bottom },
+          tiles,
+          handCards,
+        };
+      });
+
+      assert(
+        metrics.scrollHeight <= metrics.innerHeight && metrics.scrollWidth <= metrics.innerWidth,
+        `Scrollbars detected at ${vp.width}x${vp.height}: scroll=${metrics.scrollWidth}x${metrics.scrollHeight}, inner=${metrics.innerWidth}x${metrics.innerHeight}`,
+      );
+      assert(metrics.tiles.length === 6, `Expected 6 surface tiles at ${vp.width}x${vp.height}, got ${metrics.tiles.length}`);
+      const rowDelta = Math.abs(metrics.tiles[0].top - metrics.tiles[5].top);
+      assert(
+        rowDelta < 2,
+        `6 tiles wrapped onto multiple rows at ${vp.width}x${vp.height}: tile[0].top=${metrics.tiles[0].top}, tile[5].top=${metrics.tiles[5].top}`,
+      );
+      for (let i = 0; i < metrics.tiles.length; i++) {
+        const t = metrics.tiles[i];
+        const a = metrics.arenaRect;
+        assert(
+          t.left >= a.left - 0.5 &&
+            t.right <= a.right + 0.5 &&
+            t.top >= a.top - 0.5 &&
+            t.bottom <= a.bottom + 0.5,
+          `Tile #${i} clipped outside arena at ${vp.width}x${vp.height}: tile=${JSON.stringify(t)}, arena=${JSON.stringify(a)}`,
+        );
+      }
+      assert(metrics.handCards.length === 7, `Expected 7 hand cards at ${vp.width}x${vp.height}, got ${metrics.handCards.length}`);
+      for (let i = 0; i < metrics.handCards.length; i++) {
+        const c = metrics.handCards[i];
+        assert(
+          c.left >= -0.5 && c.right <= metrics.innerWidth + 0.5 && c.bottom <= metrics.innerHeight + 0.5,
+          `Hand card #${i} clipped outside viewport at ${vp.width}x${vp.height}: ${JSON.stringify(c)}`,
+        );
+      }
+      console.log(
+        `[Gate 5] Verified ${vp.width}x${vp.height}: 0 scrollbars, 6/6 single-row tiles (w=${metrics.tiles[0].width.toFixed(1)}px, deltaY=${rowDelta.toFixed(2)}px, 0 clipping), 7/7 hand cards`,
+      );
+    }
+
     assert(consoleErrors.length === 0, `Console errors detected:\n${consoleErrors.join("\n")}`);
     assert(pageErrors.length === 0, `Page errors detected:\n${pageErrors.join("\n")}`);
-    console.log(`[Gate 5] Verified /play interactive tabletop + Action Space drawer completed Round 1 -> Round 2 (${actionsTaken} human actions, 0 console/page errors)`);
+    console.log(`[Gate 5] Verified /play 1080p+ desktop overhaul completed Round 1 -> Round 2 (${actionsTaken} human actions, 0 console/page errors)`);
   } finally {
     await browser.close();
     server.close();

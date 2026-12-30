@@ -5,6 +5,7 @@ import {
   determinizeObservation,
   GreedyHeuristicBot,
   HybridIsmctsBot,
+  proveBallisticLock,
   RandomBot,
   type BotAgent,
 } from "@game/bots";
@@ -32,7 +33,9 @@ import {
 } from "@game/engine";
 import type {
   ActionLogEntry,
+  BallisticLockAlert,
   BotKind,
+  BotSpeed,
   ReplayVerificationInfo,
   WorkerInboundMessage,
   WorkerOutboundMessage,
@@ -49,11 +52,20 @@ const FORMAT: CompiledFormat = compileFormat({
 
 const META_BY_ID = new Map<string, CardMeta>(ZERO_MARGIN_META.map((m) => [m.id, m]));
 
+interface UndoSnapshot {
+  state: GameState;
+  actionHistoryLen: number;
+  actionLogLen: number;
+  botStepCounter: number;
+}
+
 let currentState: GameState | null = null;
 let currentConfig: MatchSetupConfig | null = null;
 let actionHistory: GameAction[] = [];
 let actionLog: ActionLogEntry[] = [];
+let undoStack: UndoSnapshot[] = [];
 let currentBot: BotAgent = new GreedyHeuristicBot();
+let currentBotSpeed: BotSpeed = "paced";
 let botStepCounter = 0;
 let matchGeneration = 0;
 
@@ -254,17 +266,33 @@ function buildActionLogEntry(
   let summary = "";
   let cardId: string | undefined;
   let cardName: string | undefined;
+  let directorFace: "COMMAND" | "DEPLOYED" | undefined;
   let effectText: string | undefined;
   let targets: string[] | undefined;
+  const highlightUidSet = new Set<number>();
+  let highlightColony: PlayerId | undefined;
+
+  // Track newly spawned units on board for visual pulse
+  const prevUidSet = new Set(allUnitsWithOwner(prevState).map((x) => x.unit.uid));
+  for (const nu of allUnitsWithOwner(nextState)) {
+    if (!prevUidSet.has(nu.unit.uid)) {
+      highlightUidSet.add(nu.unit.uid);
+    }
+  }
 
   const extractTargets = (tList?: TargetRef[], optCostUid?: number): string[] | undefined => {
     const list: string[] = [];
     if (optCostUid !== undefined) {
+      highlightUidSet.add(optCostUid);
       const cu = findUnitByUid(prevState, optCostUid);
       list.push(`Cost: ${cu ? cardNameByNum(cu.unit.cardNumId) : `Unit #${optCostUid}`}`);
     }
     if (tList) {
-      for (const t of tList) list.push(formatTargetRefName(prevState, t));
+      for (const t of tList) {
+        if (t.kind === "UNIT") highlightUidSet.add(t.uid);
+        else if (t.kind === "COLONY") highlightColony = t.player;
+        list.push(formatTargetRefName(prevState, t));
+      }
     }
     return list.length > 0 ? list : undefined;
   };
@@ -300,14 +328,22 @@ function buildActionLogEntry(
       break;
     }
     case "ATTACK": {
+      highlightUidSet.add(action.attackerUid);
       const atkEntry = findUnitByUid(prevState, action.attackerUid);
       if (atkEntry) {
         cardId = cardIdByNum(atkEntry.unit.cardNumId);
         cardName = cardNameByNum(atkEntry.unit.cardNumId);
+        const mech = FORMAT.cardsByNumId[atkEntry.unit.cardNumId];
+        if (mech?.cardType === "DIRECTOR") directorFace = "DEPLOYED";
         const meta = cardMetaByNum(atkEntry.unit.cardNumId);
         if (meta?.rulesText && /On Attack|Salvo|Triage|Bypass|Breach/i.test(meta.rulesText)) {
           effectText = meta.rulesText;
         }
+      }
+      if (action.defender.kind === "UNIT") {
+        highlightUidSet.add(action.defender.uid);
+      } else {
+        highlightColony = player === 0 ? 1 : 0;
       }
       const defenderName =
         action.defender.kind === "COLONY"
@@ -321,6 +357,7 @@ function buildActionLogEntry(
     case "ACTIVATE_DIRECTOR": {
       cardId = cardIdByNum(actor.directorCardNumId);
       cardName = cardNameByNum(actor.directorCardNumId);
+      directorFace = "COMMAND";
       const meta = cardMetaByNum(actor.directorCardNumId);
       if (meta?.commandText) effectText = `COMMAND: ${meta.commandText}`;
       targets = extractTargets(action.targets, action.optionalCostUid);
@@ -331,6 +368,7 @@ function buildActionLogEntry(
     case "DEPLOY_DIRECTOR": {
       cardId = cardIdByNum(actor.directorCardNumId);
       cardName = cardNameByNum(actor.directorCardNumId);
+      directorFace = "DEPLOYED";
       const meta = cardMetaByNum(actor.directorCardNumId);
       if (meta?.rulesText) effectText = meta.rulesText;
       summary = `Deployed Director ${cardName}`;
@@ -343,6 +381,7 @@ function buildActionLogEntry(
       summary = "Passed";
       break;
     case "AMBUSH_ATTACK": {
+      highlightUidSet.add(action.defenderUid);
       const defName = formatTargetRefName(prevState, { kind: "UNIT", uid: action.defenderUid });
       const extraTargets = extractTargets(action.targets, action.optionalCostUid);
       targets = [defName, ...(extraTargets ?? [])];
@@ -384,9 +423,12 @@ function buildActionLogEntry(
   };
   if (cardId !== undefined) entry.cardId = cardId;
   if (cardName !== undefined) entry.cardName = cardName;
+  if (directorFace !== undefined) entry.directorFace = directorFace;
   if (effectText !== undefined) entry.effectText = effectText;
   if (targets !== undefined) entry.targets = targets;
   if (results.length > 0) entry.results = results;
+  if (highlightUidSet.size > 0) entry.highlightUids = [...highlightUidSet];
+  if (highlightColony !== undefined) entry.highlightColony = highlightColony;
   return entry;
 }
 
@@ -417,6 +459,22 @@ async function emitLiveState(botThinking: boolean): Promise<void> {
       : [];
   const effectiveCosts = computeHandEffectiveCosts(currentState, 0);
 
+  let ballisticLock: BallisticLockAlert | undefined;
+  if (
+    !botThinking &&
+    currentState.activePlayer === 0 &&
+    (currentState.phase === "ACTION" || currentState.phase === "PENDING_AMBUSH")
+  ) {
+    try {
+      const res = proveBallisticLock(obs, FORMAT, { maxPlies: 5, maxMs: 35 });
+      if (res.isBallisticLock) {
+        ballisticLock = { detected: true, plies: res.winningLine.length };
+      }
+    } catch {
+      // Non-fatal solver guard
+    }
+  }
+
   let terminalStateHash: string | undefined;
   let replayEncoded: string | undefined;
   if (currentState.phase === "GAME_OVER") {
@@ -445,7 +503,9 @@ async function emitLiveState(botThinking: boolean): Promise<void> {
     effectiveCosts,
     actionLog: actionLog.slice(-120),
     botThinking,
+    canUndo: undoStack.length > 0,
   };
+  if (ballisticLock !== undefined) out.ballisticLock = ballisticLock;
   if (terminalStateHash !== undefined) out.terminalStateHash = terminalStateHash;
   if (replayEncoded !== undefined) out.replayEncoded = replayEncoded;
   postMessageOut(out);
@@ -485,15 +545,15 @@ async function runBotLoopIfNeeded(gen: number): Promise<void> {
       currentState.phase !== "GAME_OVER" && currentState.activePlayer === 1;
     await emitLiveState(stillBotTurn);
 
-    // Pace bot actions so the player can read resolving effects on screen
-    if (stillBotTurn) {
+    // Pace bot actions when Bot Speed is 350ms; run zero-delay when Instant
+    if (stillBotTurn && currentBotSpeed === "paced") {
       const isSubstantive =
         chosen.type === "PLAY_CARD" ||
         chosen.type === "ATTACK" ||
         chosen.type === "ACTIVATE_DIRECTOR" ||
         chosen.type === "DEPLOY_DIRECTOR" ||
         chosen.type === "AMBUSH_ATTACK";
-      await sleep(isSubstantive ? 700 : 200);
+      await sleep(isSubstantive ? 350 : 140);
     }
   }
 
@@ -502,12 +562,18 @@ async function runBotLoopIfNeeded(gen: number): Promise<void> {
   }
 }
 
-async function handleStartMatch(config: MatchSetupConfig, botKind: BotKind): Promise<void> {
+async function handleStartMatch(
+  config: MatchSetupConfig,
+  botKind: BotKind,
+  botSpeed?: BotSpeed,
+): Promise<void> {
   const gen = ++matchGeneration;
   replayStates = [];
   replayActionLog = [];
   replayVerification = null;
+  undoStack = [];
 
+  if (botSpeed) currentBotSpeed = botSpeed;
   currentConfig = config;
   currentBot = createBot(botKind);
   botStepCounter = 0;
@@ -523,6 +589,7 @@ async function handleLoadPuzzle(observation: PlayerObservation): Promise<void> {
   replayStates = [];
   replayActionLog = [];
   replayVerification = null;
+  undoStack = [];
 
   const detState = determinizeObservation(observation, FORMAT, 0x50555a5a);
   currentState = detState;
@@ -566,6 +633,17 @@ async function handleHumanAction(action: GameAction): Promise<void> {
     return;
   }
 
+  // Save snapshot for Undo [Z] before committing human action
+  undoStack.push({
+    state: structuredClone(currentState),
+    actionHistoryLen: actionHistory.length,
+    actionLogLen: actionLog.length,
+    botStepCounter,
+  });
+  if (undoStack.length > 64) {
+    undoStack.shift();
+  }
+
   const gen = matchGeneration;
   const prevState = currentState;
   const nextState = step(prevState, action, FORMAT);
@@ -575,11 +653,24 @@ async function handleHumanAction(action: GameAction): Promise<void> {
 
   if (currentState.phase !== "GAME_OVER" && currentState.activePlayer === 1) {
     await emitLiveState(true);
-    await sleep(220);
+    if (currentBotSpeed === "paced") {
+      await sleep(160);
+    }
     await runBotLoopIfNeeded(gen);
   } else {
     await emitLiveState(false);
   }
+}
+
+async function handleUndoAction(): Promise<void> {
+  if (!currentConfig || undoStack.length === 0) return;
+  matchGeneration++; // Cancel any in-flight bot loop
+  const snap = undoStack.pop()!;
+  currentState = snap.state;
+  actionHistory = actionHistory.slice(0, snap.actionHistoryLen);
+  actionLog = actionLog.slice(0, snap.actionLogLen);
+  botStepCounter = snap.botStepCounter;
+  await emitLiveState(false);
 }
 
 async function handleExportReplay(): Promise<void> {
@@ -620,6 +711,7 @@ function emitReplayPly(ply: number, viewer: PlayerId): void {
     effectiveCosts,
     actionLog: replayActionLog.slice(0, clamped),
     botThinking: false,
+    canUndo: false,
     terminalStateHash: replayVerification.computedTerminalHash,
     replayInfo: {
       ...replayVerification,
@@ -630,6 +722,7 @@ function emitReplayPly(ply: number, viewer: PlayerId): void {
 
 async function handleLoadReplay(encoded: string, viewer: PlayerId): Promise<void> {
   matchGeneration++;
+  undoStack = [];
   const replay = await decodeReplayFromBase64Url(encoded);
   const verification = verifyReplay(replay, FORMAT);
 
@@ -692,7 +785,13 @@ ctx.onmessage = (event: MessageEvent<WorkerInboundMessage>) => {
     try {
       switch (msg.type) {
         case "START_MATCH":
-          await handleStartMatch(msg.config, msg.botKind);
+          await handleStartMatch(msg.config, msg.botKind, msg.botSpeed);
+          break;
+        case "SET_BOT_SPEED":
+          currentBotSpeed = msg.speed;
+          break;
+        case "UNDO_ACTION":
+          await handleUndoAction();
           break;
         case "LOAD_PUZZLE":
           await handleLoadPuzzle(msg.observation);

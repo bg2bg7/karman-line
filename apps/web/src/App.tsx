@@ -43,43 +43,43 @@ export function App() {
 
   return (
     <div className={`app-shell ${isPlayRoute ? "app-shell-play" : ""}`}>
-      <header className={`top-nav ${isPlayRoute ? "top-nav-compact" : ""}`}>
-        <div
-          className="brand"
-          onClick={() => handleNav("rules")}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") handleNav("rules");
-          }}
-        >
-          <div className="brand-mark">KL</div>
-          <div>
-            <div className="brand-title">KARMAN LINE</div>
-            {!isPlayRoute && (
+      {!isPlayRoute && (
+        <header className="top-nav">
+          <div
+            className="brand"
+            onClick={() => handleNav("rules")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") handleNav("rules");
+            }}
+          >
+            <div className="brand-mark">KL</div>
+            <div>
+              <div className="brand-title">KARMAN LINE</div>
               <div className="brand-sub">ZERO MARGIN // 100KM ORBITAL TELEMETRY</div>
-            )}
+            </div>
           </div>
-        </div>
 
-        <nav className="nav-links" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.route}
-              type="button"
-              className={`nav-btn ${parsed.route === item.route ? "active" : ""}`}
-              onClick={() => handleNav(item.route)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
+          <nav className="nav-links" aria-label="Primary navigation">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                className={`nav-btn ${parsed.route === item.route ? "active" : ""}`}
+                onClick={() => handleNav(item.route)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
 
-        <div className="telemetry-pill" title={`mechHash: ${ZERO_MARGIN_MANIFEST.mechHash}`}>
-          <span className="telemetry-dot" />
-          <span>{ZERO_MARGIN_MANIFEST.setId}</span>
-        </div>
-      </header>
+          <div className="telemetry-pill" title={`mechHash: ${ZERO_MARGIN_MANIFEST.mechHash}`}>
+            <span className="telemetry-dot" />
+            <span>{ZERO_MARGIN_MANIFEST.setId}</span>
+          </div>
+        </header>
+      )}
 
       <main className={`main-container ${isPlayRoute ? "main-container-play" : ""}`}>
         {parsed.route === "rules" && <RulesPage />}
@@ -87,7 +87,11 @@ export function App() {
         {parsed.route === "starters" && <StartersPage initialDeckId={parsed.starterParam} />}
         {parsed.route === "decks" && <DecksPage initialDeckParam={parsed.deckParam} />}
         {parsed.route === "play" && (
-          <PlayPage replayParam={parsed.replayParam} puzzleParam={parsed.puzzleParam} />
+          <PlayPage
+            replayParam={parsed.replayParam}
+            puzzleParam={parsed.puzzleParam}
+            onNavigate={handleNav}
+          />
         )}
       </main>
     </div>

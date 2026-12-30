@@ -7,6 +7,7 @@ import type {
 } from "@game/engine";
 
 export type BotKind = "random" | "greedy" | "ismcts";
+export type BotSpeed = "instant" | "paced";
 
 export interface ActionLogEntry {
   ply: number;
@@ -16,9 +17,12 @@ export interface ActionLogEntry {
   summary: string;
   cardId?: string;
   cardName?: string;
+  directorFace?: "COMMAND" | "DEPLOYED";
   effectText?: string;
   targets?: string[];
   results?: string[];
+  highlightUids?: number[];
+  highlightColony?: PlayerId;
 }
 
 export interface ReplayVerificationInfo {
@@ -32,11 +36,24 @@ export interface ReplayVerificationInfo {
   analysis?: RetrogradeAnalysis;
 }
 
+export interface BallisticLockAlert {
+  detected: boolean;
+  plies: number;
+}
+
 export type WorkerInboundMessage =
   | {
       type: "START_MATCH";
       config: MatchSetupConfig;
       botKind: BotKind;
+      botSpeed?: BotSpeed;
+    }
+  | {
+      type: "SET_BOT_SPEED";
+      speed: BotSpeed;
+    }
+  | {
+      type: "UNDO_ACTION";
     }
   | {
       type: "LOAD_PUZZLE";
@@ -68,6 +85,8 @@ export type WorkerOutboundMessage =
       effectiveCosts: Record<number, number>;
       actionLog: ActionLogEntry[];
       botThinking: boolean;
+      canUndo: boolean;
+      ballisticLock?: BallisticLockAlert;
       terminalStateHash?: string;
       replayEncoded?: string;
       replayInfo?: ReplayVerificationInfo;

@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CardFull, DeckList, Primitive } from "@game/cards";
-import {
-  getCardOrientation,
-  renderBoardTileSvg,
-  resolveFrameVariant,
-  type DirectorFace,
-} from "@game/card-renderer";
+import { getCardOrientation, type DirectorFace } from "@game/card-renderer";
 import {
   KEYWORD_BITS,
   type GameAction,
@@ -15,15 +10,21 @@ import {
   type TargetRef,
   type UnitInstance,
 } from "@game/engine";
+import { BattlefieldTile } from "../components/BattlefieldTile";
 import { CardView } from "../components/CardView";
+import { ResourceManifestChips } from "../components/ResourceManifestChips";
 import {
   getCardFull,
   getCardFullByNumId,
   loadSavedCustomDeck,
   STARTER_DECKS,
   ZERO_MARGIN_COMPILED_FORMAT,
+  ZERO_MARGIN_MANIFEST,
 } from "../lib/cards";
-import { buildPuzzleUrl, buildReplayUrl, navigateTo } from "../lib/router";
+import {
+  computeColonyCombatPreview,
+  computeUnitCombatPreview,
+} from "../lib/combatPreview";
 import {
   buildOpponentManifestRows,
   buildPreMulliganBriefing,
@@ -31,9 +32,17 @@ import {
   PLAYABLE_PUZZLES,
   type CuratedPuzzle,
 } from "../lib/puzzles";
+import {
+  buildPuzzleUrl,
+  buildReplayUrl,
+  navigateTo,
+  type RouteName,
+} from "../lib/router";
 import type {
   ActionLogEntry,
+  BallisticLockAlert,
   BotKind,
+  BotSpeed,
   ReplayVerificationInfo,
   WorkerInboundMessage,
   WorkerOutboundMessage,
@@ -42,6 +51,14 @@ import type {
 export interface PlayPageProps {
   replayParam?: string | null;
   puzzleParam?: string | null;
+  onNavigate?: (route: RouteName) => void;
+}
+
+interface InspectedCardState {
+  card: CardFull;
+  face?: DirectorFace;
+  label?: string;
+  summary?: string;
 }
 
 function getUnitDisplayStats(unit: UnitInstance) {
@@ -58,19 +75,26 @@ function getUnitDisplayStats(unit: UnitInstance) {
   const maxHp = Math.max(1, baseHp + unit.plusOneCounters + unit.tempHpMod);
   const remHp = Math.max(0, maxHp - unit.damage);
 
-  const primitives =
+  const basePrimitives: readonly Primitive[] =
     card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
       ? card.primitives
       : [];
 
-  const keywords: string[] = [...primitives];
-  if ((unit.tempKeywordsMask & KEYWORD_BITS.OVERWHELM) !== 0 && !keywords.includes("OVERWHELM")) {
+  let armor = unit.tempArmorMod;
+  for (const p of basePrimitives) {
+    if (p === "ARMOR_1") armor += 1;
+    if (p === "ARMOR_2") armor += 2;
+  }
+
+  const keywords: Primitive[] = [...basePrimitives];
+  if (
+    (unit.tempKeywordsMask & KEYWORD_BITS.OVERWHELM) !== 0 &&
+    !keywords.includes("OVERWHELM")
+  ) {
     keywords.push("OVERWHELM");
   }
-  if (unit.tempArmorMod > 0) {
-    keywords.push(`+ARMOR_${unit.tempArmorMod}`);
-  }
-  return { card, atk, maxHp, remHp, keywords };
+
+  return { card, atk, maxHp, remHp, armor, keywords };
 }
 
 function formatTargetRef(ref: TargetRef, obs: PlayerObservation): string {
@@ -109,12 +133,14 @@ function describeAction(action: GameAction, obs: PlayerObservation): string {
     }
     case "PLAY_CARD": {
       const numId = obs.self.hand[action.handIndex];
-      const name = numId !== undefined ? getCardFullByNumId(numId).name : `Card ${action.handIndex}`;
+      const name =
+        numId !== undefined ? getCardFullByNumId(numId).name : `Card ${action.handIndex}`;
       const targetStr =
         action.targets && action.targets.length > 0
           ? ` → ${action.targets.map((t) => formatTargetRef(t, obs)).join(", ")}`
           : "";
-      const optStr = action.optionalCostUid !== undefined ? ` (cost #${action.optionalCostUid})` : "";
+      const optStr =
+        action.optionalCostUid !== undefined ? ` (cost #${action.optionalCostUid})` : "";
       return `Play ${name}${targetStr}${optStr}`;
     }
     case "ATTACK": {
@@ -152,12 +178,14 @@ function describeAction(action: GameAction, obs: PlayerObservation): string {
       return "Skip Hot-Drop";
     case "DISCARD_CARD": {
       const numId = obs.self.hand[action.handIndex];
-      const name = numId !== undefined ? getCardFullByNumId(numId).name : `#${action.handIndex}`;
+      const name =
+        numId !== undefined ? getCardFullByNumId(numId).name : `#${action.handIndex}`;
       return `Discard ${name}`;
     }
     case "REGROUP_RESOURCE": {
       const numId = obs.self.hand[action.handIndex];
-      const name = numId !== undefined ? getCardFullByNumId(numId).name : `#${action.handIndex}`;
+      const name =
+        numId !== undefined ? getCardFullByNumId(numId).name : `#${action.handIndex}`;
       return `Resource ${name}`;
     }
     case "SKIP_RESOURCE":
@@ -414,7 +442,25 @@ function resolvePendingStage(
   };
 }
 
-export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
+const COMPACT_NAV_ITEMS: Array<{ route: RouteName; label: string }> = [
+  { route: "rules", label: "RULES" },
+  { route: "cards", label: "CARDS" },
+  { route: "decks", label: "DECKS" },
+  { route: "play", label: "PLAY" },
+];
+
+export function PlayPage({ replayParam, puzzleParam, onNavigate }: PlayPageProps) {
   const workerRef = useRef<Worker | null>(null);
 
   const availableDecks: DeckList[] = useMemo(() => {
@@ -427,9 +473,11 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     (STARTER_DECKS[1] ?? STARTER_DECKS[0]!).id,
   );
   const [botKind, setBotKind] = useState<BotKind>("greedy");
+  const [botSpeed, setBotSpeed] = useState<BotSpeed>("paced");
   const [seedInput, setSeedInput] = useState<number>(42);
   const [openDecklists, setOpenDecklists] = useState<boolean>(true);
-  const [activeDrawer, setActiveDrawer] = useState<null | "setup" | "manifest" | "log" | "actions">(null);
+  const [setupOpen, setSetupOpen] = useState<boolean>(false);
+  const [rightTab, setRightTab] = useState<"manifest" | "log" | "actions">("manifest");
   const [activePuzzle, setActivePuzzle] = useState<CuratedPuzzle | null>(null);
   const [selectedLockLine, setSelectedLockLine] = useState<{
     label: string;
@@ -441,6 +489,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const [effectiveCosts, setEffectiveCosts] = useState<Record<number, number>>({});
   const [actionLog, setActionLog] = useState<ActionLogEntry[]>([]);
   const [botThinking, setBotThinking] = useState<boolean>(false);
+  const [canUndo, setCanUndo] = useState<boolean>(false);
+  const [ballisticLock, setBallisticLock] = useState<BallisticLockAlert | null>(null);
   const [terminalHash, setTerminalHash] = useState<string | undefined>(undefined);
   const [replayEncoded, setReplayEncoded] = useState<string | undefined>(undefined);
   const [replayInfo, setReplayInfo] = useState<ReplayVerificationInfo | null>(null);
@@ -448,73 +498,88 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const [workerError, setWorkerError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Interactive staging states (uncommitted until confirmed / completed)
+  // Interactive staging & ergonomics states
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
   const [mulliganSelection, setMulliganSelection] = useState<number[]>([]);
   const [setupResourceSelection, setSetupResourceSelection] = useState<number[]>([]);
-  const [hoverPreview, setHoverPreview] = useState<{
-    card: CardFull;
-    side: "left" | "right";
-    face?: DirectorFace;
-  } | null>(null);
-  const [feedVisible, setFeedVisible] = useState<boolean>(false);
-  const lastFeedPlyRef = useRef<number>(0);
+  const [confirmingPriority, setConfirmingPriority] = useState<boolean>(false);
+  const [hoveredInspect, setHoveredInspect] = useState<InspectedCardState | null>(null);
+  const [pinnedLogInspect, setPinnedLogInspect] = useState<InspectedCardState | null>(null);
+  const [hoveredDefenderUid, setHoveredDefenderUid] = useState<number | null>(null);
+  const [hoveredEnemyColony, setHoveredEnemyColony] = useState<boolean>(false);
 
-  // Show live resolution feed whenever new action log entries arrive; keep visible while bot is acting
-  useEffect(() => {
-    const latest = actionLog[actionLog.length - 1];
-    if (!latest) {
-      lastFeedPlyRef.current = 0;
-      setFeedVisible(false);
-      return;
-    }
-    if (latest.ply !== lastFeedPlyRef.current) {
-      lastFeedPlyRef.current = latest.ply;
-      setFeedVisible(true);
-    }
-    if (botThinking) return;
-    const timer = window.setTimeout(() => setFeedVisible(false), 5000);
-    return () => window.clearTimeout(timer);
-  }, [actionLog, botThinking]);
-
-  const showPreview = useCallback(
-    (card: CardFull | null, clientX?: number, face?: DirectorFace) => {
-      if (!card) {
-        setHoverPreview(null);
-        return;
-      }
-      const mid = typeof window !== "undefined" ? window.innerWidth * 0.5 : 720;
-      const side: "left" | "right" = clientX !== undefined && clientX < mid ? "right" : "left";
-      setHoverPreview(face !== undefined ? { card, side, face } : { card, side });
-    },
-    [],
-  );
-
-  // Close drawer or cancel staged action with Escape
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (activeDrawer) setActiveDrawer(null);
-        else if (pendingAction) setPendingAction(null);
-        else if (mulliganSelection.length > 0) setMulliganSelection([]);
-        else if (setupResourceSelection.length > 0) setSetupResourceSelection([]);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeDrawer, pendingAction, mulliganSelection.length, setupResourceSelection.length]);
+  // Paced bot visual pulse state
+  const [botPulseUids, setBotPulseUids] = useState<Set<number>>(new Set());
+  const [botPulseColony, setBotPulseColony] = useState<PlayerId | null>(null);
+  const lastBotPulsePlyRef = useRef<number>(0);
 
   const postToWorker = useCallback((msg: WorkerInboundMessage) => {
     workerRef.current?.postMessage(msg);
   }, []);
+
+  const handleNav = useCallback(
+    (route: RouteName) => {
+      if (onNavigate) onNavigate(route);
+      else navigateTo(route);
+    },
+    [onNavigate],
+  );
+
+  // Auto-dismiss transient toast notifications
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // Trigger accent pulse ring when bot performs an action in 350ms paced mode
+  useEffect(() => {
+    if (botSpeed !== "paced") {
+      setBotPulseUids(new Set());
+      setBotPulseColony(null);
+      return;
+    }
+    const latest = actionLog[actionLog.length - 1];
+    if (!latest || latest.player !== 1 || latest.ply === lastBotPulsePlyRef.current) return;
+    lastBotPulsePlyRef.current = latest.ply;
+
+    const uids = new Set<number>(latest.highlightUids ?? []);
+    const colony = latest.highlightColony ?? null;
+    if (uids.size === 0 && colony === null) return;
+
+    setBotPulseUids(uids);
+    setBotPulseColony(colony);
+    const timer = window.setTimeout(() => {
+      setBotPulseUids(new Set());
+      setBotPulseColony(null);
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [actionLog, botSpeed]);
+
+  const inspectHover = useCallback(
+    (card: CardFull | null, face?: DirectorFace, label?: string, summary?: string) => {
+      if (!card) {
+        setHoveredInspect(null);
+        return;
+      }
+      const next: InspectedCardState = { card };
+      if (face !== undefined) next.face = face;
+      if (label !== undefined) next.label = label;
+      if (summary !== undefined) next.summary = summary;
+      setHoveredInspect(next);
+    },
+    [],
+  );
 
   const loadPuzzle = useCallback(
     (puzzle: CuratedPuzzle) => {
       setActivePuzzle(puzzle);
       setSelectedLockLine(null);
       setPendingAction(null);
+      setConfirmingPriority(false);
       setMulliganSelection([]);
       setSetupResourceSelection([]);
+      setPinnedLogInspect(null);
       setWorkerError(null);
       setReplayInfo(null);
       setReplayEncoded(undefined);
@@ -531,9 +596,11 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       bKind = botKind,
       seed = seedInput,
       isOpenDecklists = openDecklists,
+      speed = botSpeed,
     ) => {
       const pDeck = availableDecks.find((d) => d.id === pDeckId) ?? STARTER_DECKS[0]!;
-      const bDeck = availableDecks.find((d) => d.id === bDeckId) ?? STARTER_DECKS[1] ?? STARTER_DECKS[0]!;
+      const bDeck =
+        availableDecks.find((d) => d.id === bDeckId) ?? STARTER_DECKS[1] ?? STARTER_DECKS[0]!;
 
       const config: MatchSetupConfig = {
         seed: Number.isFinite(seed) ? Math.floor(seed) : 42,
@@ -557,20 +624,31 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         ],
       };
 
+      setSeedInput(config.seed);
       setActivePuzzle(null);
       setSelectedLockLine(null);
       setPendingAction(null);
+      setConfirmingPriority(false);
       setMulliganSelection([]);
       setSetupResourceSelection([]);
+      setPinnedLogInspect(null);
       setWorkerError(null);
       setReplayInfo(null);
       setReplayEncoded(undefined);
       setTerminalHash(undefined);
 
-      postToWorker({ type: "START_MATCH", config, botKind: bKind });
+      postToWorker({ type: "START_MATCH", config, botKind: bKind, botSpeed: speed });
     },
-    [availableDecks, botDeckId, botKind, openDecklists, playerDeckId, postToWorker, seedInput],
+    [availableDecks, botDeckId, botKind, botSpeed, openDecklists, playerDeckId, postToWorker, seedInput],
   );
+
+  const toggleBotSpeed = useCallback(() => {
+    setBotSpeed((prev) => {
+      const next: BotSpeed = prev === "paced" ? "instant" : "paced";
+      postToWorker({ type: "SET_BOT_SPEED", speed: next });
+      return next;
+    });
+  }, [postToWorker]);
 
   // Initialize Web Worker
   useEffect(() => {
@@ -587,12 +665,17 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         setEffectiveCosts(msg.effectiveCosts);
         setActionLog(msg.actionLog);
         setBotThinking(msg.botThinking);
+        setCanUndo(msg.canUndo);
+        setBallisticLock(msg.ballisticLock ?? null);
         setTerminalHash(msg.terminalStateHash);
         if (msg.replayEncoded) setReplayEncoded(msg.replayEncoded);
         setReplayInfo(msg.replayInfo ?? null);
         setPendingAction(null);
+        setConfirmingPriority(false);
         setMulliganSelection([]);
         setSetupResourceSelection([]);
+        setHoveredDefenderUid(null);
+        setHoveredEnemyColony(false);
       } else if (msg.type === "REPLAY_EXPORTED") {
         setReplayEncoded(msg.encoded);
         setTerminalHash(msg.terminalStateHash);
@@ -617,6 +700,23 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       workerRef.current = null;
     };
   }, []);
+
+  // Expose deterministic observation loader hook for automated layout/stress verification
+  useEffect(() => {
+    const win = window as unknown as {
+      __KL_LOAD_OBSERVATION__?: (observation: PlayerObservation) => void;
+    };
+    win.__KL_LOAD_OBSERVATION__ = (observation: PlayerObservation) => {
+      setActivePuzzle(null);
+      setPendingAction(null);
+      setConfirmingPriority(false);
+      setReplayInfo(null);
+      postToWorker({ type: "LOAD_PUZZLE", observation });
+    };
+    return () => {
+      delete win.__KL_LOAD_OBSERVATION__;
+    };
+  }, [postToWorker]);
 
   // Boot match, load puzzle, or load replay when worker is ready / URL hash changes
   useEffect(() => {
@@ -643,15 +743,25 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     (action: GameAction) => {
       if (botThinking || replayInfo) return;
       setPendingAction(null);
+      setConfirmingPriority(false);
       setMulliganSelection([]);
       setSetupResourceSelection([]);
-      setHoverPreview(null);
+      setHoveredDefenderUid(null);
+      setHoveredEnemyColony(false);
+      setPinnedLogInspect(null);
       postToWorker({ type: "HUMAN_ACTION", action });
     },
     [botThinking, postToWorker, replayInfo],
   );
 
-  const handleCopyReplay = () => {
+  const handleUndoLastAction = useCallback(() => {
+    if (!canUndo || replayInfo) return;
+    setPendingAction(null);
+    setConfirmingPriority(false);
+    postToWorker({ type: "UNDO_ACTION" });
+  }, [canUndo, postToWorker, replayInfo]);
+
+  const handleCopyReplay = useCallback(() => {
     if (replayEncoded) {
       const url = buildReplayUrl(replayEncoded);
       navigator.clipboard
@@ -661,7 +771,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     } else {
       postToWorker({ type: "EXPORT_REPLAY" });
     }
-  };
+  }, [postToWorker, replayEncoded]);
 
   const handleSeekReplay = (ply: number, viewer: PlayerId = replayViewer) => {
     setReplayViewer(viewer);
@@ -697,10 +807,6 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     [legalActions, obs, pendingAction],
   );
 
-  /**
-   * Advances pendingAction to `next` and auto-commits immediately if `next` resolves
-   * to a single unambiguous complete GameAction with no further targets/options.
-   */
   const commitOrStage = useCallback(
     (next: PendingAction) => {
       if (!obs) return;
@@ -709,6 +815,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         sendAction(res.exactAction);
       } else {
         setPendingAction(next);
+        setConfirmingPriority(false);
       }
     },
     [legalActions, obs, sendAction],
@@ -752,50 +859,57 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     setPendingAction(null);
   }, [pendingAction]);
 
-  const handleHandCardClick = (handIndex: number) => {
-    if (!obs || botThinking || replayInfo) return;
+  const handleHandCardClick = useCallback(
+    (handIndex: number) => {
+      if (!obs || botThinking || replayInfo) return;
+      if (handIndex < 0 || handIndex >= obs.self.hand.length) return;
+      setConfirmingPriority(false);
 
-    if (obs.phase === "SETUP_MULLIGAN") {
-      setMulliganSelection((prev) =>
-        prev.includes(handIndex) ? prev.filter((i) => i !== handIndex) : [...prev, handIndex],
+      if (obs.phase === "SETUP_MULLIGAN") {
+        setMulliganSelection((prev) =>
+          prev.includes(handIndex) ? prev.filter((i) => i !== handIndex) : [...prev, handIndex],
+        );
+        return;
+      }
+
+      if (obs.phase === "SETUP_RESOURCES") {
+        setSetupResourceSelection((prev) => {
+          if (prev.includes(handIndex)) return prev.filter((i) => i !== handIndex);
+          if (prev.length >= 2) return [prev[1]!, handIndex];
+          return [...prev, handIndex];
+        });
+        return;
+      }
+
+      if (pendingAction?.kind === "PLAY_CARD" && pendingAction.handIndex === handIndex) {
+        setPendingAction(null);
+        return;
+      }
+
+      const matching = legalActions.filter(
+        (a) =>
+          (a.type === "PLAY_CARD" ||
+            a.type === "DISCARD_CARD" ||
+            a.type === "REGROUP_RESOURCE") &&
+          a.handIndex === handIndex,
       );
-      return;
-    }
-
-    if (obs.phase === "SETUP_RESOURCES") {
-      setSetupResourceSelection((prev) => {
-        if (prev.includes(handIndex)) return prev.filter((i) => i !== handIndex);
-        if (prev.length >= 2) return [prev[1]!, handIndex];
-        return [...prev, handIndex];
-      });
-      return;
-    }
-
-    // Clicking the currently staged hand card cancels it
-    if (pendingAction?.kind === "PLAY_CARD" && pendingAction.handIndex === handIndex) {
-      setPendingAction(null);
-      return;
-    }
-
-    const matching = legalActions.filter(
-      (a) =>
-        (a.type === "PLAY_CARD" || a.type === "DISCARD_CARD" || a.type === "REGROUP_RESOURCE") &&
-        a.handIndex === handIndex,
-    );
-    if (matching.length === 1) {
-      sendAction(matching[0]!);
-    } else if (matching.length > 1) {
-      const numId = obs.self.hand[handIndex];
-      const cardName = numId !== undefined ? getCardFullByNumId(numId).name : `Card #${handIndex + 1}`;
-      commitOrStage({
-        kind: "PLAY_CARD",
-        handIndex,
-        cardName,
-        pickedOptionalCost: false,
-        targets: [],
-      });
-    }
-  };
+      if (matching.length === 1) {
+        sendAction(matching[0]!);
+      } else if (matching.length > 1) {
+        const numId = obs.self.hand[handIndex];
+        const cardName =
+          numId !== undefined ? getCardFullByNumId(numId).name : `Card #${handIndex + 1}`;
+        commitOrStage({
+          kind: "PLAY_CARD",
+          handIndex,
+          cardName,
+          pickedOptionalCost: false,
+          targets: [],
+        });
+      }
+    },
+    [botThinking, commitOrStage, legalActions, obs, pendingAction, replayInfo, sendAction],
+  );
 
   const handleConfirmMulligan = () => {
     if (mulliganSelection.length === 0) {
@@ -824,7 +938,6 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       if (!pendingAction || !resolvedPending) return;
       const key = targetRefKey(ref);
 
-      // If this target is already picked and NOT valid as an additional repeat target, toggle it off
       const existingIdx = pendingAction.targets.findIndex((t) => targetRefKey(t) === key);
       const isValidNext =
         (ref.kind === "UNIT" && resolvedPending.validEffectUnitUids.has(ref.uid)) ||
@@ -854,8 +967,8 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
 
   const handleUnitClick = (unit: UnitInstance, isFriendly: boolean) => {
     if (!obs || botThinking || replayInfo) return;
+    setConfirmingPriority(false);
 
-    // 1. If staging an action, route clicks to the active staging step
     if (pendingAction && resolvedPending) {
       if (
         pendingAction.kind === "ATTACK" &&
@@ -893,14 +1006,12 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         }
       }
 
-      // Clicking the already-selected attacker cancels the staged attack
       if (pendingAction.kind === "ATTACK" && pendingAction.attackerUid === unit.uid) {
         setPendingAction(null);
         return;
       }
     }
 
-    // 2. Hot-Drop ambush phase (direct click on enemy unit)
     if (!isFriendly && obs.phase === "PENDING_AMBUSH") {
       const ambushMatches = legalActions.filter(
         (a) => a.type === "AMBUSH_ATTACK" && a.defenderUid === unit.uid,
@@ -921,7 +1032,6 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       return;
     }
 
-    // 3. Start an attack with a friendly ready unit
     if (isFriendly && attackingUnitUids.has(unit.uid)) {
       const atkCard = getCardFullByNumId(unit.cardNumId);
       setPendingAction({
@@ -970,8 +1080,19 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const skipResourceAction = legalActions.find((a) => a.type === "SKIP_RESOURCE");
   const skipAmbushAction = legalActions.find((a) => a.type === "SKIP_AMBUSH");
 
+  const handleClaimPriorityPress = useCallback(() => {
+    if (!claimPriorityAction || botThinking || replayInfo) return;
+    if (confirmingPriority) {
+      sendAction(claimPriorityAction);
+    } else {
+      setPendingAction(null);
+      setConfirmingPriority(true);
+    }
+  }, [botThinking, claimPriorityAction, confirmingPriority, replayInfo, sendAction]);
+
   const handleDirectorCommandClick = () => {
     if (!obs || botThinking || replayInfo || directorActions.length === 0) return;
+    setConfirmingPriority(false);
     if (pendingAction?.kind === "ACTIVATE_DIRECTOR") {
       setPendingAction(null);
       return;
@@ -989,6 +1110,72 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     }
   };
 
+  // Global Keyboard Shortcuts (1-7, Space, P, Z, Escape — ignored when typing in inputs)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isEditableElement(e.target)) return;
+
+      if (e.key === "Escape") {
+        if (setupOpen) setSetupOpen(false);
+        else if (confirmingPriority) setConfirmingPriority(false);
+        else if (pendingAction) setPendingAction(null);
+        else if (mulliganSelection.length > 0) setMulliganSelection([]);
+        else if (setupResourceSelection.length > 0) setSetupResourceSelection([]);
+        return;
+      }
+
+      if (setupOpen) return;
+
+      if (e.key >= "1" && e.key <= "7") {
+        e.preventDefault();
+        handleHandCardClick(Number(e.key) - 1);
+        return;
+      }
+
+      if (e.code === "Space" || e.key === " ") {
+        if (passAction && !botThinking && !replayInfo) {
+          e.preventDefault();
+          sendAction(passAction);
+        }
+        return;
+      }
+
+      if (e.key === "p" || e.key === "P") {
+        if (claimPriorityAction && !botThinking && !replayInfo) {
+          e.preventDefault();
+          handleClaimPriorityPress();
+        }
+        return;
+      }
+
+      if (e.key === "z" || e.key === "Z") {
+        if (canUndo && !replayInfo) {
+          e.preventDefault();
+          handleUndoLastAction();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    botThinking,
+    canUndo,
+    claimPriorityAction,
+    confirmingPriority,
+    handleClaimPriorityPress,
+    handleHandCardClick,
+    handleUndoLastAction,
+    mulliganSelection.length,
+    passAction,
+    pendingAction,
+    replayInfo,
+    sendAction,
+    setupOpen,
+    setupResourceSelection.length,
+  ]);
+
   const opponentManifestRows = useMemo(
     () => (obs ? buildOpponentManifestRows(obs) : []),
     [obs],
@@ -1002,8 +1189,166 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     [obs],
   );
 
+  // Active selected attacker unit (for live combat math preview)
+  const selectedAttackerUnit = useMemo(() => {
+    if (!obs || pendingAction?.kind !== "ATTACK" || resolvedPending?.stage !== "PICK_DEFENDER") {
+      return null;
+    }
+    return (
+      [...obs.self.orbital, ...obs.self.surface].find(
+        (u) => u.uid === pendingAction.attackerUid,
+      ) ?? null
+    );
+  }, [obs, pendingAction, resolvedPending]);
+
+  const selfColony = obs ? getCardFullByNumId(obs.self.colonyCardNumId) : null;
+  const selfColonyMaxHp = selfColony?.cardType === "COLONY" ? selfColony.hp : 30;
+  const selfColonyHp = obs ? Math.max(0, selfColonyMaxHp - obs.self.colonyDamage) : 30;
+  const selfDirector = obs ? getCardFullByNumId(obs.self.directorCardNumId) : null;
+  const selfDirectorDeployThreshold =
+    selfDirector?.cardType === "DIRECTOR"
+      ? selfDirector.deployCost + (obs?.self.directorDeployCount === 1 ? 2 : 0)
+      : 0;
+
+  const oppColony = obs ? getCardFullByNumId(obs.opponent.colonyCardNumId) : null;
+  const oppColonyMaxHp = oppColony?.cardType === "COLONY" ? oppColony.hp : 30;
+  const oppColonyHp = obs ? Math.max(0, oppColonyMaxHp - obs.opponent.colonyDamage) : 30;
+  const oppDirector = obs ? getCardFullByNumId(obs.opponent.directorCardNumId) : null;
+  const oppDirectorDeployThreshold =
+    oppDirector?.cardType === "DIRECTOR"
+      ? oppDirector.deployCost + (obs?.opponent.directorDeployCount === 1 ? 2 : 0)
+      : 0;
+
+  const isPlayerTurn = Boolean(obs && obs.activePlayer === obs.viewer && obs.phase !== "GAME_OVER");
+  const isOpponentTurn = Boolean(
+    obs && obs.activePlayer !== obs.viewer && obs.phase !== "GAME_OVER",
+  );
+
+  const enemyColonyAttackable = Boolean(
+    pendingAction?.kind === "ATTACK" &&
+      resolvedPending?.stage === "PICK_DEFENDER" &&
+      resolvedPending.canHitEnemyColony,
+  );
+  const enemyColonyEffectTargetable = Boolean(
+    resolvedPending?.stage === "PICK_TARGETS" && resolvedPending.canTargetEnemyColony,
+  );
+  const selfColonyEffectTargetable = Boolean(
+    resolvedPending?.stage === "PICK_TARGETS" && resolvedPending.canTargetSelfColony,
+  );
+
+  const enemyColonyCombatPreview = useMemo(() => {
+    if (!obs || !selectedAttackerUnit || !enemyColonyAttackable || !hoveredEnemyColony) {
+      return null;
+    }
+    return computeColonyCombatPreview(selectedAttackerUnit, obs);
+  }, [enemyColonyAttackable, hoveredEnemyColony, obs, selectedAttackerUnit]);
+
+  // Default Inspector fallback: Last Played / Last Bot Action card + 1-line summary
+  const lastActionInspect = useMemo<InspectedCardState | null>(() => {
+    for (let i = actionLog.length - 1; i >= 0; i--) {
+      const entry = actionLog[i]!;
+      if (entry.cardId) {
+        const card = getCardFull(entry.cardId);
+        if (card) {
+          const actorTag = entry.player === 0 ? "YOU" : "BOT";
+          const next: InspectedCardState = {
+            card,
+            label: `LAST ACTION · R${entry.round} #${entry.ply} (${actorTag})`,
+            summary: entry.summary,
+          };
+          if (entry.directorFace !== undefined) next.face = entry.directorFace;
+          return next;
+        }
+      }
+    }
+    if (selfDirector) {
+      return {
+        card: selfDirector,
+        face: "COMMAND",
+        label: "COMMAND DIRECTOR",
+        summary: "Hover any card, unit, colony, or manifest entry to inspect.",
+      };
+    }
+    return null;
+  }, [actionLog, selfDirector]);
+
+  const activeInspector = hoveredInspect ?? pinnedLogInspect ?? lastActionInspect;
+
+  const latestActionTicker = useMemo(() => {
+    const latest = actionLog[actionLog.length - 1];
+    if (!latest) return null;
+    const who = latest.player === 0 ? "YOU" : "BOT";
+    const resultStr =
+      latest.results && latest.results.length > 0 ? ` — ${latest.results[0]}` : "";
+    return `[R${latest.round}] ${who}: ${latest.summary}${resultStr}`;
+  }, [actionLog]);
+
+  const pendingSummary = useMemo(() => {
+    if (!pendingAction || !resolvedPending || !obs) return null;
+    const label =
+      pendingAction.kind === "PLAY_CARD"
+        ? `Playing ${pendingAction.cardName}`
+        : pendingAction.kind === "ACTIVATE_DIRECTOR"
+          ? `Command: ${pendingAction.cardName}`
+          : pendingAction.kind === "ATTACK"
+            ? `Attacking with ${pendingAction.attackerName}`
+            : `Hot-Drop → ${pendingAction.defenderName}`;
+
+    let stepText = "";
+    if (resolvedPending.stage === "PICK_DEFENDER") {
+      stepText = "Click a highlighted enemy unit or Colony";
+    } else if (resolvedPending.stage === "PICK_OPTIONAL_TRIGGER") {
+      stepText = "Trigger optional On Attack ability?";
+    } else if (resolvedPending.stage === "PICK_OPTIONAL_COST") {
+      stepText = resolvedPending.canSkipOptionalCost
+        ? "Click a highlighted unit to pay cost, or Skip"
+        : "Click a highlighted unit to pay cost";
+    } else if (resolvedPending.stage === "PICK_TARGETS") {
+      const pickedCount = pendingAction.targets.length;
+      const totalStr =
+        resolvedPending.minTotalTargets === resolvedPending.maxTotalTargets
+          ? `${pickedCount + 1} of ${resolvedPending.maxTotalTargets}`
+          : `${pickedCount + 1} (up to ${resolvedPending.maxTotalTargets})`;
+      stepText = `Click target ${totalStr}`;
+    } else {
+      stepText = "Ready to confirm";
+    }
+
+    const pickedNames = pendingAction.targets.map((t) => formatTargetRef(t, obs));
+    return { label, stepText, pickedNames };
+  }, [obs, pendingAction, resolvedPending]);
+
+  const phasePrompt = useMemo(() => {
+    if (!obs) return "Initializing simulation…";
+    if (obs.phase === "GAME_OVER") {
+      return obs.winner === obs.viewer
+        ? "Victory — Enemy Colony neutralized"
+        : "Defeat — Colony lost";
+    }
+    if (botThinking) return "Bot computing tactical response…";
+    if (confirmingPriority) return "Claim Priority ends your round — press P or click to confirm";
+    if (pendingSummary) return `${pendingSummary.label} — ${pendingSummary.stepText}`;
+    switch (obs.phase) {
+      case "SETUP_MULLIGAN":
+        return "Click cards (#1–#6) to redraw, then Keep / Mulligan";
+      case "SETUP_RESOURCES":
+        return `Pick 2 cards to resource face-up (${setupResourceSelection.length}/2)`;
+      case "REGROUP_RESOURCE":
+        return "Click 1 card to resource face-up, or Skip Resource";
+      case "PENDING_DISCARD":
+      case "REGROUP_DISCARD":
+        return `Discard ${obs.pendingDiscardCount} card(s) from hand`;
+      case "PENDING_AMBUSH":
+        return "Hot-Drop: click an enemy unit to attack, or Skip";
+      default:
+        return isPlayerTurn
+          ? "Play card [1-7], attack with unit, Pass [Space], or Claim [P]"
+          : "Waiting for opponent…";
+    }
+  }, [botThinking, confirmingPriority, isPlayerTurn, obs, pendingSummary, setupResourceSelection.length]);
+
   const renderUnitTile = (unit: UnitInstance, isFriendly: boolean) => {
-    const { card, atk, maxHp } = getUnitDisplayStats(unit);
+    const { card, atk, maxHp, armor, keywords } = getUnitDisplayStats(unit);
     const canAttack = !pendingAction && isFriendly && attackingUnitUids.has(unit.uid);
     const isSelectedAttacker =
       isFriendly && pendingAction?.kind === "ATTACK" && pendingAction.attackerUid === unit.uid;
@@ -1025,165 +1370,102 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       ? pendingAction.targets.findIndex((t) => t.kind === "UNIT" && t.uid === unit.uid)
       : -1;
     const isPickedCost =
-      pendingAction?.pickedOptionalCost && pendingAction.optionalCostUid === unit.uid;
+      Boolean(pendingAction?.pickedOptionalCost && pendingAction.optionalCostUid === unit.uid);
 
-    const basePrimitives: readonly Primitive[] =
-      card.cardType === "UNIT" || card.cardType === "DIRECTOR" || card.cardType === "TOKEN"
-        ? card.primitives
-        : [];
-    let armor = unit.tempArmorMod;
-    for (const p of basePrimitives) {
-      if (p === "ARMOR_1") armor += 1;
-      if (p === "ARMOR_2") armor += 2;
-    }
-    const extraKeywords: Primitive[] = [];
-    if ((unit.tempKeywordsMask & KEYWORD_BITS.OVERWHELM) !== 0) {
-      extraKeywords.push("OVERWHELM");
-    }
-
-    const tileSvg = renderBoardTileSvg(
-      card,
-      {
-        atk,
-        maxHp,
-        damage: unit.damage,
-        hasShield: unit.hasShield,
-        armor,
-        exhausted: unit.exhausted,
-        extraKeywords,
-      },
-      { width: 130, height: 118 },
-    );
-
-    const frame = resolveFrameVariant(card.aspects);
+    const combatPreview =
+      obs &&
+      !isFriendly &&
+      isValidAttackTarget &&
+      selectedAttackerUnit &&
+      hoveredDefenderUid === unit.uid
+        ? computeUnitCombatPreview(selectedAttackerUnit, unit, obs)
+        : null;
 
     return (
-      <div
+      <BattlefieldTile
         key={unit.uid}
-        className={`unit-tile unit-board-tile ${unit.exhausted ? "exhausted" : ""} ${
-          canAttack ? "can-attack" : ""
-        } ${isSelectedAttacker ? "selected" : ""} ${
-          isValidAttackTarget ? "valid-target" : ""
-        } ${isValidEffectTarget ? "valid-effect-target" : ""} ${
-          isValidCostTarget ? "valid-cost-target" : ""
-        } ${pickedTargetIdx !== -1 || isPickedCost ? "picked-target" : ""}`}
-        data-testid={`board-tile-${card.id}`}
-        data-doctrine={frame.doctrine}
-        data-frame-variant={frame.variant}
-        style={{ padding: 0, background: "transparent", border: "none", width: "130px" }}
+        card={card}
+        uid={unit.uid}
+        atk={atk}
+        maxHp={maxHp}
+        damage={unit.damage}
+        hasShield={unit.hasShield}
+        armor={armor}
+        exhausted={unit.exhausted}
+        keywords={keywords}
+        canAttack={canAttack}
+        isSelectedAttacker={isSelectedAttacker}
+        isValidAttackTarget={isValidAttackTarget}
+        isValidEffectTarget={isValidEffectTarget}
+        isValidCostTarget={isValidCostTarget}
+        pickedTargetIdx={pickedTargetIdx}
+        isPickedCost={isPickedCost}
+        isBotPulse={botPulseUids.has(unit.uid)}
+        combatPreview={combatPreview}
         onClick={() => handleUnitClick(unit, isFriendly)}
-        onMouseEnter={(e) =>
-          showPreview(card, e.clientX, card.cardType === "DIRECTOR" ? "DEPLOYED" : undefined)
-        }
-        onMouseLeave={() => showPreview(null)}
-        title={`${card.name} — ${atk}/${Math.max(0, maxHp - unit.damage)}`}
-      >
-        <div dangerouslySetInnerHTML={{ __html: tileSvg }} />
-        {pickedTargetIdx !== -1 && (
-          <span className="target-order-badge" data-testid="target-order-badge">
-            #{pickedTargetIdx + 1}
-          </span>
-        )}
-        {isPickedCost && (
-          <span className="target-order-badge target-cost-badge">COST</span>
-        )}
-      </div>
+        onMouseEnter={() => {
+          inspectHover(
+            card,
+            card.cardType === "DIRECTOR" ? "DEPLOYED" : undefined,
+            isFriendly ? "YOUR UNIT" : "ENEMY UNIT",
+          );
+          if (!isFriendly && isValidAttackTarget) setHoveredDefenderUid(unit.uid);
+        }}
+        onMouseLeave={() => {
+          inspectHover(null);
+          if (hoveredDefenderUid === unit.uid) setHoveredDefenderUid(null);
+        }}
+      />
     );
   };
 
-  const selfColony = obs ? getCardFullByNumId(obs.self.colonyCardNumId) : null;
-  const selfColonyMaxHp = selfColony?.cardType === "COLONY" ? selfColony.hp : 30;
-  const selfColonyHp = obs ? Math.max(0, selfColonyMaxHp - obs.self.colonyDamage) : 30;
-  const selfDirector = obs ? getCardFullByNumId(obs.self.directorCardNumId) : null;
-
-  const oppColony = obs ? getCardFullByNumId(obs.opponent.colonyCardNumId) : null;
-  const oppColonyMaxHp = oppColony?.cardType === "COLONY" ? oppColony.hp : 30;
-  const oppColonyHp = obs ? Math.max(0, oppColonyMaxHp - obs.opponent.colonyDamage) : 30;
-  const oppDirector = obs ? getCardFullByNumId(obs.opponent.directorCardNumId) : null;
-
-  const isPlayerTurn = Boolean(obs && obs.activePlayer === obs.viewer && obs.phase !== "GAME_OVER");
-  const isOpponentTurn = Boolean(obs && obs.activePlayer !== obs.viewer && obs.phase !== "GAME_OVER");
-
-  const enemyColonyAttackable = Boolean(
-    pendingAction?.kind === "ATTACK" &&
-      resolvedPending?.stage === "PICK_DEFENDER" &&
-      resolvedPending.canHitEnemyColony,
-  );
-  const enemyColonyEffectTargetable = Boolean(
-    resolvedPending?.stage === "PICK_TARGETS" && resolvedPending.canTargetEnemyColony,
-  );
-  const selfColonyEffectTargetable = Boolean(
-    resolvedPending?.stage === "PICK_TARGETS" && resolvedPending.canTargetSelfColony,
-  );
-
-  const pendingSummary = useMemo(() => {
-    if (!pendingAction || !resolvedPending || !obs) return null;
-    const label =
-      pendingAction.kind === "PLAY_CARD"
-        ? `Playing ${pendingAction.cardName}`
-        : pendingAction.kind === "ACTIVATE_DIRECTOR"
-          ? `Command: ${pendingAction.cardName}`
-          : pendingAction.kind === "ATTACK"
-            ? `Attacking with ${pendingAction.attackerName}`
-            : `Hot-Drop → ${pendingAction.defenderName}`;
-
-    let stepText = "";
-    if (resolvedPending.stage === "PICK_DEFENDER") {
-      stepText = "Click a highlighted enemy unit or Enemy Colony";
-    } else if (resolvedPending.stage === "PICK_OPTIONAL_TRIGGER") {
-      stepText = "Trigger optional On Attack ability?";
-    } else if (resolvedPending.stage === "PICK_OPTIONAL_COST") {
-      stepText = resolvedPending.canSkipOptionalCost
-        ? "Click a highlighted unit to pay optional cost, or Skip"
-        : "Click a highlighted unit to pay cost";
-    } else if (resolvedPending.stage === "PICK_TARGETS") {
-      const pickedCount = pendingAction.targets.length;
-      const totalStr =
-        resolvedPending.minTotalTargets === resolvedPending.maxTotalTargets
-          ? `${pickedCount + 1} of ${resolvedPending.maxTotalTargets}`
-          : `${pickedCount + 1} (up to ${resolvedPending.maxTotalTargets})`;
-      stepText = `Click highlighted target ${totalStr}`;
-    } else {
-      stepText = "Ready to confirm";
+  // Group action log entries by round (newest round first) for clean round dividers
+  const logByRoundNewestFirst = useMemo(() => {
+    const reversed = [...actionLog].reverse();
+    const groups: Array<{ round: number; entries: ActionLogEntry[] }> = [];
+    for (const entry of reversed) {
+      const lastGroup = groups[groups.length - 1];
+      if (lastGroup && lastGroup.round === entry.round) {
+        lastGroup.entries.push(entry);
+      } else {
+        groups.push({ round: entry.round, entries: [entry] });
+      }
     }
+    return groups;
+  }, [actionLog]);
 
-    const pickedNames = pendingAction.targets.map((t) => formatTargetRef(t, obs));
-    return { label, stepText, pickedNames };
-  }, [obs, pendingAction, resolvedPending]);
-
-  const phasePrompt = useMemo(() => {
-    if (!obs) return "Initializing simulation…";
-    if (obs.phase === "GAME_OVER") {
-      return obs.winner === obs.viewer ? "Victory — Enemy Colony neutralized" : "Defeat — Colony lost";
-    }
-    if (botThinking) return "Bot computing tactical response…";
-    if (pendingSummary) return `${pendingSummary.label} — ${pendingSummary.stepText}`;
-    switch (obs.phase) {
-      case "SETUP_MULLIGAN":
-        return "Click cards to mark for partial mulligan, then confirm";
-      case "SETUP_RESOURCES":
-        return `Select 2 cards to resource face-up (${setupResourceSelection.length}/2)`;
-      case "REGROUP_RESOURCE":
-        return "Click 1 card to resource face-up, or Skip Resource";
-      case "PENDING_DISCARD":
-      case "REGROUP_DISCARD":
-        return `Discard ${obs.pendingDiscardCount} card(s) from hand`;
-      case "PENDING_AMBUSH":
-        return "Hot-Drop: click a valid enemy unit to attack, or Skip";
-      default:
-        return isPlayerTurn
-          ? "Play a card, click a ready unit to attack, or Pass / Claim Priority"
-          : "Waiting for opponent…";
-    }
-  }, [botThinking, isPlayerTurn, obs, pendingSummary, setupResourceSelection.length]);
-
-  const handCardWidth = obs && obs.self.hand.length >= 7 ? 104 : 114;
+  const handLength = obs?.self.hand.length ?? 0;
+  const handIsTight = handLength >= 7;
 
   return (
-    <div className="play-viewport">
-      {/* Slim Mission Control Header */}
-      <div className="play-hud-bar">
-        <div className="play-hud-group">
+    <div className="play-desktop-shell" data-testid="play-desktop-shell">
+      {/* SINGLE MERGED TOP BAR */}
+      <header className="play-top-bar">
+        <div className="play-top-left">
+          <button
+            type="button"
+            className="play-brand-btn"
+            onClick={() => handleNav("rules")}
+            title="Karman Line — Rulebook"
+          >
+            <span className="brand-mark">KL</span>
+          </button>
+
+          <nav className="play-compact-nav" aria-label="Primary navigation">
+            {COMPACT_NAV_ITEMS.map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                className={`play-nav-btn ${item.route === "play" ? "active" : ""}`}
+                onClick={() => handleNav(item.route)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="play-top-divider" />
+
           <span className="badge badge-cyan" data-testid="round-indicator">
             R{obs ? obs.round : "—"}
           </span>
@@ -1191,7 +1473,12 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
             {obs ? obs.phase : "INIT"}
           </span>
           {obs && (
-            <span className={`badge ${obs.priorityPlayer === obs.viewer ? "badge-emerald" : ""}`}>
+            <span
+              className={`priority-pill mono ${
+                obs.priorityPlayer === obs.viewer ? "is-you" : "is-opp"
+              }`}
+              data-testid="priority-indicator"
+            >
               PRIORITY: {obs.priorityPlayer === obs.viewer ? "YOU" : "OPP"}
             </span>
           )}
@@ -1203,1207 +1490,1403 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
           {botThinking && <span className="badge badge-amber">BOT THINKING…</span>}
         </div>
 
-        <div className="play-hud-group">
+        <div className="play-top-right">
           <button
             type="button"
-            className={`btn btn-sm ${activeDrawer === "setup" ? "btn-primary" : ""}`}
-            onClick={() => setActiveDrawer((d) => (d === "setup" ? null : "setup"))}
+            className={`btn btn-sm ${setupOpen ? "btn-primary" : ""}`}
+            onClick={() => setSetupOpen((v) => !v)}
             data-testid="drawer-setup-btn"
           >
             Setup &amp; Puzzles
           </button>
-          {obs && obs.openDecklists && opponentManifestRows.length > 0 && (
-            <button
-              type="button"
-              className={`btn btn-sm ${activeDrawer === "manifest" ? "btn-primary" : ""}`}
-              onClick={() => setActiveDrawer((d) => (d === "manifest" ? null : "manifest"))}
-              data-testid="drawer-manifest-btn"
-            >
-              Opp Manifest ({opponentRemainingCount})
-            </button>
-          )}
           <button
             type="button"
-            className={`btn btn-sm ${activeDrawer === "log" ? "btn-primary" : ""}`}
-            onClick={() => setActiveDrawer((d) => (d === "log" ? null : "log"))}
-            data-testid="drawer-log-btn"
+            className={`btn btn-sm ${botSpeed === "instant" ? "btn-amber" : ""}`}
+            onClick={toggleBotSpeed}
+            data-testid="bot-speed-toggle"
+            title="Toggle bot action pacing (Instant vs 350ms)"
           >
-            Log ({actionLog.length})
+            Bot: {botSpeed === "instant" ? "Instant" : "350ms"}
           </button>
-          {!replayInfo && (
-            <button
-              type="button"
-              className={`btn btn-sm ${activeDrawer === "actions" ? "btn-primary" : ""}`}
-              onClick={() => setActiveDrawer((d) => (d === "actions" ? null : "actions"))}
-              data-testid="drawer-actions-btn"
-              title="Inspect or execute raw legal action space (AI / debug view)"
-            >
-              Action Space ({legalActions.length})
-            </button>
-          )}
           <button
             type="button"
             className="btn btn-primary btn-sm"
             onClick={() => {
               if (replayParam || puzzleParam) navigateTo("play");
-              startMatch(playerDeckId, botDeckId, botKind, seedInput, openDecklists);
+              startMatch(playerDeckId, botDeckId, botKind, seedInput, openDecklists, botSpeed);
             }}
           >
             New Match
           </button>
           <button type="button" className="btn btn-sm" onClick={handleCopyReplay}>
-            Replay URL
+            Copy Replay URL
           </button>
-        </div>
-      </div>
-
-      {/* Compact Conditional Banners (Puzzle / Replay / Error / Toast) */}
-      {activePuzzle && (
-        <div className="play-compact-banner play-banner-amber" data-testid="puzzle-banner">
-          <div className="play-hud-group">
-            <span className="badge badge-amber">
-              BALLISTIC LOCK ≤ {activePuzzle.maxActions}
-            </span>
-            <strong className="mono" style={{ fontSize: "12px" }}>
-              {activePuzzle.title}
-            </strong>
-            <span style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
-              — {activePuzzle.description}
-            </span>
-          </div>
-          <div className="play-hud-group">
-            <button type="button" className="btn btn-amber btn-sm" onClick={() => loadPuzzle(activePuzzle)}>
-              Reset
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                const url = buildPuzzleUrl(activePuzzle.id);
-                navigator.clipboard
-                  ?.writeText(url)
-                  .then(() => setToast("Copied #puzzle= URL!"))
-                  .catch(() => setToast(url));
-              }}
-            >
-              Copy Link
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => {
-                navigateTo("play");
-                startMatch();
-              }}
-            >
-              Exit
-            </button>
+          <div
+            className="telemetry-pill play-hash-pill"
+            title={`mechHash: ${ZERO_MARGIN_MANIFEST.mechHash}`}
+          >
+            <span className="telemetry-dot" />
+            <span>{ZERO_MARGIN_MANIFEST.setId}</span>
           </div>
         </div>
-      )}
+      </header>
 
-      {replayInfo && (
-        <div className="play-compact-banner play-banner-cyan">
-          <div className="play-hud-group">
-            <span className="badge badge-cyan">REPLAY</span>
-            <span className={`badge ${replayInfo.ok && replayInfo.formatHashMatch ? "badge-emerald" : "badge-crimson"}`}>
-              {replayInfo.ok && replayInfo.formatHashMatch ? "VERIFIED" : "MISMATCH"}
-            </span>
-            <span className="mono" style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
-              PLY {replayInfo.currentPly}/{replayInfo.totalPlies}
-            </span>
-            {replayInfo.analysis?.pointOfNoReturnPly !== null &&
-              replayInfo.analysis?.pointOfNoReturnPly !== undefined && (
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  style={{ borderColor: "var(--accent-emerald)", color: "var(--accent-emerald)" }}
-                  onClick={() => {
-                    const ply = replayInfo.analysis!.pointOfNoReturnPly!;
-                    handleSeekReplay(ply, replayInfo.analysis!.winner ?? replayViewer);
-                    setSelectedLockLine({
-                      label: `Point of No Return (#${ply})`,
-                      actions: replayInfo.analysis!.winningLineAtPointOfNoReturn,
-                    });
-                  }}
-                >
-                  ◆ Lock #{replayInfo.analysis.pointOfNoReturnPly}
-                </button>
-              )}
-            {replayInfo.analysis?.missedBallisticLocks.slice(0, 2).map((m) => (
-              <button
-                key={`${m.ply}-${m.player}`}
-                type="button"
-                className="btn btn-sm"
-                style={{ borderColor: "var(--accent-amber)", color: "var(--accent-amber)" }}
-                onClick={() => {
-                  handleSeekReplay(m.ply, m.player);
-                  setSelectedLockLine({
-                    label: `Missed Lock P${m.player + 1} (#${m.ply})`,
-                    actions: m.winningLine,
-                  });
-                }}
-              >
-                ▲ Miss P{m.player + 1} #{m.ply}
-              </button>
-            ))}
-          </div>
-          <div className="play-hud-group">
-            <button type="button" className="btn btn-sm" onClick={() => handleSeekReplay(0)} disabled={replayInfo.currentPly <= 0}>
-              |&lt;
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => handleSeekReplay(replayInfo.currentPly - 1)} disabled={replayInfo.currentPly <= 0}>
-              &lt;
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={replayInfo.totalPlies}
-              value={replayInfo.currentPly}
-              onChange={(e) => handleSeekReplay(Number(e.target.value))}
-              aria-label="Replay ply scrubber"
-              style={{ width: "120px" }}
-            />
-            <button type="button" className="btn btn-sm" onClick={() => handleSeekReplay(replayInfo.currentPly + 1)} disabled={replayInfo.currentPly >= replayInfo.totalPlies}>
-              &gt;
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => handleSeekReplay(replayInfo.totalPlies)} disabled={replayInfo.currentPly >= replayInfo.totalPlies}>
-              &gt;|
-            </button>
-            <button type="button" className="btn btn-sm" onClick={() => handleSeekReplay(replayInfo.currentPly, replayViewer === 0 ? 1 : 0)}>
-              P{replayViewer + 1}
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                navigateTo("play");
-                startMatch();
-              }}
-            >
-              Exit
-            </button>
-          </div>
-          {selectedLockLine && selectedLockLine.actions.length > 0 && obs && (
-            <div className="mono" style={{ width: "100%", fontSize: "11px", color: "var(--text-secondary)" }}>
-              <strong>{selectedLockLine.label}:</strong>{" "}
-              {selectedLockLine.actions.map((a) => describeAction(a, obs)).join(" → ")}
-            </div>
-          )}
-        </div>
-      )}
-
-      {workerError && (
-        <div className="play-compact-banner play-banner-crimson mono" style={{ fontSize: "11px" }}>
-          <span>WORKER ERROR: {workerError}</span>
-          <button type="button" className="btn btn-sm" onClick={() => setWorkerError(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {toast && (
-        <div className="play-compact-banner play-banner-emerald mono" style={{ fontSize: "11px" }}>
-          <span>{toast}</span>
-          <button type="button" className="btn btn-sm" onClick={() => setToast(null)}>
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Opponent Economy Strip */}
-      {obs && (
-        <div className={`play-econ-strip opp-econ ${isOpponentTurn ? "is-active" : ""}`}>
-          <div className="play-hud-group">
-            <span className="mono" style={{ fontSize: "11px", fontWeight: 700, color: "var(--text-secondary)" }}>
-              OPPONENT
-            </span>
-            <span className="badge badge-cyan">
-              RES {obs.opponent.readyResources}/{obs.opponent.totalResources}
-            </span>
-            <span
-              className={`badge ${obs.opponent.capacitor === 1 ? "badge-emerald" : ""}`}
-              title="Opponent One-Slot Capacitor (Events / Command Actions only)"
-            >
-              CAP [{obs.opponent.capacitor}/1]
-            </span>
-            {obs.opponent.hasDeltaVCell && (
-              <span className="badge badge-amber" title="Player 2 single-use +1 Delta-V Cell">
-                ΔV +1
-              </span>
-            )}
-            <span className="badge">HAND {obs.opponent.handCount}</span>
-            <span className="badge">DECK {obs.opponent.deckCount}</span>
-            <span className="badge">DISC {obs.opponent.discard.length}</span>
-          </div>
-
-          <div className="play-manifest-inline">
-            <span className="mono" style={{ fontSize: "10px", color: "var(--text-muted)" }}>
-              RESOURCES:
-            </span>
-            {obs.opponent.resourcedCardNumIds.length === 0 ? (
-              <span className="mono" style={{ fontSize: "10px", color: "var(--text-muted)" }}>
-                —
-              </span>
-            ) : (
-              obs.opponent.resourcedCardNumIds.map((numId, i) => {
-                const c = getCardFullByNumId(numId);
-                return (
-                  <span
-                    key={`${numId}-${i}`}
-                    className="manifest-chip"
-                    onMouseEnter={(e) => showPreview(c, e.clientX)}
-                    onMouseLeave={() => showPreview(null)}
-                    title={`Opponent resource: ${c.name}`}
-                  >
-                    {c.name}
-                  </span>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Main 3-Column Karabast-Style Tabletop: Orbital (Left) | Command Spine (Center) | Surface (Right) */}
-      <div className="play-tabletop" data-testid="play-table">
-        {/* Live On-Screen Resolution Feed (tracks bot & player effects as they resolve) */}
-        {feedVisible && actionLog.length > 0 && (
-          <div className="live-resolution-feed" data-testid="live-resolution-feed">
-            {actionLog.slice(-2).map((entry) => {
-              const linkedCard = entry.cardId ? getCardFull(entry.cardId) : undefined;
-              return (
-                <div
-                  key={entry.ply}
-                  className={`live-feed-card ${entry.player === 0 ? "is-self" : "is-bot"}`}
-                  onMouseEnter={(e) => linkedCard && showPreview(linkedCard, e.clientX)}
-                  onMouseLeave={() => showPreview(null)}
-                >
-                  <div className="live-feed-head">
-                    <span className={`badge ${entry.player === 0 ? "badge-cyan" : "badge-amber"}`}>
-                      {entry.player === 0 ? "YOU" : "BOT"}
+      {/* TWO-COLUMN MASTER BODY: LEFT STAGE | RIGHT INSPECTOR & TELEMETRY RAIL */}
+      <div className="play-master-grid">
+        {/* LEFT MAIN STAGE (4 Vertical Rows) */}
+        <div className="play-main-stage">
+          {/* Floating Conditional Banners (Puzzle / Replay / Error / Toast — never breaks 100vh lock) */}
+          {(activePuzzle || replayInfo || workerError || toast) && (
+            <div className="play-floating-banners">
+              {activePuzzle && (
+                <div className="play-compact-banner play-banner-amber" data-testid="puzzle-banner">
+                  <div className="play-hud-group">
+                    <span className="badge badge-amber">
+                      BALLISTIC LOCK ≤ {activePuzzle.maxActions}
                     </span>
-                    <strong className="live-feed-title">{entry.summary}</strong>
-                    <span className="mono live-feed-ply">R{entry.round}·#{entry.ply}</span>
-                    <button
-                      type="button"
-                      className="live-feed-dismiss"
-                      onClick={() => setFeedVisible(false)}
-                      aria-label="Dismiss resolution feed"
-                    >
-                      ✕
-                    </button>
+                    <strong className="mono" style={{ fontSize: "12px" }}>
+                      {activePuzzle.title}
+                    </strong>
+                    <span style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+                      — {activePuzzle.description}
+                    </span>
                   </div>
-                  {entry.effectText && (
-                    <div className="live-feed-effect">{entry.effectText}</div>
-                  )}
-                  {entry.results && entry.results.length > 0 && (
-                    <div className="live-feed-results">
-                      {entry.results.map((r, i) => (
-                        <span key={i} className="live-result-chip mono">
-                          {r}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* LEFT ARENA: ORBITAL */}
-        <section className="arena-column orbital">
-          <div className="arena-half arena-half-opp">
-            {obs && obs.opponent.orbital.length > 0 ? (
-              obs.opponent.orbital.map((u) => renderUnitTile(u, false))
-            ) : (
-              <span className="arena-empty-label">OPP ORBITAL CLEAR</span>
-            )}
-          </div>
-          <div className="arena-midline orbital">
-            <span>ORBITAL ARENA</span>
-            <span>{obs ? `${obs.opponent.orbital.length}/6 · ${obs.self.orbital.length}/6` : "0/6"}</span>
-          </div>
-          <div className="arena-half arena-half-self">
-            {obs && obs.self.orbital.length > 0 ? (
-              obs.self.orbital.map((u) => renderUnitTile(u, true))
-            ) : (
-              <span className="arena-empty-label">YOUR ORBITAL CLEAR</span>
-            )}
-          </div>
-        </section>
-
-        {/* CENTER SPINE: COLONIES, DIRECTORS & TURN HUB */}
-        <aside className="command-spine">
-          {/* Opponent Colony */}
-          {obs && (
-            <div
-              className={`colony-plate opp-colony ${
-                enemyColonyAttackable ? "valid-target" : ""
-              } ${enemyColonyEffectTargetable ? "valid-effect-target" : ""}`}
-              onClick={() => handleColonyClick(true)}
-              onMouseEnter={(e) => oppColony && showPreview(oppColony, e.clientX)}
-              onMouseLeave={() => showPreview(null)}
-            >
-              <div className="colony-plate-head">
-                <span className="colony-plate-name">{oppColony?.name ?? "Enemy Colony"}</span>
-                <span className="colony-plate-hp mono">
-                  {oppColonyHp}/{oppColonyMaxHp}
-                </span>
-              </div>
-              <div className="colony-hp-bar" style={{ width: "100%" }}>
-                <div
-                  className="colony-hp-fill"
-                  style={{ width: `${Math.round((oppColonyHp / oppColonyMaxHp) * 100)}%` }}
-                />
-              </div>
-              {enemyColonyAttackable && (
-                <div className="colony-attack-cta mono">CLICK TO ATTACK COLONY</div>
-              )}
-              {enemyColonyEffectTargetable && (
-                <div className="colony-effect-cta mono">CLICK TO TARGET COLONY</div>
-              )}
-            </div>
-          )}
-
-          {/* Opponent Director */}
-          {obs && (
-            <div
-              className={`director-plate ${obs.opponent.directorExhausted ? "exhausted" : ""}`}
-              onMouseEnter={(e) =>
-                oppDirector &&
-                showPreview(
-                  oppDirector,
-                  e.clientX,
-                  obs.opponent.directorInCommand ? "COMMAND" : "DEPLOYED",
-                )
-              }
-              onMouseLeave={() => showPreview(null)}
-            >
-              <span className="director-plate-name">{oppDirector?.name ?? "Director"}</span>
-              <span className="badge" style={{ fontSize: "9px" }}>
-                {obs.opponent.directorInCommand
-                  ? obs.opponent.directorExhausted
-                    ? "CMD EXH"
-                    : "CMD RDY"
-                  : "ON BOARD"}
-              </span>
-            </div>
-          )}
-
-          {/* Central Turn & Action Hub */}
-          <div className={`turn-hub ${isPlayerTurn ? "is-player" : ""}`}>
-            {obs && obs.phase === "GAME_OVER" ? (
-              <>
-                <div
-                  className="mono"
-                  style={{
-                    fontSize: "13px",
-                    fontWeight: 800,
-                    color: obs.winner === obs.viewer ? "var(--accent-emerald)" : "var(--accent-crimson)",
-                    textAlign: "center",
-                  }}
-                >
-                  {obs.winner === obs.viewer ? "VICTORY" : "DEFEAT"}
-                </div>
-                {terminalHash && (
-                  <div className="mono" style={{ fontSize: "9px", color: "var(--text-muted)", textAlign: "center" }}>
-                    #{terminalHash.slice(0, 14)}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={{ width: "100%" }}
-                  onClick={() => startMatch(playerDeckId, botDeckId, botKind, seedInput + 1)}
-                >
-                  Rematch (Seed {seedInput + 1})
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="turn-hub-status mono">
-                  {botThinking ? "BOT THINKING…" : isPlayerTurn ? "YOUR ACTION" : "OPPONENT TURN"}
-                </div>
-
-                <div className="turn-hub-buttons">
-                  {isPlayerTurn && !botThinking && obs?.phase === "SETUP_MULLIGAN" && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      data-testid="turn-hub-mulligan-btn"
-                      onClick={handleConfirmMulligan}
-                    >
-                      {mulliganSelection.length === 0
-                        ? "Keep Hand"
-                        : `Mulligan (${mulliganSelection.length})`}
-                    </button>
-                  )}
-                  {isPlayerTurn && !botThinking && obs?.phase === "SETUP_RESOURCES" && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      data-testid="turn-hub-confirm-res-btn"
-                      disabled={setupResourceSelection.length !== 2}
-                      onClick={handleConfirmSetupResources}
-                    >
-                      Confirm 2 Res ({setupResourceSelection.length}/2)
-                    </button>
-                  )}
-                  {deployAction && (
+                  <div className="play-hud-group">
                     <button
                       type="button"
                       className="btn btn-amber btn-sm"
-                      data-testid="turn-hub-deploy-btn"
-                      onClick={() => sendAction(deployAction)}
+                      onClick={() => loadPuzzle(activePuzzle)}
                     >
-                      {obs?.self.directorDeployCount === 1 ? "Redeploy (+2)" : "Deploy Director"}
+                      Reset
                     </button>
-                  )}
-                  {directorActions.length > 0 && (
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${pendingAction?.kind === "ACTIVATE_DIRECTOR" ? "btn-amber" : ""}`}
-                      data-testid="turn-hub-command-btn"
-                      onClick={handleDirectorCommandClick}
-                    >
-                      Command Action
-                    </button>
-                  )}
-                  {claimPriorityAction && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      data-testid="turn-hub-priority-btn"
-                      onClick={() => sendAction(claimPriorityAction)}
-                    >
-                      Claim Priority
-                    </button>
-                  )}
-                  {passAction && (
                     <button
                       type="button"
                       className="btn btn-sm"
-                      data-testid="turn-hub-pass-btn"
-                      onClick={() => sendAction(passAction)}
+                      onClick={() => {
+                        const url = buildPuzzleUrl(activePuzzle.id);
+                        navigator.clipboard
+                          ?.writeText(url)
+                          .then(() => setToast("Copied #puzzle= URL!"))
+                          .catch(() => setToast(url));
+                      }}
                     >
-                      Pass
+                      Copy Link
                     </button>
-                  )}
-                  {skipResourceAction && (
                     <button
                       type="button"
                       className="btn btn-sm"
-                      data-testid="turn-hub-skip-res-btn"
-                      onClick={() => sendAction(skipResourceAction)}
+                      onClick={() => {
+                        navigateTo("play");
+                        startMatch();
+                      }}
                     >
-                      Skip Resource
+                      Exit
                     </button>
-                  )}
-                  {skipAmbushAction && (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      data-testid="turn-hub-skip-ambush-btn"
-                      onClick={() => sendAction(skipAmbushAction)}
-                    >
-                      Skip Hot-Drop
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Your Director */}
-          {obs && (
-            <div
-              className={`director-plate self-director ${obs.self.directorExhausted ? "exhausted" : ""} ${
-                deployAction || directorActions.length > 0 ? "actionable" : ""
-              } ${pendingAction?.kind === "ACTIVATE_DIRECTOR" ? "is-staged" : ""}`}
-              onClick={() => {
-                if (directorActions.length > 0) handleDirectorCommandClick();
-                else if (deployAction) sendAction(deployAction);
-              }}
-              onMouseEnter={(e) =>
-                selfDirector &&
-                showPreview(
-                  selfDirector,
-                  e.clientX,
-                  obs.self.directorInCommand ? "COMMAND" : "DEPLOYED",
-                )
-              }
-              onMouseLeave={() => showPreview(null)}
-            >
-              <span className="director-plate-name">{selfDirector?.name ?? "Director"}</span>
-              <span className="badge badge-amber" style={{ fontSize: "9px" }}>
-                {obs.self.directorInCommand
-                  ? obs.self.directorExhausted
-                    ? "CMD EXH"
-                    : "CMD RDY"
-                  : "ON BOARD"}
-              </span>
-            </div>
-          )}
-
-          {/* Your Colony */}
-          {obs && (
-            <div
-              className={`colony-plate self-colony ${
-                selfColonyEffectTargetable ? "valid-effect-target" : ""
-              }`}
-              onClick={() => handleColonyClick(false)}
-              onMouseEnter={(e) => selfColony && showPreview(selfColony, e.clientX)}
-              onMouseLeave={() => showPreview(null)}
-            >
-              <div className="colony-plate-head">
-                <span className="colony-plate-name">{selfColony?.name ?? "Your Colony"}</span>
-                <span className="colony-plate-hp mono">
-                  {selfColonyHp}/{selfColonyMaxHp}
-                </span>
-              </div>
-              <div className="colony-hp-bar" style={{ width: "100%" }}>
-                <div
-                  className="colony-hp-fill"
-                  style={{ width: `${Math.round((selfColonyHp / selfColonyMaxHp) * 100)}%` }}
-                />
-              </div>
-              {selfColonyEffectTargetable && (
-                <div className="colony-effect-cta mono">CLICK TO TARGET COLONY</div>
-              )}
-            </div>
-          )}
-        </aside>
-
-        {/* RIGHT ARENA: SURFACE */}
-        <section className="arena-column surface">
-          <div className="arena-half arena-half-opp">
-            {obs && obs.opponent.surface.length > 0 ? (
-              obs.opponent.surface.map((u) => renderUnitTile(u, false))
-            ) : (
-              <span className="arena-empty-label">OPP SURFACE CLEAR</span>
-            )}
-          </div>
-          <div className="arena-midline surface">
-            <span>SURFACE ARENA</span>
-            <span>{obs ? `${obs.opponent.surface.length}/6 · ${obs.self.surface.length}/6` : "0/6"}</span>
-          </div>
-          <div className="arena-half arena-half-self">
-            {obs && obs.self.surface.length > 0 ? (
-              obs.self.surface.map((u) => renderUnitTile(u, true))
-            ) : (
-              <span className="arena-empty-label">YOUR SURFACE CLEAR</span>
-            )}
-          </div>
-        </section>
-      </div>
-
-      {/* Bottom Dock: Your Economy + Interactive Staging Bar + Horizontal Hand */}
-      {obs && (
-        <div className="play-bottom-dock">
-          {/* Interactive Action Staging Bar (floating cleanly above economy/hand whenever an uncommitted action is in progress) */}
-          {(pendingSummary ||
-            (obs.phase === "SETUP_MULLIGAN" && mulliganSelection.length > 0) ||
-            (obs.phase === "SETUP_RESOURCES" && setupResourceSelection.length > 0)) && (
-            <div className="action-staging-bar" data-testid="action-staging-bar">
-              {pendingAction && pendingSummary && resolvedPending ? (
-                <>
-                  <div className="play-hud-group">
-                    <span className="badge badge-cyan">{pendingSummary.label}</span>
-                    <span className="mono" style={{ fontSize: "11px", color: "var(--text-primary)" }}>
-                      {pendingSummary.stepText}
-                    </span>
-                    {pendingSummary.pickedNames.length > 0 && (
-                      <span className="mono" style={{ fontSize: "10px", color: "var(--accent-emerald)" }}>
-                        Picked: {pendingSummary.pickedNames.map((n, i) => `#${i + 1} ${n}`).join(" · ")}
-                      </span>
-                    )}
                   </div>
+                </div>
+              )}
+
+              {replayInfo && (
+                <div className="play-compact-banner play-banner-cyan">
                   <div className="play-hud-group">
-                    {resolvedPending.stage === "PICK_OPTIONAL_TRIGGER" &&
-                      (pendingAction.kind === "ATTACK" || pendingAction.kind === "AMBUSH_ATTACK") && (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
-                            onClick={() =>
-                              commitOrStage({ ...pendingAction, pickedOptional: true, takeOptional: true })
-                            }
-                          >
-                            Use Optional Ability
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm"
-                            onClick={() =>
-                              commitOrStage({ ...pendingAction, pickedOptional: true, takeOptional: false })
-                            }
-                          >
-                            Skip Optional
-                          </button>
-                        </>
-                      )}
-                    {resolvedPending.stage === "PICK_OPTIONAL_COST" &&
-                      resolvedPending.canSkipOptionalCost && (
+                    <span className="badge badge-cyan">REPLAY</span>
+                    <span
+                      className={`badge ${
+                        replayInfo.ok && replayInfo.formatHashMatch
+                          ? "badge-emerald"
+                          : "badge-crimson"
+                      }`}
+                    >
+                      {replayInfo.ok && replayInfo.formatHashMatch ? "VERIFIED" : "MISMATCH"}
+                    </span>
+                    <span className="mono" style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+                      PLY {replayInfo.currentPly}/{replayInfo.totalPlies}
+                    </span>
+                    {replayInfo.analysis?.pointOfNoReturnPly !== null &&
+                      replayInfo.analysis?.pointOfNoReturnPly !== undefined && (
                         <button
                           type="button"
                           className="btn btn-sm"
-                          onClick={() =>
-                            commitOrStage({
-                              ...pendingAction,
-                              pickedOptionalCost: true,
-                              optionalCostUid: undefined,
-                            })
-                          }
+                          style={{
+                            borderColor: "var(--accent-emerald)",
+                            color: "var(--accent-emerald)",
+                          }}
+                          onClick={() => {
+                            const ply = replayInfo.analysis!.pointOfNoReturnPly!;
+                            handleSeekReplay(ply, replayInfo.analysis!.winner ?? replayViewer);
+                            setSelectedLockLine({
+                              label: `Point of No Return (#${ply})`,
+                              actions: replayInfo.analysis!.winningLineAtPointOfNoReturn,
+                            });
+                          }}
                         >
-                          Skip Optional Cost
+                          ◆ Lock #{replayInfo.analysis.pointOfNoReturnPly}
                         </button>
                       )}
-                    {resolvedPending.stage === "PICK_TARGETS" &&
-                      resolvedPending.canTargetEnemyResource && (
-                        <button
-                          type="button"
-                          className="btn btn-amber btn-sm"
-                          onClick={() => handleTargetRefPick({ kind: "ENEMY_RESOURCE" })}
-                        >
-                          Target Enemy Resource
-                        </button>
-                      )}
-                    {resolvedPending.exactAction && resolvedPending.hasMoreTargets && (
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        data-testid="staging-confirm-btn"
-                        onClick={() => sendAction(resolvedPending.exactAction!)}
-                      >
-                        Confirm ({pendingAction.targets.length} target
-                        {pendingAction.targets.length === 1 ? "" : "s"})
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      data-testid="staging-undo-btn"
-                      onClick={undoPendingStep}
-                    >
-                      ↩ Undo
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger btn-sm"
-                      data-testid="staging-cancel-btn"
-                      onClick={() => setPendingAction(null)}
-                    >
-                      ✕ Cancel
-                    </button>
                   </div>
-                </>
-              ) : obs.phase === "SETUP_MULLIGAN" ? (
-                <>
-                  <span className="mono" style={{ fontSize: "11px", color: "var(--text-primary)" }}>
-                    Partial Mulligan: {mulliganSelection.length} card
-                    {mulliganSelection.length === 1 ? "" : "s"} marked to redraw
-                  </span>
                   <div className="play-hud-group">
                     <button
                       type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={handleConfirmMulligan}
+                      className="btn btn-sm"
+                      onClick={() => handleSeekReplay(0)}
+                      disabled={replayInfo.currentPly <= 0}
                     >
-                      Confirm Mulligan ({mulliganSelection.length})
+                      |&lt;
                     </button>
                     <button
                       type="button"
                       className="btn btn-sm"
-                      data-testid="staging-undo-btn"
-                      onClick={() => setMulliganSelection((prev) => prev.slice(0, -1))}
+                      onClick={() => handleSeekReplay(replayInfo.currentPly - 1)}
+                      disabled={replayInfo.currentPly <= 0}
                     >
-                      ↩ Undo
+                      &lt;
                     </button>
+                    <input
+                      type="range"
+                      min={0}
+                      max={replayInfo.totalPlies}
+                      value={replayInfo.currentPly}
+                      onChange={(e) => handleSeekReplay(Number(e.target.value))}
+                      aria-label="Replay ply scrubber"
+                      style={{ width: "120px" }}
+                    />
                     <button
                       type="button"
-                      className="btn btn-danger btn-sm"
-                      data-testid="staging-cancel-btn"
-                      onClick={() => setMulliganSelection([])}
+                      className="btn btn-sm"
+                      onClick={() => handleSeekReplay(replayInfo.currentPly + 1)}
+                      disabled={replayInfo.currentPly >= replayInfo.totalPlies}
                     >
-                      ✕ Clear
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <span className="mono" style={{ fontSize: "11px", color: "var(--text-primary)" }}>
-                    Initial Public Manifest: {setupResourceSelection.length}/2 cards selected
-                  </span>
-                  <div className="play-hud-group">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={setupResourceSelection.length !== 2}
-                      onClick={handleConfirmSetupResources}
-                    >
-                      Confirm 2 Resources
+                      &gt;
                     </button>
                     <button
                       type="button"
                       className="btn btn-sm"
-                      data-testid="staging-undo-btn"
-                      onClick={() => setSetupResourceSelection((prev) => prev.slice(0, -1))}
+                      onClick={() => handleSeekReplay(replayInfo.totalPlies)}
+                      disabled={replayInfo.currentPly >= replayInfo.totalPlies}
                     >
-                      ↩ Undo
+                      &gt;|
                     </button>
                     <button
                       type="button"
-                      className="btn btn-danger btn-sm"
-                      data-testid="staging-cancel-btn"
-                      onClick={() => setSetupResourceSelection([])}
+                      className="btn btn-sm"
+                      onClick={() =>
+                        handleSeekReplay(replayInfo.currentPly, replayViewer === 0 ? 1 : 0)
+                      }
                     >
-                      ✕ Clear
+                      P{replayViewer + 1}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        navigateTo("play");
+                        startMatch();
+                      }}
+                    >
+                      Exit
                     </button>
                   </div>
-                </>
+                  {selectedLockLine && selectedLockLine.actions.length > 0 && obs && (
+                    <div
+                      className="mono"
+                      style={{ width: "100%", fontSize: "11px", color: "var(--text-secondary)" }}
+                    >
+                      <strong>{selectedLockLine.label}:</strong>{" "}
+                      {selectedLockLine.actions.map((a) => describeAction(a, obs)).join(" → ")}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {workerError && (
+                <div
+                  className="play-compact-banner play-banner-crimson mono"
+                  style={{ fontSize: "11px" }}
+                >
+                  <span>WORKER ERROR: {workerError}</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => setWorkerError(null)}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+
+              {toast && (
+                <div
+                  className="play-compact-banner play-banner-emerald mono"
+                  style={{ fontSize: "11px" }}
+                >
+                  <span>{toast}</span>
+                  <button type="button" className="btn btn-sm" onClick={() => setToast(null)}>
+                    Dismiss
+                  </button>
+                </div>
               )}
             </div>
           )}
 
-          {/* Your Economy & Prompt Strip */}
-          <div className={`play-econ-strip self-econ ${isPlayerTurn ? "is-active" : ""}`}>
-            <div className="play-hud-group">
+          {/* ROW 1: OPPONENT TELEMETRY & PUBLIC MANIFEST STRIP */}
+          <div className={`play-econ-strip opp-econ ${isOpponentTurn ? "is-active" : ""}`}>
+            <div className="play-econ-stats">
+              <span className="econ-owner-tag mono">OPP</span>
               <span className="badge badge-cyan">
-                RES {obs.self.readyResources}/{obs.self.totalResources}
+                RES {obs ? `${obs.opponent.readyResources}/${obs.opponent.totalResources}` : "—"}
               </span>
               <span
-                className={`badge ${obs.self.capacitor === 1 ? "badge-emerald" : ""}`}
-                title="One-Slot Capacitor (auto-spent first on Events & Command Actions)"
+                className={`badge ${obs?.opponent.capacitor === 1 ? "badge-emerald" : ""}`}
+                title="Opponent One-Slot Capacitor (Events / Command Actions only)"
               >
-                CAP [{obs.self.capacitor}/1]
+                CAP [{obs ? obs.opponent.capacitor : 0}]
               </span>
-              {obs.self.hasDeltaVCell && (
+              {obs?.opponent.hasDeltaVCell && (
                 <span className="badge badge-amber" title="Single-use +1 Delta-V Cell">
                   ΔV +1
                 </span>
               )}
-              <span className="badge">HAND {obs.self.hand.length}</span>
-              <span className="badge">DECK {obs.self.deckCount}</span>
-              <span className="badge">DISC {obs.self.discard.length}</span>
-              {obs.self.resourcedCardNumIds.length > 0 && (
-                <div className="play-manifest-inline">
-                  {obs.self.resourcedCardNumIds.map((numId, i) => {
-                    const c = getCardFullByNumId(numId);
-                    return (
-                      <span
-                        key={`${numId}-${i}`}
-                        className="manifest-chip"
-                        onMouseEnter={(e) => showPreview(c, e.clientX)}
-                        onMouseLeave={() => showPreview(null)}
-                        title={`Your resource: ${c.name}`}
+              <span className="badge">HAND {obs ? obs.opponent.handCount : 0}</span>
+              <span className="badge">DECK {obs ? obs.opponent.deckCount : 0}</span>
+              <span className="badge">DISC {obs ? obs.opponent.discard.length : 0}</span>
+            </div>
+
+            {obs && (
+              <ResourceManifestChips
+                resourcedCardNumIds={obs.opponent.resourcedCardNumIds}
+                ownerLabel="OPP"
+                maxVisible={5}
+                popoverDirection="down"
+                onHoverCard={(c) => inspectHover(c, undefined, "OPP RESOURCE")}
+              />
+            )}
+          </div>
+
+          {/* ROW 2: BATTLEFIELD GRID (ORBITAL | COMMAND COLUMN | SURFACE) */}
+          <div className="play-battlefield-grid" data-testid="play-table">
+            {/* LEFT: ORBITAL ARENA */}
+            <section className="arena-column orbital" data-testid="arena-orbital">
+              <div className="arena-half arena-half-opp" data-testid="arena-orbital-opp">
+                {obs && obs.opponent.orbital.length > 0 ? (
+                  obs.opponent.orbital.map((u) => renderUnitTile(u, false))
+                ) : (
+                  <span className="arena-empty-label">OPP ORBITAL CLEAR</span>
+                )}
+              </div>
+              <div className="arena-midline orbital">
+                <span>ORBITAL ARENA</span>
+                <span>
+                  {obs
+                    ? `${obs.opponent.orbital.length}/6 · ${obs.self.orbital.length}/6`
+                    : "0/6"}
+                </span>
+              </div>
+              <div className="arena-half arena-half-self" data-testid="arena-orbital-self">
+                {obs && obs.self.orbital.length > 0 ? (
+                  obs.self.orbital.map((u) => renderUnitTile(u, true))
+                ) : (
+                  <span className="arena-empty-label">YOUR ORBITAL CLEAR</span>
+                )}
+              </div>
+            </section>
+
+            {/* CENTER: COMMAND COLUMN */}
+            <aside className="command-column">
+              {/* Opponent Colony Card Bar */}
+              {obs && (
+                <div
+                  className={`colony-plate opp-colony ${
+                    enemyColonyAttackable ? "valid-target" : ""
+                  } ${enemyColonyEffectTargetable ? "valid-effect-target" : ""} ${
+                    botPulseColony === (obs.viewer === 0 ? 1 : 0) ? "bot-pulse" : ""
+                  }`}
+                  data-testid="opp-colony-plate"
+                  onClick={() => handleColonyClick(true)}
+                  onMouseEnter={() => {
+                    if (oppColony) inspectHover(oppColony, undefined, "ENEMY COLONY");
+                    setHoveredEnemyColony(true);
+                  }}
+                  onMouseLeave={() => {
+                    inspectHover(null);
+                    setHoveredEnemyColony(false);
+                  }}
+                >
+                  <div className="colony-plate-head">
+                    <span className="colony-plate-name">{oppColony?.name ?? "Enemy Colony"}</span>
+                    <span className="colony-plate-hp mono">
+                      {oppColonyHp}/{oppColonyMaxHp}
+                    </span>
+                  </div>
+                  <div className="colony-hp-bar">
+                    <div
+                      className="colony-hp-fill"
+                      style={{ width: `${Math.round((oppColonyHp / oppColonyMaxHp) * 100)}%` }}
+                    />
+                  </div>
+                  {enemyColonyAttackable && (
+                    <div className="colony-attack-cta mono">CLICK TO ATTACK COLONY</div>
+                  )}
+                  {enemyColonyEffectTargetable && (
+                    <div className="colony-effect-cta mono">CLICK TO TARGET COLONY</div>
+                  )}
+                  {enemyColonyCombatPreview && (
+                    <div
+                      className={`combat-math-pill combat-math-colony mono ${
+                        enemyColonyCombatPreview.colonyLethal ? "is-lethal" : ""
+                      }`}
+                      data-testid="combat-math-pill"
+                    >
+                      COLONY {enemyColonyCombatPreview.colonyBeforeHp}→
+                      {enemyColonyCombatPreview.colonyAfterHp} (-{enemyColonyCombatPreview.damage})
+                      {enemyColonyCombatPreview.colonyLethal ? " LETHAL!" : ""}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Opponent Director Status / Command Card */}
+              {obs && (
+                <div
+                  className={`director-plate opp-director ${
+                    obs.opponent.directorExhausted ? "exhausted" : ""
+                  }`}
+                  onMouseEnter={() =>
+                    oppDirector &&
+                    inspectHover(
+                      oppDirector,
+                      obs.opponent.directorInCommand ? "COMMAND" : "DEPLOYED",
+                      "ENEMY DIRECTOR",
+                    )
+                  }
+                  onMouseLeave={() => inspectHover(null)}
+                >
+                  <div className="director-plate-info">
+                    <span className="director-plate-name">{oppDirector?.name ?? "Director"}</span>
+                    <span className="director-plate-sub mono">
+                      {obs.opponent.directorInCommand
+                        ? `DEPLOY ${oppDirectorDeployThreshold} RES`
+                        : "DEPLOYED ON BOARD"}
+                    </span>
+                  </div>
+                  <span className="badge" style={{ fontSize: "9px" }}>
+                    {obs.opponent.directorInCommand
+                      ? obs.opponent.directorExhausted
+                        ? "CMD EXH"
+                        : "CMD RDY"
+                      : "ON BOARD"}
+                  </span>
+                </div>
+              )}
+
+              {/* MIDDLE: TURN / STATUS HUB or GAME_OVER LABBING BAR */}
+              <div className={`turn-hub ${isPlayerTurn ? "is-player" : ""}`}>
+                {obs && obs.phase === "GAME_OVER" ? (
+                  <div className="labbing-bar" data-testid="labbing-bar">
+                    <div
+                      className={`labbing-outcome mono ${
+                        obs.winner === obs.viewer ? "is-win" : "is-loss"
+                      }`}
+                    >
+                      {obs.winner === obs.viewer ? "VICTORY" : "DEFEAT"}
+                    </div>
+                    {terminalHash && (
+                      <div className="labbing-hash mono">#{terminalHash.slice(0, 14)}</div>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={() =>
+                        startMatch(
+                          playerDeckId,
+                          botDeckId,
+                          botKind,
+                          seedInput,
+                          openDecklists,
+                          botSpeed,
+                        )
+                      }
+                    >
+                      Rematch (Same Seed)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-amber btn-sm"
+                      onClick={() =>
+                        startMatch(
+                          playerDeckId,
+                          botDeckId,
+                          botKind,
+                          seedInput + 1,
+                          openDecklists,
+                          botSpeed,
+                        )
+                      }
+                    >
+                      Rematch (New Seed)
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => handleNav("decks")}
+                    >
+                      Edit Deck
+                    </button>
+                    <button type="button" className="btn btn-sm" onClick={handleCopyReplay}>
+                      Copy Replay URL
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="turn-hub-status mono">
+                      {botThinking
+                        ? "BOT THINKING…"
+                        : isPlayerTurn
+                          ? "YOUR ACTION"
+                          : "OPPONENT TURN"}
+                    </div>
+
+                    {ballisticLock?.detected && (
+                      <div
+                        className="ballistic-lock-alert mono"
+                        data-testid="ballistic-lock-badge"
+                        title="Solver detected forced lethal line from this board state"
                       >
-                        {c.name}
+                        ◆ BALLISTIC LOCK ({ballisticLock.plies} PLY)
+                      </div>
+                    )}
+
+                    <div className="turn-hub-prompt">{phasePrompt}</div>
+
+                    <div className="turn-hub-buttons">
+                      {isPlayerTurn && !botThinking && obs?.phase === "SETUP_MULLIGAN" && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          data-testid="turn-hub-mulligan-btn"
+                          onClick={handleConfirmMulligan}
+                        >
+                          {mulliganSelection.length === 0
+                            ? "Keep Hand"
+                            : `Mulligan (${mulliganSelection.length})`}
+                        </button>
+                      )}
+                      {isPlayerTurn && !botThinking && obs?.phase === "SETUP_RESOURCES" && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          data-testid="turn-hub-confirm-res-btn"
+                          disabled={setupResourceSelection.length !== 2}
+                          onClick={handleConfirmSetupResources}
+                        >
+                          Confirm 2 Res ({setupResourceSelection.length}/2)
+                        </button>
+                      )}
+                      {passAction && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="turn-hub-pass-btn"
+                          onClick={() => sendAction(passAction)}
+                        >
+                          Pass [Space]
+                        </button>
+                      )}
+                      {claimPriorityAction && (
+                        <button
+                          type="button"
+                          className={`btn btn-sm ${
+                            confirmingPriority ? "btn-amber" : "btn-primary"
+                          }`}
+                          data-testid="turn-hub-priority-btn"
+                          onClick={handleClaimPriorityPress}
+                        >
+                          {confirmingPriority ? "Confirm Priority? [P]" : "Claim Priority [P]"}
+                        </button>
+                      )}
+                      {skipResourceAction && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="turn-hub-skip-res-btn"
+                          onClick={() => sendAction(skipResourceAction)}
+                        >
+                          Skip Resource
+                        </button>
+                      )}
+                      {skipAmbushAction && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="turn-hub-skip-ambush-btn"
+                          onClick={() => sendAction(skipAmbushAction)}
+                        >
+                          Skip Hot-Drop
+                        </button>
+                      )}
+                      {!replayInfo && (
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="turn-hub-undo-btn"
+                          disabled={!canUndo || botThinking}
+                          onClick={handleUndoLastAction}
+                        >
+                          Undo [Z]
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Player Director Status / Command Card */}
+              {obs && (
+                <div
+                  className={`director-plate self-director ${
+                    obs.self.directorExhausted ? "exhausted" : ""
+                  } ${deployAction || directorActions.length > 0 ? "actionable" : ""} ${
+                    pendingAction?.kind === "ACTIVATE_DIRECTOR" ? "is-staged" : ""
+                  }`}
+                  onClick={() => {
+                    if (directorActions.length > 0) handleDirectorCommandClick();
+                    else if (deployAction) sendAction(deployAction);
+                  }}
+                  onMouseEnter={() =>
+                    selfDirector &&
+                    inspectHover(
+                      selfDirector,
+                      obs.self.directorInCommand ? "COMMAND" : "DEPLOYED",
+                      "YOUR DIRECTOR",
+                    )
+                  }
+                  onMouseLeave={() => inspectHover(null)}
+                >
+                  <div className="director-plate-top">
+                    <div className="director-plate-info">
+                      <span className="director-plate-name">{selfDirector?.name ?? "Director"}</span>
+                      <span className="director-plate-sub mono">
+                        {obs.self.directorInCommand
+                          ? `${obs.self.directorDeployCount === 1 ? "REDEPLOY" : "DEPLOY"} ${selfDirectorDeployThreshold} RES (${obs.self.totalResources}/${selfDirectorDeployThreshold})`
+                          : "DEPLOYED ON BOARD"}
                       </span>
-                    );
-                  })}
+                    </div>
+                    <span className="badge badge-amber" style={{ fontSize: "9px" }}>
+                      {obs.self.directorInCommand
+                        ? obs.self.directorExhausted
+                          ? "CMD EXH"
+                          : "CMD RDY"
+                        : "ON BOARD"}
+                    </span>
+                  </div>
+
+                  {(directorActions.length > 0 || deployAction) && (
+                    <div className="director-plate-actions">
+                      {directorActions.length > 0 && (
+                        <button
+                          type="button"
+                          className={`btn btn-xs ${
+                            pendingAction?.kind === "ACTIVATE_DIRECTOR" ? "btn-amber" : ""
+                          }`}
+                          data-testid="turn-hub-command-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDirectorCommandClick();
+                          }}
+                        >
+                          Command
+                        </button>
+                      )}
+                      {deployAction && (
+                        <button
+                          type="button"
+                          className="btn btn-amber btn-xs"
+                          data-testid="turn-hub-deploy-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            sendAction(deployAction);
+                          }}
+                        >
+                          {obs.self.directorDeployCount === 1
+                            ? `Redeploy (${selfDirectorDeployThreshold})`
+                            : `Deploy (${selfDirectorDeployThreshold})`}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Player Colony Card Bar */}
+              {obs && (
+                <div
+                  className={`colony-plate self-colony ${
+                    selfColonyEffectTargetable ? "valid-effect-target" : ""
+                  } ${botPulseColony === obs.viewer ? "bot-pulse" : ""}`}
+                  onClick={() => handleColonyClick(false)}
+                  onMouseEnter={() =>
+                    selfColony && inspectHover(selfColony, undefined, "YOUR COLONY")
+                  }
+                  onMouseLeave={() => inspectHover(null)}
+                >
+                  <div className="colony-plate-head">
+                    <span className="colony-plate-name">{selfColony?.name ?? "Your Colony"}</span>
+                    <span className="colony-plate-hp mono">
+                      {selfColonyHp}/{selfColonyMaxHp}
+                    </span>
+                  </div>
+                  <div className="colony-hp-bar">
+                    <div
+                      className="colony-hp-fill"
+                      style={{ width: `${Math.round((selfColonyHp / selfColonyMaxHp) * 100)}%` }}
+                    />
+                  </div>
+                  {selfColonyEffectTargetable && (
+                    <div className="colony-effect-cta mono">CLICK TO TARGET COLONY</div>
+                  )}
+                </div>
+              )}
+            </aside>
+
+            {/* RIGHT: SURFACE ARENA */}
+            <section className="arena-column surface" data-testid="arena-surface">
+              <div className="arena-half arena-half-opp" data-testid="arena-surface-opp">
+                {obs && obs.opponent.surface.length > 0 ? (
+                  obs.opponent.surface.map((u) => renderUnitTile(u, false))
+                ) : (
+                  <span className="arena-empty-label">OPP SURFACE CLEAR</span>
+                )}
+              </div>
+              <div className="arena-midline surface">
+                <span>SURFACE ARENA</span>
+                <span>
+                  {obs
+                    ? `${obs.opponent.surface.length}/6 · ${obs.self.surface.length}/6`
+                    : "0/6"}
+                </span>
+              </div>
+              <div className="arena-half arena-half-self" data-testid="arena-surface-self">
+                {obs && obs.self.surface.length > 0 ? (
+                  obs.self.surface.map((u) => renderUnitTile(u, true))
+                ) : (
+                  <span className="arena-empty-label">YOUR SURFACE CLEAR</span>
+                )}
+              </div>
+            </section>
+          </div>
+
+          {/* ROW 3: PLAYER TELEMETRY & PUBLIC MANIFEST STRIP */}
+          <div className={`play-econ-strip self-econ ${isPlayerTurn ? "is-active" : ""}`}>
+            <div className="play-econ-stats">
+              <span className="econ-owner-tag is-self mono">YOU</span>
+              <span className="badge badge-cyan">
+                RES {obs ? `${obs.self.readyResources}/${obs.self.totalResources}` : "—"}
+              </span>
+              <span
+                className={`badge ${obs?.self.capacitor === 1 ? "badge-emerald" : ""}`}
+                title="One-Slot Capacitor (auto-spent first on Events & Command Actions)"
+              >
+                CAP [{obs ? obs.self.capacitor : 0}]
+              </span>
+              {obs?.self.hasDeltaVCell && (
+                <span className="badge badge-amber" title="Single-use +1 Delta-V Cell">
+                  ΔV +1
+                </span>
+              )}
+              <span className="badge">HAND {obs ? obs.self.hand.length : 0}</span>
+              <span className="badge">DECK {obs ? obs.self.deckCount : 0}</span>
+              <span className="badge">DISC {obs ? obs.self.discard.length : 0}</span>
+              {obs && (
+                <ResourceManifestChips
+                  resourcedCardNumIds={obs.self.resourcedCardNumIds}
+                  ownerLabel="YOUR"
+                  maxVisible={4}
+                  popoverDirection="up"
+                  onHoverCard={(c) => inspectHover(c, undefined, "YOUR RESOURCE")}
+                />
+              )}
+            </div>
+
+            <div className="play-ticker-text mono">
+              {preMulliganBriefing ? (
+                <span
+                  data-testid="pre-mulligan-briefing"
+                  style={{ display: "inline-flex", gap: "6px", alignItems: "center" }}
+                >
+                  <span style={{ color: "var(--accent-cyan)", fontWeight: 700 }}>OPP DECK:</span>
+                  <span>0-2:{preMulliganBriefing.lowCostCount}</span>
+                  <span>3-4:{preMulliganBriefing.midCostCount}</span>
+                  <span>5+:{preMulliganBriefing.highCostCount}</span>
+                  <span style={{ color: "var(--accent-amber)" }}>
+                    REM:{preMulliganBriefing.removalCount}
+                  </span>
+                  <span style={{ color: "var(--accent-crimson)" }}>
+                    SWP:{preMulliganBriefing.sweeperCount}
+                  </span>
+                  <span style={{ color: "var(--accent-emerald)" }}>
+                    HEAL:{preMulliganBriefing.healingCount}
+                  </span>
+                </span>
+              ) : (
+                latestActionTicker ?? phasePrompt
+              )}
+            </div>
+          </div>
+
+          {/* ROW 4: PLAYER HAND DOCK */}
+          <div className="play-hand-dock" data-testid="play-hand-dock">
+            {/* Floating Interactive Action Staging Bar (anchored cleanly above dock, zero height shift) */}
+            {obs &&
+              (pendingSummary ||
+                (obs.phase === "SETUP_MULLIGAN" && mulliganSelection.length > 0) ||
+                (obs.phase === "SETUP_RESOURCES" && setupResourceSelection.length > 0)) && (
+                <div className="action-staging-bar" data-testid="action-staging-bar">
+                  {pendingAction && pendingSummary && resolvedPending ? (
+                    <>
+                      <div className="play-hud-group">
+                        <span className="badge badge-cyan">{pendingSummary.label}</span>
+                        <span
+                          className="mono"
+                          style={{ fontSize: "11px", color: "var(--text-primary)" }}
+                        >
+                          {pendingSummary.stepText}
+                        </span>
+                        {pendingSummary.pickedNames.length > 0 && (
+                          <span
+                            className="mono"
+                            style={{ fontSize: "10px", color: "var(--accent-emerald)" }}
+                          >
+                            Picked:{" "}
+                            {pendingSummary.pickedNames
+                              .map((n, i) => `#${i + 1} ${n}`)
+                              .join(" · ")}
+                          </span>
+                        )}
+                      </div>
+                      <div className="play-hud-group">
+                        {resolvedPending.stage === "PICK_OPTIONAL_TRIGGER" &&
+                          (pendingAction.kind === "ATTACK" ||
+                            pendingAction.kind === "AMBUSH_ATTACK") && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                onClick={() =>
+                                  commitOrStage({
+                                    ...pendingAction,
+                                    pickedOptional: true,
+                                    takeOptional: true,
+                                  })
+                                }
+                              >
+                                Use Optional Ability
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={() =>
+                                  commitOrStage({
+                                    ...pendingAction,
+                                    pickedOptional: true,
+                                    takeOptional: false,
+                                  })
+                                }
+                              >
+                                Skip Optional
+                              </button>
+                            </>
+                          )}
+                        {resolvedPending.stage === "PICK_OPTIONAL_COST" &&
+                          resolvedPending.canSkipOptionalCost && (
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={() =>
+                                commitOrStage({
+                                  ...pendingAction,
+                                  pickedOptionalCost: true,
+                                  optionalCostUid: undefined,
+                                })
+                              }
+                            >
+                              Skip Optional Cost
+                            </button>
+                          )}
+                        {resolvedPending.stage === "PICK_TARGETS" &&
+                          resolvedPending.canTargetEnemyResource && (
+                            <button
+                              type="button"
+                              className="btn btn-amber btn-sm"
+                              onClick={() => handleTargetRefPick({ kind: "ENEMY_RESOURCE" })}
+                            >
+                              Target Enemy Resource
+                            </button>
+                          )}
+                        {resolvedPending.exactAction && resolvedPending.hasMoreTargets && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            data-testid="staging-confirm-btn"
+                            onClick={() => sendAction(resolvedPending.exactAction!)}
+                          >
+                            Confirm ({pendingAction.targets.length} target
+                            {pendingAction.targets.length === 1 ? "" : "s"})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="staging-undo-btn"
+                          onClick={undoPendingStep}
+                        >
+                          ↩ Undo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          data-testid="staging-cancel-btn"
+                          onClick={() => setPendingAction(null)}
+                        >
+                          ✕ Cancel
+                        </button>
+                      </div>
+                    </>
+                  ) : obs.phase === "SETUP_MULLIGAN" ? (
+                    <>
+                      <span
+                        className="mono"
+                        style={{ fontSize: "11px", color: "var(--text-primary)" }}
+                      >
+                        Partial Mulligan: {mulliganSelection.length} card
+                        {mulliganSelection.length === 1 ? "" : "s"} marked to redraw
+                      </span>
+                      <div className="play-hud-group">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={handleConfirmMulligan}
+                        >
+                          Confirm Mulligan ({mulliganSelection.length})
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="staging-undo-btn"
+                          onClick={() => setMulliganSelection((prev) => prev.slice(0, -1))}
+                        >
+                          ↩ Undo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          data-testid="staging-cancel-btn"
+                          onClick={() => setMulliganSelection([])}
+                        >
+                          ✕ Clear
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        className="mono"
+                        style={{ fontSize: "11px", color: "var(--text-primary)" }}
+                      >
+                        Initial Public Manifest: {setupResourceSelection.length}/2 cards selected
+                      </span>
+                      <div className="play-hud-group">
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={setupResourceSelection.length !== 2}
+                          onClick={handleConfirmSetupResources}
+                        >
+                          Confirm 2 Resources
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          data-testid="staging-undo-btn"
+                          onClick={() => setSetupResourceSelection((prev) => prev.slice(0, -1))}
+                        >
+                          ↩ Undo
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          data-testid="staging-cancel-btn"
+                          onClick={() => setSetupResourceSelection([])}
+                        >
+                          ✕ Clear
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+            <div className={`play-hand-row ${handIsTight ? "hand-tight" : ""}`}>
+              {!obs || obs.self.hand.length === 0 ? (
+                <span className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                  [Hand Empty]
+                </span>
+              ) : (
+                obs.self.hand.map((numId, idx) => {
+                  const card = getCardFullByNumId(numId);
+                  const effCost =
+                    effectiveCosts[numId] ??
+                    (card.cardType === "UNIT" || card.cardType === "EVENT" ? card.cost : 0);
+                  const isPlayable =
+                    playableHandIndices.has(idx) ||
+                    obs.phase === "SETUP_RESOURCES" ||
+                    obs.phase === "SETUP_MULLIGAN";
+                  const isMarkedMulligan =
+                    obs.phase === "SETUP_MULLIGAN" && mulliganSelection.includes(idx);
+                  const isMarkedResource =
+                    obs.phase === "SETUP_RESOURCES" && setupResourceSelection.includes(idx);
+                  const isStagedCard =
+                    pendingAction?.kind === "PLAY_CARD" && pendingAction.handIndex === idx;
+                  const isSelected = isStagedCard || isMarkedResource || isMarkedMulligan;
+
+                  return (
+                    <div
+                      key={`${numId}-${idx}`}
+                      className={`play-hand-card ${isPlayable ? "playable" : ""} ${
+                        isSelected ? "selected" : ""
+                      }`}
+                      data-testid={`hand-card-${idx}`}
+                      onClick={() => handleHandCardClick(idx)}
+                      onMouseEnter={() =>
+                        inspectHover(card, undefined, `HAND #${idx + 1} · COST ${effCost}`)
+                      }
+                      onMouseLeave={() => inspectHover(null)}
+                    >
+                      <div className="play-hand-card-art">
+                        <CardView card={card} />
+                      </div>
+                      <div className="play-hand-card-foot">
+                        <span
+                          className={`badge ${
+                            isMarkedMulligan || isMarkedResource || isStagedCard
+                              ? "badge-amber"
+                              : "badge-cyan"
+                          }`}
+                          style={{ fontSize: "10px", padding: "1px 6px" }}
+                        >
+                          {isMarkedMulligan
+                            ? "REDRAW"
+                            : isMarkedResource
+                              ? "RES"
+                              : isStagedCard
+                                ? "TARGETING"
+                                : `COST ${effCost}`}
+                        </span>
+                        <span className="hand-hotkey-badge mono">#{idx + 1}</span>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT TELEMETRY & INSPECTOR RAIL (Full Height) */}
+        <aside className="play-right-rail" data-testid="play-right-rail">
+          {/* TOP PANEL: PINNED CARD INSPECTOR (max-height: 48%) */}
+          <section className="inspector-panel" data-testid="pinned-card-inspector">
+            <div className="inspector-head mono">
+              <span className="inspector-tag">
+                {activeInspector?.label ?? "CARD INSPECTOR"}
+              </span>
+              {pinnedLogInspect && !hoveredInspect && (
+                <button
+                  type="button"
+                  className="inspector-unpin"
+                  onClick={() => setPinnedLogInspect(null)}
+                >
+                  Unpin
+                </button>
+              )}
+            </div>
+
+            <div className="inspector-body">
+              {activeInspector ? (() => {
+                const isLandscape =
+                  getCardOrientation(activeInspector.card, activeInspector.face) === "LANDSCAPE";
+                return (
+                  <>
+                    <div
+                      className={`inspector-card-frame ${
+                        isLandscape ? "is-landscape" : "is-portrait"
+                      }`}
+                    >
+                      <CardView
+                        card={activeInspector.card}
+                        {...(activeInspector.face !== undefined
+                          ? { face: activeInspector.face }
+                          : {})}
+                      />
+                    </div>
+                    {activeInspector.summary && (
+                      <div className="inspector-summary mono" title={activeInspector.summary}>
+                        {activeInspector.summary}
+                      </div>
+                    )}
+                  </>
+                );
+              })() : (
+                <div className="inspector-empty mono">Hover any card to inspect</div>
+              )}
+            </div>
+          </section>
+
+          {/* BOTTOM PANEL: TABBED LIVE TELEMETRY (Opp Manifest | Log | Actions) */}
+          <section className="telemetry-panel">
+            <div className="telemetry-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "manifest"}
+                className={`telemetry-tab mono ${rightTab === "manifest" ? "active" : ""}`}
+                data-testid="tab-manifest"
+                onClick={() => setRightTab("manifest")}
+              >
+                Opp Manifest ({opponentRemainingCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "log"}
+                className={`telemetry-tab mono ${rightTab === "log" ? "active" : ""}`}
+                data-testid="tab-log"
+                onClick={() => setRightTab("log")}
+              >
+                Log ({actionLog.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={rightTab === "actions"}
+                className={`telemetry-tab mono ${rightTab === "actions" ? "active" : ""}`}
+                data-testid="tab-actions"
+                onClick={() => setRightTab("actions")}
+              >
+                Actions ({legalActions.length})
+              </button>
+            </div>
+
+            <div className="telemetry-scroll">
+              {rightTab === "manifest" && obs && (
+                <div className="manifest-tab-body" data-testid="opp-manifest-panel">
+                  {!obs.openDecklists || opponentManifestRows.length === 0 ? (
+                    <div className="telemetry-empty mono">
+                      Open decklist telemetry disabled (Hidden List mode).
+                    </div>
+                  ) : (
+                    <>
+                      <div className="manifest-tab-meta mono">
+                        <span>
+                          OPP POOL: {obs.opponent.readyResources} RES
+                          {obs.opponent.capacitor > 0 ? ` + ${obs.opponent.capacitor} CAP` : ""}
+                          {obs.opponent.hasDeltaVCell ? " + ΔV" : ""}
+                        </span>
+                        <span className="manifest-affordable-key">● Threat</span>
+                      </div>
+                      {opponentManifestRows.map((row) => (
+                        <div
+                          key={row.cardNumId}
+                          className={`manifest-row mono ${
+                            row.affordableNow ? "is-affordable" : ""
+                          } ${row.remainingCopies === 0 ? "is-exhausted" : ""}`}
+                          onMouseEnter={() =>
+                            inspectHover(
+                              row.card,
+                              undefined,
+                              `OPP MANIFEST · ${row.remainingCopies}/${row.totalCopies} UNSEEN`,
+                            )
+                          }
+                          onMouseLeave={() => inspectHover(null)}
+                        >
+                          <span className="manifest-row-cost">{row.effectiveCost}</span>
+                          <span className="manifest-row-name">{row.card.name}</span>
+                          <span className="manifest-row-qty">
+                            {row.remainingCopies}/{row.totalCopies}
+                          </span>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {rightTab === "log" && (
+                <div className="log-tab-body" data-testid="log-panel">
+                  {logByRoundNewestFirst.length === 0 ? (
+                    <div className="telemetry-empty mono">
+                      Match initialized. Awaiting opening decisions.
+                    </div>
+                  ) : (
+                    logByRoundNewestFirst.map((group) => (
+                      <div key={group.round} className="log-round-group">
+                        <div className="log-round-divider mono">
+                          <span>ROUND {group.round}</span>
+                        </div>
+                        {group.entries.map((entry) => {
+                          const linkedCard = entry.cardId
+                            ? getCardFull(entry.cardId)
+                            : undefined;
+                          return (
+                            <div
+                              key={entry.ply}
+                              className={`action-log-item p${entry.player} ${
+                                linkedCard ? "is-clickable" : ""
+                              }`}
+                              onMouseEnter={() =>
+                                linkedCard &&
+                                inspectHover(
+                                  linkedCard,
+                                  entry.directorFace,
+                                  `LOG R${entry.round}·#${entry.ply}`,
+                                  entry.summary,
+                                )
+                              }
+                              onMouseLeave={() => inspectHover(null)}
+                              onClick={() => {
+                                if (!linkedCard) return;
+                                const next: InspectedCardState = {
+                                  card: linkedCard,
+                                  label: `PINNED LOG · R${entry.round} #${entry.ply}`,
+                                  summary: entry.summary,
+                                };
+                                if (entry.directorFace !== undefined) {
+                                  next.face = entry.directorFace;
+                                }
+                                setPinnedLogInspect(next);
+                              }}
+                            >
+                              <div className="log-item-head">
+                                <span className="log-item-ply">#{entry.ply}</span>
+                                <strong
+                                  className={
+                                    entry.player === 0 ? "log-actor-you" : "log-actor-bot"
+                                  }
+                                >
+                                  {entry.player === 0 ? "YOU" : "BOT"}
+                                </strong>
+                                <span className="log-item-summary">{entry.summary}</span>
+                              </div>
+                              {entry.results && entry.results.length > 0 && (
+                                <div className="live-feed-results">
+                                  {entry.results.map((r, i) => (
+                                    <span key={i} className="live-result-chip mono">
+                                      {r}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {rightTab === "actions" && obs && (
+                <div className="actions-tab-body" data-testid="actions-panel">
+                  <div className="telemetry-hint mono">
+                    Deterministic legal action space ({legalActions.length}). Click to execute.
+                  </div>
+                  {legalActions.length === 0 ? (
+                    <div className="telemetry-empty mono">No legal actions available.</div>
+                  ) : (
+                    legalActions.map((act, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="btn btn-sm actions-debug-btn"
+                        data-testid="legal-action-btn"
+                        disabled={botThinking || Boolean(replayInfo)}
+                        onClick={() => sendAction(act)}
+                      >
+                        <span className="mono">{describeAction(act, obs)}</span>
+                      </button>
+                    ))
+                  )}
                 </div>
               )}
             </div>
+          </section>
+        </aside>
+      </div>
 
-            <div className="play-prompt-text mono">
-              {preMulliganBriefing ? (
-                <span data-testid="pre-mulligan-briefing" style={{ display: "inline-flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
-                  <span style={{ color: "var(--accent-cyan)", fontWeight: 700 }}>OPP DECK:</span>
-                  <span>0–2: {preMulliganBriefing.lowCostCount}</span>
-                  <span>3–4: {preMulliganBriefing.midCostCount}</span>
-                  <span>5+: {preMulliganBriefing.highCostCount}</span>
-                  <span style={{ color: "var(--accent-amber)" }}>REM {preMulliganBriefing.removalCount}</span>
-                  <span style={{ color: "var(--accent-crimson)" }}>SWP {preMulliganBriefing.sweeperCount}</span>
-                  <span style={{ color: "var(--accent-emerald)" }}>HEAL {preMulliganBriefing.healingCount}</span>
-                </span>
-              ) : (
-                phasePrompt
-              )}
-            </div>
-          </div>
-
-          {/* Horizontal Single-Row Hand */}
-          <div className="play-hand-row">
-            {obs.self.hand.length === 0 ? (
-              <span className="mono" style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                [Hand Empty]
-              </span>
-            ) : (
-              obs.self.hand.map((numId, idx) => {
-                const card = getCardFullByNumId(numId);
-                const effCost =
-                  effectiveCosts[numId] ??
-                  (card.cardType === "UNIT" || card.cardType === "EVENT" ? card.cost : 0);
-                const isPlayable =
-                  playableHandIndices.has(idx) ||
-                  obs.phase === "SETUP_RESOURCES" ||
-                  obs.phase === "SETUP_MULLIGAN";
-                const isMarkedMulligan =
-                  obs.phase === "SETUP_MULLIGAN" && mulliganSelection.includes(idx);
-                const isMarkedResource =
-                  obs.phase === "SETUP_RESOURCES" && setupResourceSelection.includes(idx);
-                const isStagedCard =
-                  pendingAction?.kind === "PLAY_CARD" && pendingAction.handIndex === idx;
-                const isSelected = isStagedCard || isMarkedResource || isMarkedMulligan;
-
-                return (
-                  <div
-                    key={`${numId}-${idx}`}
-                    className={`play-hand-card ${isPlayable ? "playable" : ""} ${
-                      isSelected ? "selected" : ""
-                    }`}
-                    data-testid={`hand-card-${idx}`}
-                    style={{ width: `${handCardWidth}px` }}
-                    onClick={() => handleHandCardClick(idx)}
-                    onMouseEnter={(e) => showPreview(card, e.clientX)}
-                    onMouseLeave={() => showPreview(null)}
-                  >
-                    <CardView
-                      card={card}
-                      width={handCardWidth - 8}
-                      height={Math.round(((handCardWidth - 8) * 352) / 252)}
-                    />
-                    <div className="play-hand-card-foot">
-                      <span
-                        className={`badge ${
-                          isMarkedMulligan || isMarkedResource || isStagedCard
-                            ? "badge-amber"
-                            : "badge-cyan"
-                        }`}
-                        style={{ fontSize: "9px", padding: "1px 5px" }}
-                      >
-                        {isMarkedMulligan
-                          ? "REDRAW"
-                          : isMarkedResource
-                            ? "RES"
-                            : isStagedCard
-                              ? "TARGETING"
-                              : `COST ${effCost}`}
-                      </span>
-                      <span className="mono" style={{ fontSize: "9px", color: "var(--text-muted)" }}>
-                        #{idx + 1}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Floating Hover Card Inspector Popup (positioned opposite cursor, never blocks clicks) */}
-      {hoverPreview && (() => {
-        const previewIsLandscape =
-          getCardOrientation(hoverPreview.card, hoverPreview.face) === "LANDSCAPE";
-        return (
-          <div
-            className={`play-hover-inspector ${
-              hoverPreview.side === "left" ? "side-left" : "side-right"
-            } ${previewIsLandscape ? "play-hover-inspector--landscape" : ""}`}
-            data-testid="play-hover-inspector"
-          >
-            <CardView
-              card={hoverPreview.card}
-              width={previewIsLandscape ? 344 : 264}
-              {...(hoverPreview.face !== undefined ? { face: hoverPreview.face } : {})}
-            />
-          </div>
-        );
-      })()}
-
-      {/* Slide-Over Drawers (Setup & Puzzles / Opponent Manifest / Telemetry Log / AI Action Space) */}
-      {activeDrawer && (
-        <div className="play-drawer-backdrop" onClick={() => setActiveDrawer(null)}>
+      {/* SETUP & PUZZLES SLIDE-OVER DRAWER */}
+      {setupOpen && (
+        <div className="play-drawer-backdrop" onClick={() => setSetupOpen(false)}>
           <aside
             className="play-drawer"
             onClick={(e) => e.stopPropagation()}
-            data-testid={`play-drawer-${activeDrawer}`}
+            data-testid="play-drawer-setup"
           >
             <div className="play-drawer-header">
-              <h2 className="panel-title">
-                {activeDrawer === "setup" && "Match Setup & Puzzles"}
-                {activeDrawer === "manifest" && `Opponent Manifest (${opponentRemainingCount} left)`}
-                {activeDrawer === "log" && `Telemetry Log (${actionLog.length})`}
-                {activeDrawer === "actions" && `Legal Action Space (${legalActions.length})`}
-              </h2>
+              <h2 className="panel-title">Match Setup &amp; Puzzles</h2>
               <button
                 type="button"
                 className="btn btn-sm"
-                onClick={() => setActiveDrawer(null)}
+                onClick={() => setSetupOpen(false)}
               >
                 Close ✕
               </button>
             </div>
 
             <div className="play-drawer-body">
-              {activeDrawer === "setup" && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <label className="drawer-field">
-                    <span className="mono">Your Deck (P1)</span>
-                    <select
-                      className="select"
-                      value={playerDeckId}
-                      onChange={(e) => setPlayerDeckId(e.target.value)}
-                      aria-label="Player deck"
-                    >
-                      {availableDecks.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="drawer-field">
-                    <span className="mono">Opponent Deck (Bot)</span>
-                    <select
-                      className="select"
-                      value={botDeckId}
-                      onChange={(e) => setBotDeckId(e.target.value)}
-                      aria-label="Bot deck"
-                    >
-                      {STARTER_DECKS.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label className="drawer-field">
-                    <span className="mono">Bot AI Engine</span>
-                    <select
-                      className="select"
-                      value={botKind}
-                      onChange={(e) => setBotKind(e.target.value as BotKind)}
-                      aria-label="Bot AI difficulty"
-                    >
-                      <option value="random">RandomBot</option>
-                      <option value="greedy">GreedyHeuristicBot</option>
-                      <option value="ismcts">HybridIsmctsBot</option>
-                    </select>
-                  </label>
-
-                  <label className="drawer-field">
-                    <span className="mono">Deterministic PRNG Seed</span>
-                    <input
-                      type="number"
-                      className="input mono"
-                      value={seedInput}
-                      onChange={(e) => setSeedInput(Number(e.target.value))}
-                      aria-label="Match seed"
-                    />
-                  </label>
-
-                  <label
-                    className="mono"
-                    style={{ display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "12px", cursor: "pointer" }}
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <label className="drawer-field">
+                  <span className="mono">Your Deck (P1)</span>
+                  <select
+                    className="select"
+                    value={playerDeckId}
+                    onChange={(e) => setPlayerDeckId(e.target.value)}
+                    aria-label="Player deck"
                   >
-                    <input
-                      type="checkbox"
-                      checked={!openDecklists}
-                      onChange={(e) => setOpenDecklists(!e.target.checked)}
-                    />
-                    Hidden List (unrated custom mode)
-                  </label>
+                    {availableDecks.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => {
-                      if (replayParam || puzzleParam) navigateTo("play");
-                      startMatch(playerDeckId, botDeckId, botKind, seedInput, openDecklists);
-                      setActiveDrawer(null);
+                <label className="drawer-field">
+                  <span className="mono">Opponent Deck (Bot)</span>
+                  <select
+                    className="select"
+                    value={botDeckId}
+                    onChange={(e) => setBotDeckId(e.target.value)}
+                    aria-label="Bot deck"
+                  >
+                    {STARTER_DECKS.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="drawer-field">
+                  <span className="mono">Bot AI Engine</span>
+                  <select
+                    className="select"
+                    value={botKind}
+                    onChange={(e) => setBotKind(e.target.value as BotKind)}
+                    aria-label="Bot AI difficulty"
+                  >
+                    <option value="random">RandomBot</option>
+                    <option value="greedy">GreedyHeuristicBot</option>
+                    <option value="ismcts">HybridIsmctsBot</option>
+                  </select>
+                </label>
+
+                <label className="drawer-field">
+                  <span className="mono">Deterministic PRNG Seed</span>
+                  <input
+                    type="number"
+                    className="input mono"
+                    value={seedInput}
+                    onChange={(e) => setSeedInput(Number(e.target.value))}
+                    aria-label="Match seed"
+                  />
+                </label>
+
+                <label
+                  className="mono"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!openDecklists}
+                    onChange={(e) => setOpenDecklists(!e.target.checked)}
+                  />
+                  Hidden List (unrated custom mode)
+                </label>
+
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => {
+                    if (replayParam || puzzleParam) navigateTo("play");
+                    startMatch(
+                      playerDeckId,
+                      botDeckId,
+                      botKind,
+                      seedInput,
+                      openDecklists,
+                      botSpeed,
+                    );
+                    setSetupOpen(false);
+                  }}
+                >
+                  Start New Match
+                </button>
+
+                <hr
+                  style={{
+                    border: "none",
+                    borderTop: "1px solid var(--border-subtle)",
+                    width: "100%",
+                  }}
+                />
+
+                <label className="drawer-field">
+                  <span className="mono">Ballistic Lock Tactical Puzzles</span>
+                  <select
+                    className="select"
+                    value={activePuzzle?.id ?? ""}
+                    onChange={(e) => {
+                      const id = e.target.value;
+                      if (!id) {
+                        navigateTo("play");
+                        startMatch();
+                      } else {
+                        navigateTo("play", `puzzle=${id}`);
+                      }
+                      setSetupOpen(false);
                     }}
+                    aria-label="Ballistic Lock Puzzle"
                   >
-                    Start New Match
-                  </button>
+                    <option value="">Select a puzzle…</option>
+                    {PLAYABLE_PUZZLES.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} (≤{p.maxActions})
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                  <hr style={{ border: "none", borderTop: "1px solid var(--border-subtle)", width: "100%" }} />
+                <hr
+                  style={{
+                    border: "none",
+                    borderTop: "1px solid var(--border-subtle)",
+                    width: "100%",
+                  }}
+                />
 
-                  <label className="drawer-field">
-                    <span className="mono">Ballistic Lock Tactical Puzzles</span>
-                    <select
-                      className="select"
-                      value={activePuzzle?.id ?? ""}
-                      onChange={(e) => {
-                        const id = e.target.value;
-                        if (!id) {
-                          navigateTo("play");
-                          startMatch();
-                        } else {
-                          navigateTo("play", `puzzle=${id}`);
-                        }
-                        setActiveDrawer(null);
-                      }}
-                      aria-label="Ballistic Lock Puzzle"
-                    >
-                      <option value="">Select a puzzle…</option>
-                      {PLAYABLE_PUZZLES.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.title} (≤{p.maxActions})
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                <div className="drawer-hotkeys mono">
+                  <div className="drawer-hotkeys-title">KEYBOARD SHORTCUTS</div>
+                  <div>[1–7] Select / play hand card</div>
+                  <div>[Space] Pass action</div>
+                  <div>[P] Claim Priority (2-step confirm)</div>
+                  <div>[Z] Undo last action (bot matches)</div>
+                  <div>[Esc] Cancel selection / close menu</div>
                 </div>
-              )}
-
-              {activeDrawer === "manifest" && obs && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "4px" }} data-testid="opponent-manifest-drawer">
-                  <div
-                    className="mono"
-                    style={{
-                      fontSize: "11px",
-                      color: "var(--text-muted)",
-                      marginBottom: "6px",
-                      display: "flex",
-                      justifyContent: "space-between",
-                    }}
-                  >
-                    <span>
-                      OPP RES {obs.opponent.readyResources}/{obs.opponent.totalResources}
-                      {obs.opponent.capacitor > 0 ? ` · CAP ${obs.opponent.capacitor}` : ""}
-                      {obs.opponent.hasDeltaVCell ? " · ΔV" : ""}
-                    </span>
-                    <span style={{ color: "var(--accent-emerald)" }}>● Affordable</span>
-                  </div>
-                  {opponentManifestRows.map((row) => (
-                    <div
-                      key={row.cardNumId}
-                      onMouseEnter={(e) => showPreview(row.card, e.clientX)}
-                      onMouseLeave={() => showPreview(null)}
-                      className="mono"
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        gap: "6px",
-                        padding: "5px 8px",
-                        borderRadius: "5px",
-                        fontSize: "12px",
-                        cursor: "pointer",
-                        opacity: row.remainingCopies === 0 ? 0.42 : 1,
-                        background: row.affordableNow
-                          ? "rgba(16, 185, 129, 0.14)"
-                          : "rgba(15, 23, 42, 0.55)",
-                        border: row.affordableNow
-                          ? "1px solid rgba(16, 185, 129, 0.45)"
-                          : "1px solid var(--border-subtle)",
-                      }}
-                    >
-                      <span
-                        style={{
-                          minWidth: "20px",
-                          textAlign: "center",
-                          color: row.affordableNow ? "var(--accent-emerald)" : "var(--accent-cyan)",
-                          fontWeight: 700,
-                        }}
-                      >
-                        {row.effectiveCost}
-                      </span>
-                      <span
-                        style={{
-                          flex: 1,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          textDecoration: row.remainingCopies === 0 ? "line-through" : "none",
-                        }}
-                      >
-                        {row.card.name}
-                      </span>
-                      <span
-                        style={{
-                          color:
-                            row.remainingCopies === 0
-                              ? "var(--text-muted)"
-                              : row.affordableNow
-                                ? "var(--accent-emerald)"
-                                : "var(--text-secondary)",
-                          fontWeight: 700,
-                        }}
-                      >
-                        {row.remainingCopies}/{row.totalCopies}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {activeDrawer === "log" && (
-                <div className="action-log" style={{ maxHeight: "none" }}>
-                  {actionLog.length === 0 ? (
-                    <div className="action-log-item">Match initialized. Awaiting opening decisions.</div>
-                  ) : (
-                    [...actionLog].reverse().map((entry) => {
-                      const linkedCard = entry.cardId ? getCardFull(entry.cardId) : undefined;
-                      return (
-                        <div
-                          key={entry.ply}
-                          className={`action-log-item p${entry.player}`}
-                          onMouseEnter={(e) => linkedCard && showPreview(linkedCard, e.clientX)}
-                          onMouseLeave={() => showPreview(null)}
-                          style={{ cursor: linkedCard ? "pointer" : "default" }}
-                        >
-                          <div>
-                            <span style={{ color: "var(--text-muted)" }}>
-                              [R{entry.round}·#{entry.ply}]
-                            </span>{" "}
-                            <strong style={{ color: entry.player === 0 ? "var(--accent-cyan)" : "var(--accent-amber)" }}>
-                              {entry.player === 0 ? "YOU" : "BOT"}:
-                            </strong>{" "}
-                            <span style={{ color: "var(--text-primary)" }}>{entry.summary}</span>
-                          </div>
-                          {entry.effectText && (
-                            <div className="log-entry-effect">{entry.effectText}</div>
-                          )}
-                          {entry.results && entry.results.length > 0 && (
-                            <div className="live-feed-results" style={{ marginTop: "4px" }}>
-                              {entry.results.map((r, i) => (
-                                <span key={i} className="live-result-chip mono">
-                                  {r}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-
-              {activeDrawer === "actions" && obs && (
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <p className="mono" style={{ fontSize: "11px", color: "var(--text-muted)", margin: 0 }}>
-                    Raw deterministic legal action space ({legalActions.length} actions). Click any entry to execute directly.
-                  </p>
-                  {legalActions.length === 0 ? (
-                    <div className="action-log-item">No legal actions available.</div>
-                  ) : (
-                    legalActions.map((act, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        className="btn btn-sm"
-                        data-testid="legal-action-btn"
-                        disabled={botThinking}
-                        style={{ justifyContent: "flex-start", textAlign: "left" }}
-                        onClick={() => {
-                          sendAction(act);
-                          setActiveDrawer(null);
-                        }}
-                      >
-                        {describeAction(act, obs)}
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
+              </div>
             </div>
           </aside>
         </div>
