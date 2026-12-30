@@ -7,6 +7,7 @@ const eng = @import("engine.zig");
 const det = @import("determinize.zig");
 const greedy = @import("greedy.zig");
 const hybrid = @import("hybrid.zig");
+const evolve = @import("evolve.zig");
 
 fn formatActionTag(buf: []u8, a: t.GameAction) []const u8 {
     var fbs = std.io.fixedBufferStream(buf);
@@ -355,6 +356,12 @@ pub fn main() !void {
         const seeds: u32 = if (args.len >= 3) try std.fmt.parseInt(u32, args[2], 10) else 10;
         const iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 48;
         try runAll28Benchmark(alloc, true, seeds, iters);
+    } else if (args.len >= 2 and std.mem.eql(u8, args[1], "evolve")) {
+        const secs: u64 = if (args.len >= 3) try std.fmt.parseInt(u64, args[2], 10) else 300;
+        const iters: u32 = if (args.len >= 4) try std.fmt.parseInt(u32, args[3], 10) else 24;
+        const seed: u32 = if (args.len >= 5) try std.fmt.parseInt(u32, args[4], 10) else 42;
+        const ckpt: []const u8 = if (args.len >= 6) args[5] else "evolve-checkpoint.json";
+        try evolve.runEvolution(alloc, secs, iters, seed, ckpt);
     } else {
         try runParityCheck(alloc);
     }
