@@ -144,12 +144,12 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "Use LOG-09 (Bulldoze Through) with buffed Surface units to delete enemy Directors and Intercept walls without taking combat damage.",
     ],
     strengths: [
-      "Best long-game stat scaling and Colony sustain in the primary set (#3 under Hybrid at 57.1%).",
-      "Crushes Cybernetics Control (85% Hybrid) by ramping into LOG-18 and LOG-20 faster than single-target removal can answer.",
+      "Best long-game stat scaling and Colony sustain in the primary set (#2 overall under Hybrid at 58.0%).",
+      "Beats Cybernetics Control (66% Hybrid) and both Kinetic decks (72–74% Hybrid) by ramping into LOG-19, LOG-06, and LOG-20.",
       "Strong resilience against chip burn thanks to Triage and STN-04 / LOG-21 healing.",
     ],
     weaknesses: [
-      "Tall +1/+1 counter targets lose huge tempo to Subversion Tempo bounce (35% Hybrid).",
+      "Tall +1/+1 counter targets lose tempo to Subversion Denial bounce (42% Hybrid).",
       "Light Orbital presence early (only 6 Orbital units) demands disciplined early trading against Kinetic.",
       "Top-performing primary starter under Hybrid ISMCTS (58.0%) when mulliganing cleanly for early stabilizers and ramp.",
     ],
@@ -231,12 +231,12 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "Hold CYB-14 (Sterilization Sweep) while your own board is Shielded — Shields absorb the 3-damage board wipe cleanly.",
     ],
     strengths: [
-      "Best hard removal suite in the format (NEU-17, CYB-11, CYB-08, CYB-21, CYB-09, CYB-14) — sits right at 50.0% Hybrid.",
-      "Dominates late-game mirrors (60% vs. Shields) and out-grinds Subversion Tempo (70% Hybrid) with CYB-02, CYB-08, and Arbiter-7.",
+      "Best hard removal and Intercept wall suite in the format (CYB-08, CYB-21, CYB-09, CYB-12, CYB-20) — #3 overall at 56.3% Hybrid.",
+      "Dominates late-game mirrors (82% vs. Shields) and out-grinds Subversion Tempo (74% Hybrid) with CYB-08, CYB-12, and Arbiter-7.",
       "Capable of massive 20+ HP comebacks once double Intercept walls come online.",
     ],
     weaknesses: [
-      "Heavily unfavored against Logistics Counter Sustain (15% Hybrid) when +1/+1 counters outgrow HP-based removal.",
+      "Unfavored against Logistics ramp decks (34% vs. Counter Sustain, 38% vs. Drones) when big threats outgrow HP-based removal.",
       "Orbital Bypass units (Kinetic Orbital) pressure Space before Arbiter-7 arrives.",
       "Mirrors and grindy matches can stretch past 12+ rounds.",
     ],
@@ -318,13 +318,13 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "Pair STN-04 (Xeno-Flora Scout, Heal 2) with SUB-16 (Aurora Drift-Sloop) optional self-bounce to replay healing and ready a resource.",
     ],
     strengths: [
-      "Preys on Midrange engines: bounce erases Logistics +1/+1 counters (65% Hybrid) and Bypass shreds Cybernetics Shields (65% Hybrid).",
+      "Punishes slow Shielded boards: bounce and Bypass shred Cybernetics Shields (76% Hybrid) and hold even with Kinetic Salvo (52%).",
       "Strong card velocity from Nyx, SUB-15, and SUB-21 keeps pressure flowing into the mid-game.",
       "Balanced 16 Surface / 16 Orbital unit split lets you pivot arenas effortlessly.",
     ],
     weaknesses: [
-      "Struggles in pure damage races against Kinetic's hyper-fast 1-drop blitz (25% vs. Salvo, 35% vs. Orbital).",
-      "Hard removal from Cybernetics Control (30% Hybrid) punishes low-HP tempo threats once Arbiter-7 deploys.",
+      "Unfavored in grindy Subversion mirrors (32% vs. Denial) and against Orbital pressure (42% vs. Kinetic Orbital).",
+      "Hard removal from Cybernetics Control (26% Hybrid) punishes low-HP tempo threats once Arbiter-7 deploys.",
       "Requires tight sequencing between exhaust, bounce, and Colony racing.",
     ],
     matchups: [
@@ -405,12 +405,12 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "Combine STN-04 and STN-05 (Symbiotic Sky-Manta, Elusive + Triage 1) with aggressive Orbital racing to win base races effortlessly.",
     ],
     strengths: [
-      "Top overall performer under Hybrid ISMCTS (63.6%), with positive matchups across six of seven opponents.",
+      "Balanced dual-arena skirmisher (49.4% Hybrid) that crushes Drones (70%), Shields (62%), and Subversion Tempo (58%).",
       "Higher staying power than primary Kinetic thanks to STN-04/STN-05 healing, Sera Kael pings, and KIN-18 scaling.",
       "Flexible removal (KIN-07, KIN-19, KIN-21, Sera Kael pings) clears blockers and strips Shields without losing tempo.",
     ],
     weaknesses: [
-      "Logistics Counter Sustain (35% Hybrid) can out-heal its slightly slower deploy-5 clock once Dr. Cho lands.",
+      "Logistics Counter Sustain (28% Hybrid) and Cybernetics Control (34% Hybrid) can outlast its deploy-5 clock.",
       "Losing Orbital control turns off KIN-15's +2/+0 bonus and KIN-19's 4-damage mode.",
       "Tight mana curve on Turns 3–4 demands careful resourcing.",
     ],
@@ -497,8 +497,8 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "LOG-13's 2-damage Surface sweep punishes cluttered ground boards.",
     ],
     weaknesses: [
-      "Light Colony healing compared to primary Logistics makes fast Kinetic races tough (20–25% Hybrid).",
-      "1/1 Drones lack Intercept and bounce off Armor 1 walls like Cybernetics Shields (20% Hybrid).",
+      "Light Colony healing compared to primary Logistics makes fast Kinetic races tough (30–34% Hybrid).",
+      "1/1 Drones lack Intercept, though LOG-07/LOG-09 ramp now lets it beat Cybernetics Control (62% Hybrid) and stay close with Shields (44%).",
       "6 high-cost finishers can clump in opening hands if you don't mulligan aggressively.",
     ],
     matchups: [
@@ -584,9 +584,9 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "Armor 1 + Shielded walls punish wide, low-attack boards that struggle to crack layered shields.",
     ],
     weaknesses: [
-      "Bypass units (Subversion Tempo 35%, Kinetic Orbital 40%) strip Shields and ignore Intercept.",
+      "Bypass and bounce decks (Subversion Tempo 24%, Subversion Denial 24%, Kinetic Orbital 38%) strip Shields and ignore Intercept.",
       "Lower early Attack means it plays from behind until Round 4–5.",
-      "Relies heavily on CYB-21 as its primary removal spell, making Cybernetics Control mirrors tough (40% Hybrid).",
+      "Relies heavily on CYB-21 as its primary removal spell, making Cybernetics Control mirrors very tough (18% Hybrid).",
     ],
     matchups: [
       {
@@ -666,13 +666,13 @@ export const STARTER_DECK_GUIDES: Readonly<Record<string, StarterDeckGuide>> = {
       "Attack early with Bypass units (SUB-03, SUB-10, DIR-07, SUB-20) to ignore Intercept walls and punish Shielded openers.",
     ],
     strengths: [
-      "Fast deploy-4 Director plus resource denial locks slow ramp decks like Logistics Drones off their 6-cost turns (60% Hybrid).",
-      "Holds even against both Cybernetics decks (50% Control, 55% Shields) and the Subversion mirror (50%).",
+      "Top overall performer under Hybrid ISMCTS (#1 at 58.9%), posting winning records against five of seven decks (including 76% vs. Shields and 68% vs. Subversion Tempo).",
+      "Holds even with Cybernetics Control (50%) and beats Logistics Counter Sustain (58%) with SUB-08/SUB-12/SUB-21 bounce.",
       "Strong closer reach with SUB-06, SUB-20, and SUB-13 Hot-Drop.",
     ],
     weaknesses: [
-      "Minimal Colony healing (and self-damage from STN-01) hurts badly in pure races against Kinetic (15% Hybrid).",
-      "Resource exhaustion loses bite against cheap 1–2 cost curves or Logistics ramp (25% vs. Counter Sustain).",
+      "Minimal Colony healing makes pure damage races against Kinetic Salvo Aggro its toughest matchup (40% Hybrid).",
+      "Resource exhaustion loses some bite against cheap 1–2 cost curves that can play under Renzo's tap-down.",
       "Needs to close before Control stabilizes with multi-unit removal.",
     ],
     matchups: [

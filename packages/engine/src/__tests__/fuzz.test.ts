@@ -26,7 +26,7 @@ describe("Gate 3: 2,000-Match Seeded Fuzz & Replay Hash Parity", () => {
 
     const MATCH_COUNT = 2000;
     const deckCount = STARTER_DECKS.length;
-    expect(deckCount).toBe(3);
+    expect(deckCount).toBe(4);
 
     for (let m = 0; m < MATCH_COUNT; m++) {
       const d0 = STARTER_DECKS[m % deckCount]!;
