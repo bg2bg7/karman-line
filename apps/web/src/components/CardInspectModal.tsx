@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import type { Arena, Aspect, CardFull } from "@game/cards";
-import { renderCardArtSvg } from "@game/card-renderer";
+import {
+  getCardOrientation,
+  renderCardArtSvg,
+  type DirectorFace,
+} from "@game/card-renderer";
 import { getCardArena } from "../lib/cards";
 import { ArtLightbox } from "./ArtLightbox";
 import { CardView } from "./CardView";
@@ -8,6 +12,7 @@ import { CardView } from "./CardView";
 export interface CardInspectModalProps {
   card: CardFull;
   cards?: readonly CardFull[];
+  initialFace?: DirectorFace;
   onClose: () => void;
   onSelectCard?: (card: CardFull) => void;
 }
@@ -50,16 +55,32 @@ function arenaBadgeClass(arena: Arena): string {
 export function CardInspectModal({
   card,
   cards,
+  initialFace = "COMMAND",
   onClose,
   onSelectCard,
 }: CardInspectModalProps) {
   const [zoomedCard, setZoomedCard] = useState<CardFull | null>(null);
   const [zoomedArt, setZoomedArt] = useState<CardFull | null>(null);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [directorFace, setDirectorFace] = useState<DirectorFace>(initialFace);
+
+  useEffect(() => {
+    setDirectorFace(initialFace);
+  }, [card.id, initialFace]);
 
   const list = cards ?? [];
   const currentIndex = list.findIndex((c) => c.id === card.id);
   const canStep = Boolean(onSelectCard && list.length > 1 && currentIndex >= 0);
+
+  const isDirector = card.cardType === "DIRECTOR";
+  const effectiveFace: DirectorFace | undefined = isDirector ? directorFace : undefined;
+  const orientation = getCardOrientation(card, effectiveFace);
+  const isLandscape = orientation === "LANDSCAPE";
+
+  const toggleFace = () => {
+    if (!isDirector) return;
+    setDirectorFace((prev) => (prev === "COMMAND" ? "DEPLOYED" : "COMMAND"));
+  };
 
   const stepCard = (delta: -1 | 1) => {
     if (!canStep || !onSelectCard) return;
@@ -71,6 +92,11 @@ export function CardInspectModal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (zoomedArt) return;
+      if ((e.key === "f" || e.key === "F") && isDirector) {
+        e.preventDefault();
+        setDirectorFace((prev) => (prev === "COMMAND" ? "DEPLOYED" : "COMMAND"));
+        return;
+      }
       if (zoomedCard) {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -91,9 +117,17 @@ export function CardInspectModal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [zoomedArt, zoomedCard, canStep, currentIndex, list, onClose]);
+  }, [zoomedArt, zoomedCard, canStep, currentIndex, list, onClose, isDirector]);
 
   const arena = getCardArena(card);
+  const zoomedOrientation = zoomedCard
+    ? getCardOrientation(zoomedCard, zoomedCard.cardType === "DIRECTOR" ? directorFace : undefined)
+    : "PORTRAIT";
+  const zoomedIsLandscape = zoomedOrientation === "LANDSCAPE";
+  const activeArtAsset =
+    isDirector && directorFace === "COMMAND"
+      ? (card.commandArtAsset ?? card.artAsset)
+      : card.artAsset;
 
   return (
     <>
@@ -112,7 +146,7 @@ export function CardInspectModal({
           )}
 
           <div
-            className="modal-card"
+            className={`modal-card ${isLandscape ? "modal-card--landscape" : ""}`}
             onTouchStart={(e) => {
               const t = e.touches[0];
               setTouchStartX(t ? t.clientX : null);
@@ -133,6 +167,11 @@ export function CardInspectModal({
                 <h2 className="panel-title">
                   {card.id} — {card.name}
                 </h2>
+                {isDirector && (
+                  <span className="badge badge-amber">
+                    {directorFace === "COMMAND" ? "FRONT: COMMAND (H)" : "BACK: DEPLOYED UNIT (V)"}
+                  </span>
+                )}
                 {currentIndex >= 0 && list.length > 0 && (
                   <span className="badge">
                     {currentIndex + 1} / {list.length}
@@ -160,6 +199,16 @@ export function CardInspectModal({
                     </button>
                   </>
                 )}
+                {isDirector && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-amber"
+                    title="Flip double-sided Director (F)"
+                    onClick={toggleFace}
+                  >
+                    ↻ Flip ({directorFace === "COMMAND" ? "Deployed" : "Command"})
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-sm btn-primary"
@@ -174,9 +223,10 @@ export function CardInspectModal({
             </div>
 
             <div
+              className={`modal-card-grid ${isLandscape ? "modal-card-grid--landscape" : ""}`}
               style={{
                 display: "grid",
-                gridTemplateColumns: "260px 1fr",
+                gridTemplateColumns: isLandscape ? "356px 1fr" : "260px 1fr",
                 gap: "18px",
                 alignItems: "start",
               }}
@@ -184,7 +234,8 @@ export function CardInspectModal({
               <div title="Click to enlarge card">
                 <CardView
                   card={card}
-                  width={252}
+                  width={isLandscape ? 352 : 252}
+                  {...(effectiveFace !== undefined ? { face: effectiveFace } : {})}
                   interactive
                   onClick={() => setZoomedCard(card)}
                 />
@@ -203,9 +254,9 @@ export function CardInspectModal({
                     }
                   }}
                 >
-                  {card.artAsset ? (
+                  {activeArtAsset ? (
                     <img
-                      src={`./${card.artAsset.replace(/^\.?\//, "")}`}
+                      src={`./${activeArtAsset.replace(/^\.?\//, "")}`}
                       alt={card.name}
                     />
                   ) : (
@@ -231,14 +282,30 @@ export function CardInspectModal({
 
                 {card.commandText && (
                   <p>
-                    <strong>Command Action:</strong> {card.commandText}
+                    <strong>Command Action (Front):</strong> {card.commandText}
                   </p>
                 )}
-                <p>
-                  <strong>Rules:</strong> {card.rulesText || "—"}
-                </p>
+                {card.rulesText && (
+                  <p>
+                    <strong>{isDirector ? "Deployed Unit (Back):" : "Rules:"}</strong>{" "}
+                    {card.rulesText}
+                  </p>
+                )}
+                {isDirector && card.commandFlavorText && (
+                  <p style={{ fontStyle: "italic", color: "var(--text-muted)" }}>
+                    <strong style={{ fontStyle: "normal", color: "var(--text-secondary)" }}>
+                      Command Flavor:
+                    </strong>{" "}
+                    {card.commandFlavorText}
+                  </p>
+                )}
                 <p style={{ fontStyle: "italic", color: "var(--text-muted)" }}>
-                  &ldquo;{card.flavorText}&rdquo;
+                  {isDirector && (
+                    <strong style={{ fontStyle: "normal", color: "var(--text-secondary)" }}>
+                      Deployed Flavor:{" "}
+                    </strong>
+                  )}
+                  {card.flavorText}
                 </p>
                 <details style={{ marginTop: "12px" }}>
                   <summary
@@ -288,10 +355,27 @@ export function CardInspectModal({
           onClick={() => setZoomedCard(null)}
         >
           <div className="card-zoom-stage" onClick={(e) => e.stopPropagation()}>
-            <div className="card-zoom-frame">
-              <CardView card={zoomedCard} width={504} height={704} />
+            <div
+              className="card-zoom-frame"
+              data-orientation={zoomedIsLandscape ? "landscape" : "portrait"}
+            >
+              <CardView
+                card={zoomedCard}
+                width={zoomedIsLandscape ? 704 : 504}
+                height={zoomedIsLandscape ? 504 : 704}
+                {...(zoomedCard.cardType === "DIRECTOR" ? { face: directorFace } : {})}
+              />
             </div>
             <div className="card-zoom-toolbar">
+              {zoomedCard.cardType === "DIRECTOR" && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-amber"
+                  onClick={toggleFace}
+                >
+                  ↻ Flip ({directorFace === "COMMAND" ? "Deployed" : "Command"})
+                </button>
+              )}
               <button
                 type="button"
                 className="btn btn-sm btn-primary"

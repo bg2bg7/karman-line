@@ -328,10 +328,10 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
           <div className="starter-hero-cards">
             {directorCard && (
               <div className="starter-spotlight-card">
-                <div className="starter-spotlight-label mono">DIRECTOR</div>
+                <div className="starter-spotlight-label mono">DIRECTOR (DOUBLE-SIDED)</div>
                 <CardView
                   card={directorCard}
-                  width={215}
+                  width={296}
                   interactive
                   onClick={() => setInspectedCardId(directorCard.id)}
                 />
@@ -342,7 +342,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                 <div className="starter-spotlight-label mono">COLONY</div>
                 <CardView
                   card={colonyCard}
-                  width={215}
+                  width={296}
                   interactive
                   onClick={() => setInspectedCardId(colonyCard.id)}
                 />

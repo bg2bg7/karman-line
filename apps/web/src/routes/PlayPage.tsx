@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CardFull, DeckList, Primitive } from "@game/cards";
-import { renderBoardTileSvg, resolveFrameVariant } from "@game/card-renderer";
+import {
+  getCardOrientation,
+  renderBoardTileSvg,
+  resolveFrameVariant,
+  type DirectorFace,
+} from "@game/card-renderer";
 import {
   KEYWORD_BITS,
   type GameAction,
@@ -450,6 +455,7 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
   const [hoverPreview, setHoverPreview] = useState<{
     card: CardFull;
     side: "left" | "right";
+    face?: DirectorFace;
   } | null>(null);
   const [feedVisible, setFeedVisible] = useState<boolean>(false);
   const lastFeedPlyRef = useRef<number>(0);
@@ -471,15 +477,18 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
     return () => window.clearTimeout(timer);
   }, [actionLog, botThinking]);
 
-  const showPreview = useCallback((card: CardFull | null, clientX?: number) => {
-    if (!card) {
-      setHoverPreview(null);
-      return;
-    }
-    const mid = typeof window !== "undefined" ? window.innerWidth * 0.5 : 720;
-    const side: "left" | "right" = clientX !== undefined && clientX < mid ? "right" : "left";
-    setHoverPreview({ card, side });
-  }, []);
+  const showPreview = useCallback(
+    (card: CardFull | null, clientX?: number, face?: DirectorFace) => {
+      if (!card) {
+        setHoverPreview(null);
+        return;
+      }
+      const mid = typeof window !== "undefined" ? window.innerWidth * 0.5 : 720;
+      const side: "left" | "right" = clientX !== undefined && clientX < mid ? "right" : "left";
+      setHoverPreview(face !== undefined ? { card, side, face } : { card, side });
+    },
+    [],
+  );
 
   // Close drawer or cancel staged action with Escape
   useEffect(() => {
@@ -1063,7 +1072,9 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
         data-frame-variant={frame.variant}
         style={{ padding: 0, background: "transparent", border: "none", width: "130px" }}
         onClick={() => handleUnitClick(unit, isFriendly)}
-        onMouseEnter={(e) => showPreview(card, e.clientX)}
+        onMouseEnter={(e) =>
+          showPreview(card, e.clientX, card.cardType === "DIRECTOR" ? "DEPLOYED" : undefined)
+        }
         onMouseLeave={() => showPreview(null)}
         title={`${card.name} — ${atk}/${Math.max(0, maxHp - unit.damage)}`}
       >
@@ -1560,7 +1571,14 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
           {obs && (
             <div
               className={`director-plate ${obs.opponent.directorExhausted ? "exhausted" : ""}`}
-              onMouseEnter={(e) => oppDirector && showPreview(oppDirector, e.clientX)}
+              onMouseEnter={(e) =>
+                oppDirector &&
+                showPreview(
+                  oppDirector,
+                  e.clientX,
+                  obs.opponent.directorInCommand ? "COMMAND" : "DEPLOYED",
+                )
+              }
               onMouseLeave={() => showPreview(null)}
             >
               <span className="director-plate-name">{oppDirector?.name ?? "Director"}</span>
@@ -1708,7 +1726,14 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
                 if (directorActions.length > 0) handleDirectorCommandClick();
                 else if (deployAction) sendAction(deployAction);
               }}
-              onMouseEnter={(e) => selfDirector && showPreview(selfDirector, e.clientX)}
+              onMouseEnter={(e) =>
+                selfDirector &&
+                showPreview(
+                  selfDirector,
+                  e.clientX,
+                  obs.self.directorInCommand ? "COMMAND" : "DEPLOYED",
+                )
+              }
               onMouseLeave={() => showPreview(null)}
             >
               <span className="director-plate-name">{selfDirector?.name ?? "Director"}</span>
@@ -2070,20 +2095,24 @@ export function PlayPage({ replayParam, puzzleParam }: PlayPageProps) {
       )}
 
       {/* Floating Hover Card Inspector Popup (positioned opposite cursor, never blocks clicks) */}
-      {hoverPreview && (
-        <div
-          className={`play-hover-inspector ${
-            hoverPreview.side === "left" ? "side-left" : "side-right"
-          }`}
-          data-testid="play-hover-inspector"
-        >
-          <CardView
-            card={hoverPreview.card}
-            width={264}
-            height={Math.round((264 * 352) / 252)}
-          />
-        </div>
-      )}
+      {hoverPreview && (() => {
+        const previewIsLandscape =
+          getCardOrientation(hoverPreview.card, hoverPreview.face) === "LANDSCAPE";
+        return (
+          <div
+            className={`play-hover-inspector ${
+              hoverPreview.side === "left" ? "side-left" : "side-right"
+            } ${previewIsLandscape ? "play-hover-inspector--landscape" : ""}`}
+            data-testid="play-hover-inspector"
+          >
+            <CardView
+              card={hoverPreview.card}
+              width={previewIsLandscape ? 344 : 264}
+              {...(hoverPreview.face !== undefined ? { face: hoverPreview.face } : {})}
+            />
+          </div>
+        );
+      })()}
 
       {/* Slide-Over Drawers (Setup & Puzzles / Opponent Manifest / Telemetry Log / AI Action Space) */}
       {activeDrawer && (

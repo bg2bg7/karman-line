@@ -151,21 +151,72 @@ describe("@game/card-renderer", () => {
       SAMPLE_TOKEN,
     ];
 
-    it("renders valid self-contained SVGs for COLONY, DIRECTOR, UNIT (Surface/Orbital), EVENT, and TOKEN", () => {
+    it("renders valid self-contained SVGs for COLONY, DIRECTOR (both faces), UNIT (Surface/Orbital), EVENT, and TOKEN", () => {
       for (const card of allCards) {
         const svg = renderCardSvg(card);
         assertValidSvg(svg);
-        expect(svg).toContain('viewBox="0 0 252 352"');
+        const expectedVb =
+          card.cardType === "COLONY" || card.cardType === "DIRECTOR"
+            ? 'viewBox="0 0 352 252"'
+            : 'viewBox="0 0 252 352"';
+        expect(svg).toContain(expectedVb);
         expect(svg).toContain('shape-rendering="crispEdges"');
         expect(svg).toContain(card.id);
       }
+
+      // Director Command front (default) is horizontal; Deployed unit back is vertical
+      const cmdSvg = renderCardSvg(SAMPLE_DIRECTOR, { face: "COMMAND" });
+      assertValidSvg(cmdSvg);
+      expect(cmdSvg).toContain('viewBox="0 0 352 252"');
+      expect(cmdSvg).toContain('data-orientation="landscape"');
+      expect(cmdSvg).toContain('data-face="COMMAND"');
+      expect(cmdSvg).toContain("DEPLOY");
+      expect(cmdSvg).toContain("REDEPLOY");
+      expect(cmdSvg).toContain("COMMAND:");
+
+      const deployedSvg = renderCardSvg(SAMPLE_DIRECTOR, { face: "DEPLOYED" });
+      assertValidSvg(deployedSvg);
+      expect(deployedSvg).toContain('viewBox="0 0 252 352"');
+      expect(deployedSvg).toContain('data-orientation="portrait"');
+      expect(deployedSvg).toContain('data-face="DEPLOYED"');
+      expect(deployedSvg).toContain("DIRECTOR UNIT");
+      expect(deployedSvg).not.toContain("COMMAND:");
+
+      // Vanilla Colony omits "(Vanilla v0.1)" stub and renders horizontal full-bleed
+      const vanillaColony: CardFull = {
+        ...SAMPLE_COLONY,
+        rulesText: "(Vanilla v0.1)",
+        flavorText:
+          "Surface tenure is scheduled for fourteen months, or until the basalt seam drops below four percent yield. Only the three-kilometer launch rail stays behind.",
+      };
+      const colSvg = renderCardSvg(vanillaColony);
+      assertValidSvg(colSvg);
+      expect(colSvg).toContain('viewBox="0 0 352 252"');
+      expect(colSvg).toContain('data-orientation="landscape"');
+      expect(colSvg).not.toContain("Vanilla v0.1");
+      expect(colSvg).toContain("three-kilometer");
+      expect(colSvg).toContain("stays behind.");
+
+      // Utility Colony with rules text renders rules above flavor dynamically
+      const utilColSvg = renderCardSvg(SAMPLE_COLONY);
+      assertValidSvg(utilColSvg);
+      expect(utilColSvg).toContain("Your starting Colony.");
     });
 
-    it("renders 3mm bleed viewBox (276x376) when showBleed is true", () => {
-      const bleedSvg = renderCardSvg(SAMPLE_DIRECTOR, { showBleed: true });
-      assertValidSvg(bleedSvg);
-      expect(bleedSvg).toContain('viewBox="0 0 276 376"');
-      expect(bleedSvg).toContain("DEPLOY");
+    it("renders 3mm bleed viewBox for landscape (376x276) and portrait (276x376) when showBleed is true", () => {
+      const cmdBleedSvg = renderCardSvg(SAMPLE_DIRECTOR, { showBleed: true, face: "COMMAND" });
+      assertValidSvg(cmdBleedSvg);
+      expect(cmdBleedSvg).toContain('viewBox="0 0 376 276"');
+      expect(cmdBleedSvg).toContain("DEPLOY");
+
+      const depBleedSvg = renderCardSvg(SAMPLE_DIRECTOR, { showBleed: true, face: "DEPLOYED" });
+      assertValidSvg(depBleedSvg);
+      expect(depBleedSvg).toContain('viewBox="0 0 276 376"');
+      expect(depBleedSvg).toContain("DIR UNIT");
+
+      const colBleedSvg = renderCardSvg(SAMPLE_COLONY, { showBleed: true });
+      assertValidSvg(colBleedSvg);
+      expect(colBleedSvg).toContain('viewBox="0 0 376 276"');
     });
 
     it("properly XML-escapes special characters in names and text", () => {
@@ -236,13 +287,19 @@ describe("@game/card-renderer", () => {
 
     it("renders HTML wrapper in standard and compact modes", () => {
       const html = renderCardHtml(SAMPLE_COLONY);
-      expect(html).toContain('class="kl-card"');
+      expect(html).toContain('class="kl-card kl-card--landscape"');
       expect(html).toContain('data-card-id="COL-01"');
+      expect(html).toContain('data-orientation="landscape"');
       expect(html).toContain("<svg ");
 
       const compactHtml = renderCardHtml(SAMPLE_COLONY, { compact: true });
       expect(compactHtml).toContain("kl-card--compact");
-      expect(compactHtml).toContain('width="189"');
+      expect(compactHtml).toContain('width="264"');
+      expect(compactHtml).toContain('height="189"');
+
+      const unitCompactHtml = renderCardHtml(SAMPLE_SURFACE_UNIT, { compact: true });
+      expect(unitCompactHtml).toContain('width="189"');
+      expect(unitCompactHtml).toContain('height="264"');
     });
   });
 

@@ -805,44 +805,49 @@ export function RulesPage() {
             card selection on <CardChip id="DIR-06" />) must be made immediately by that player.
           </p>
 
-          <h3>Director Lifecycle (Deploy &amp; Redeploy)</h3>
+          <h3>Director Lifecycle (Double-Sided Flip, Deploy &amp; Redeploy)</h3>
           <ol>
             <li>
-              <strong>Command Zone State:</strong> Your Director begins the match in the Command
-              Zone. Once per round during your action ply, you may exhaust the Director (and pay any
-              listed resource or token cost) to resolve its Command Action.
+              <strong>Command Zone State (Horizontal Front):</strong> Directors are double-sided
+              cards that never enter the main deck (use clear sleeves in tabletop play). Your
+              Director begins the match face-up on its <strong>horizontal Command face</strong> in
+              the Command Zone. Once per round during your action ply, you may exhaust the Director
+              (and pay any listed resource or token cost) to resolve its Command Action.
             </li>
             <li>
-              <strong>First Deployment:</strong> During your action ply, if your{" "}
-              <strong>total resource capacity</strong> (ready resources + exhausted resources) is
-              greater than or equal to the Director&apos;s printed <code>deployCost</code> (ranging
-              from 4 to 7), and its arena has <code>&lt; 6</code> units, you may spend an action to
-              deploy it.
+              <strong>First Deployment (Flip to Vertical Back):</strong> During your action ply, if
+              your <strong>total resource capacity</strong> (ready resources + exhausted resources)
+              is greater than or equal to the Director&apos;s printed <code>deployCost</code>{" "}
+              (ranging from 4 to 7), and its arena has <code>&lt; 6</code> units, you may spend an
+              action to flip it to its <strong>vertical Deployed Unit back</strong> and deploy it
+              into its listed arena.
               <ul>
                 <li>
                   <em>Cost Check:</em> Deploying checks resource count—it{" "}
                   <strong>does not exhaust resources</strong>.
                 </li>
                 <li>
-                  <em>State:</em> The Director enters the chosen arena <strong>ready</strong>, even
-                  if its Command Action was exhausted earlier that same round.
+                  <em>State:</em> The Director enters its arena <strong>ready</strong> on its
+                  Deployed Unit side, even if its Command Action was exhausted earlier that same
+                  round.
                 </li>
               </ul>
             </li>
             <li>
               <strong>Defeat &amp; Command Recovery:</strong> When a deployed Director&apos;s damage
-              meets or exceeds its maximum HP, it is defeated and returns to the Command Zone{" "}
-              <strong>exhausted</strong> on its Command side. It is not placed in the Discard Pile.
-              In future rounds, it may resume using its Command Action.
+              meets or exceeds its maximum HP, it is defeated and flips back to its horizontal
+              Command side in the Command Zone <strong>exhausted</strong>. It is not placed in the
+              Discard Pile. In future rounds, it may resume using its Command Action.
             </li>
             <li>
               <strong>
                 Second Deployment (<code>deployCost + 2</code>):
               </strong>{" "}
-              A Director may deploy a second time (maximum <strong>2 deployments per match</strong>)
-              once your total resource capacity reaches <strong><code>deployCost + 2</code></strong>{" "}
-              (4→6, 5→7, 6→8, 7→9). A Director defeated during its second deployment remains in the
-              Command Zone for the duration of the match.
+              A Director may flip and deploy a second time (maximum{" "}
+              <strong>2 deployments per match</strong>) once your total resource capacity reaches{" "}
+              <strong><code>deployCost + 2</code></strong> (4→6, 5→7, 6→8, 7→9). A Director defeated
+              during its second deployment flips back to its Command side and remains in the Command
+              Zone for the duration of the match.
             </li>
           </ol>
         </section>

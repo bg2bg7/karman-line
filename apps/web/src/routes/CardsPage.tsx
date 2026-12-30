@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Arena, Aspect, CardFull, CardType, Primitive } from "@game/cards";
-import { renderCardArtSvg } from "@game/card-renderer";
+import {
+  getCardOrientation,
+  renderCardArtSvg,
+  type DirectorFace,
+} from "@game/card-renderer";
 import { ArtLightbox } from "../components/ArtLightbox";
 import { CardView } from "../components/CardView";
 import {
@@ -62,12 +66,23 @@ export function CardsPage() {
   const [zoomedCard, setZoomedCard] = useState<CardFull | null>(null);
   const [zoomedArt, setZoomedArt] = useState<CardFull | null>(null);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [directorFaces, setDirectorFaces] = useState<Record<string, DirectorFace>>({});
+
+  const getDirectorFace = (cardId: string): DirectorFace =>
+    directorFaces[cardId] ?? "COMMAND";
+
+  const toggleDirectorFace = (cardId: string) => {
+    setDirectorFaces((prev) => ({
+      ...prev,
+      [cardId]: prev[cardId] === "DEPLOYED" ? "COMMAND" : "DEPLOYED",
+    }));
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ZERO_MARGIN_FULL.filter((card) => {
       if (q) {
-        const hay = `${card.id} ${card.name} ${card.rulesText} ${card.commandText ?? ""} ${card.flavorText} ${card.polity}`.toLowerCase();
+        const hay = `${card.id} ${card.name} ${card.rulesText} ${card.commandText ?? ""} ${card.commandFlavorText ?? ""} ${card.flavorText} ${card.polity}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (aspectFilter === "NEUTRAL") {
@@ -118,6 +133,12 @@ export function CardsPage() {
     if (!inspected && !zoomedCard) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (zoomedArt) return;
+      const activeCard = zoomedCard ?? inspected;
+      if ((e.key === "f" || e.key === "F") && activeCard?.cardType === "DIRECTOR") {
+        e.preventDefault();
+        toggleDirectorFace(activeCard.id);
+        return;
+      }
       if (e.key === "Escape") {
         if (zoomedCard) setZoomedCard(null);
         else setInspected(null);
@@ -256,27 +277,50 @@ export function CardsPage() {
       </section>
 
       <div className="cards-grid">
-        {filtered.map((card) => (
-          <div key={card.id} className="card-tile-wrap">
-            <CardView
-              card={card}
-              interactive
-              onClick={() => setInspected(card)}
-            />
-            <button
-              type="button"
-              className="card-zoom-fab"
-              data-testid={`zoom-art-${card.id}`}
-              title={`Zoom artwork for ${card.name}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setZoomedArt(card);
-              }}
+        {filtered.map((card) => {
+          const isDirector = card.cardType === "DIRECTOR";
+          const face = isDirector ? getDirectorFace(card.id) : undefined;
+          const isLandscape = getCardOrientation(card, face) === "LANDSCAPE";
+          return (
+            <div
+              key={card.id}
+              className={`card-tile-wrap ${isLandscape ? "card-tile-wrap--landscape" : ""}`}
             >
-              Zoom Art
-            </button>
-          </div>
-        ))}
+              <CardView
+                card={card}
+                {...(face !== undefined ? { face } : {})}
+                interactive
+                onClick={() => setInspected(card)}
+              />
+              {isDirector && (
+                <button
+                  type="button"
+                  className="card-flip-fab"
+                  data-testid={`flip-card-${card.id}`}
+                  title={`Flip ${card.name} (${face === "COMMAND" ? "Show Deployed Unit Back" : "Show Command Front"})`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleDirectorFace(card.id);
+                  }}
+                >
+                  ↻ {face === "COMMAND" ? "Flip: Unit" : "Flip: Cmd"}
+                </button>
+              )}
+              <button
+                type="button"
+                className="card-zoom-fab"
+                data-testid={`zoom-art-${card.id}`}
+                title={`Zoom artwork for ${card.name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setZoomedArt(card);
+                }}
+              >
+                Zoom Art
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {filtered.length === 0 && (
@@ -287,235 +331,307 @@ export function CardsPage() {
         </div>
       )}
 
-      {inspected && (
-        <div
-          className="modal-backdrop"
-          data-testid="card-detail-modal"
-          onClick={() => setInspected(null)}
-        >
-          <div className="modal-carousel-shell" onClick={(e) => e.stopPropagation()}>
-            {canStepFiltered && (
-              <button
-                type="button"
-                className="modal-nav-arrow modal-nav-prev"
-                data-testid="modal-prev-card-btn"
-                aria-label="Previous filtered card"
-                title="Previous card (←)"
-                onClick={() => stepInspected(-1)}
-              >
-                ‹
-              </button>
-            )}
+      {inspected && (() => {
+        const isDirector = inspected.cardType === "DIRECTOR";
+        const inspectedFace = isDirector ? getDirectorFace(inspected.id) : undefined;
+        const isLandscape = getCardOrientation(inspected, inspectedFace) === "LANDSCAPE";
+        const activeArtAsset =
+          isDirector && inspectedFace === "COMMAND"
+            ? (inspected.commandArtAsset ?? inspected.artAsset)
+            : inspected.artAsset;
+        return (
+          <div
+            className="modal-backdrop"
+            data-testid="card-detail-modal"
+            onClick={() => setInspected(null)}
+          >
+            <div className="modal-carousel-shell" onClick={(e) => e.stopPropagation()}>
+              {canStepFiltered && (
+                <button
+                  type="button"
+                  className="modal-nav-arrow modal-nav-prev"
+                  data-testid="modal-prev-card-btn"
+                  aria-label="Previous filtered card"
+                  title="Previous card (←)"
+                  onClick={() => stepInspected(-1)}
+                >
+                  ‹
+                </button>
+              )}
 
-            <div
-              className="modal-card"
-              onTouchStart={(e) => {
-                const t = e.touches[0];
-                setTouchStartX(t ? t.clientX : null);
-              }}
-              onTouchEnd={(e) => {
-                if (touchStartX === null) return;
-                const t = e.changedTouches[0];
-                if (t) {
-                  const dx = t.clientX - touchStartX;
-                  if (dx <= -48) stepInspected(1);
-                  else if (dx >= 48) stepInspected(-1);
-                }
-                setTouchStartX(null);
-              }}
-            >
-              <div className="panel-header">
-                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                  <h2 className="panel-title" data-testid="modal-card-title">
-                    {inspected.id} — {inspected.name}
-                  </h2>
-                  {inspectedIndex >= 0 && (
-                    <span className="badge" data-testid="modal-card-position">
-                      {inspectedIndex + 1} / {filtered.length}
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-                  {canStepFiltered && (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        title="Previous card (←)"
-                        onClick={() => stepInspected(-1)}
-                      >
-                        ← Prev
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        title="Next card (→)"
-                        onClick={() => stepInspected(1)}
-                      >
-                        Next →
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-primary"
-                    data-testid="modal-zoom-art-btn"
-                    onClick={() => setZoomedArt(inspected)}
-                  >
-                    Zoom Art
-                  </button>
-                  <button type="button" className="btn btn-sm" onClick={() => setInspected(null)}>
-                    Close
-                  </button>
-                </div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "260px 1fr", gap: "18px", alignItems: "start" }}>
-                <div title="Click to enlarge card">
-                  <CardView
-                    card={inspected}
-                    width={252}
-                    interactive
-                    onClick={() => setZoomedCard(inspected)}
-                  />
-                </div>
-                <div>
-                  <div
-                    className="modal-art-preview"
-                    role="button"
-                    tabIndex={0}
-                    title="Click to zoom artwork"
-                    onClick={() => setZoomedArt(inspected)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setZoomedArt(inspected);
-                      }
-                    }}
-                  >
-                    {inspected.artAsset ? (
-                      <img
-                        src={`./${inspected.artAsset.replace(/^\.?\//, "")}`}
-                        alt={inspected.name}
-                      />
-                    ) : (
-                      <div
-                        style={{ width: "100%", height: "100%" }}
-                        dangerouslySetInnerHTML={{ __html: renderCardArtSvg(inspected) }}
-                      />
-                    )}
-                    <span className="modal-art-preview-hint">Click to zoom</span>
-                  </div>
-
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
-                    <span className="badge badge-cyan">{inspected.cardType}</span>
-                    {inspected.draftTier && <span className="badge">{inspected.draftTier}</span>}
-                    <span className="badge" data-testid="modal-polity-pill">
-                      {formatPolityLabel(inspected.polity)}
-                    </span>
-                    {inspected.aspects.map((a, idx) => (
-                      <span
-                        key={`${a}-${idx}`}
-                        className={`badge ${aspectBadgeClass(a)}`}
-                        data-testid={`modal-aspect-pill-${a.toLowerCase()}`}
-                      >
-                        {a}
-                      </span>
-                    ))}
-                    {getCardArena(inspected) && (
-                      <span
-                        className={`badge ${arenaBadgeClass(getCardArena(inspected)!)}`}
-                        data-testid={`modal-arena-pill-${getCardArena(inspected)!.toLowerCase()}`}
-                      >
-                        {getCardArena(inspected)}
-                      </span>
-                    )}
-                  </div>
-                  {inspected.commandText && (
-                    <p>
-                      <strong>Command Action:</strong> {inspected.commandText}
-                    </p>
-                  )}
-                  <p>
-                    <strong>Rules:</strong> {inspected.rulesText || "—"}
-                  </p>
-                  <p style={{ fontStyle: "italic", color: "var(--text-muted)" }}>
-                    &ldquo;{inspected.flavorText}&rdquo;
-                  </p>
-                  <details style={{ marginTop: "12px" }}>
-                    <summary className="mono" style={{ cursor: "pointer", fontSize: "11px", color: "var(--accent-cyan)" }}>
-                      Mechanical AST JSON
-                    </summary>
-                    <pre
-                      className="mono"
-                      style={{
-                        fontSize: "11px",
-                        background: "var(--bg-obsidian)",
-                        padding: "10px",
-                        borderRadius: "6px",
-                        overflowX: "auto",
-                        marginTop: "8px",
-                      }}
-                    >
-                      {JSON.stringify(inspected, null, 2)}
-                    </pre>
-                  </details>
-                </div>
-              </div>
-            </div>
-
-            {canStepFiltered && (
-              <button
-                type="button"
-                className="modal-nav-arrow modal-nav-next"
-                data-testid="modal-next-card-btn"
-                aria-label="Next filtered card"
-                title="Next card (→)"
-                onClick={() => stepInspected(1)}
-              >
-                ›
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {zoomedCard && (
-        <div
-          className="card-zoom-backdrop"
-          data-testid="enlarged-card-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Enlarged card view: ${zoomedCard.name}`}
-          onClick={() => setZoomedCard(null)}
-        >
-          <div className="card-zoom-stage" onClick={(e) => e.stopPropagation()}>
-            <div className="card-zoom-frame">
-              <CardView card={zoomedCard} width={504} height={704} />
-            </div>
-            <div className="card-zoom-toolbar">
-              <button
-                type="button"
-                className="btn btn-sm btn-primary"
-                onClick={() => {
-                  const target = zoomedCard;
-                  setZoomedCard(null);
-                  setZoomedArt(target);
+              <div
+                className={`modal-card ${isLandscape ? "modal-card--landscape" : ""}`}
+                onTouchStart={(e) => {
+                  const t = e.touches[0];
+                  setTouchStartX(t ? t.clientX : null);
+                }}
+                onTouchEnd={(e) => {
+                  if (touchStartX === null) return;
+                  const t = e.changedTouches[0];
+                  if (t) {
+                    const dx = t.clientX - touchStartX;
+                    if (dx <= -48) stepInspected(1);
+                    else if (dx >= 48) stepInspected(-1);
+                  }
+                  setTouchStartX(null);
                 }}
               >
-                Zoom Art
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                data-testid="close-enlarged-card-btn"
-                onClick={() => setZoomedCard(null)}
-              >
-                Close (Esc)
-              </button>
+                <div className="panel-header">
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <h2 className="panel-title" data-testid="modal-card-title">
+                      {inspected.id} — {inspected.name}
+                    </h2>
+                    {isDirector && (
+                      <span className="badge badge-amber">
+                        {inspectedFace === "COMMAND" ? "FRONT: COMMAND (H)" : "BACK: DEPLOYED UNIT (V)"}
+                      </span>
+                    )}
+                    {inspectedIndex >= 0 && (
+                      <span className="badge" data-testid="modal-card-position">
+                        {inspectedIndex + 1} / {filtered.length}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                    {canStepFiltered && (
+                      <>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          title="Previous card (←)"
+                          onClick={() => stepInspected(-1)}
+                        >
+                          ← Prev
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          title="Next card (→)"
+                          onClick={() => stepInspected(1)}
+                        >
+                          Next →
+                        </button>
+                      </>
+                    )}
+                    {isDirector && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-amber"
+                        data-testid="modal-flip-card-btn"
+                        title="Flip double-sided Director (F)"
+                        onClick={() => toggleDirectorFace(inspected.id)}
+                      >
+                        ↻ Flip ({inspectedFace === "COMMAND" ? "Deployed" : "Command"})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      data-testid="modal-zoom-art-btn"
+                      onClick={() => setZoomedArt(inspected)}
+                    >
+                      Zoom Art
+                    </button>
+                    <button type="button" className="btn btn-sm" onClick={() => setInspected(null)}>
+                      Close
+                    </button>
+                  </div>
+                </div>
+                <div
+                  className={`modal-card-grid ${isLandscape ? "modal-card-grid--landscape" : ""}`}
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: isLandscape ? "356px 1fr" : "260px 1fr",
+                    gap: "18px",
+                    alignItems: "start",
+                  }}
+                >
+                  <div title="Click to enlarge card">
+                    <CardView
+                      card={inspected}
+                      width={isLandscape ? 352 : 252}
+                      {...(inspectedFace !== undefined ? { face: inspectedFace } : {})}
+                      interactive
+                      onClick={() => setZoomedCard(inspected)}
+                    />
+                  </div>
+                  <div>
+                    <div
+                      className="modal-art-preview"
+                      role="button"
+                      tabIndex={0}
+                      title="Click to zoom artwork"
+                      onClick={() => setZoomedArt(inspected)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setZoomedArt(inspected);
+                        }
+                      }}
+                    >
+                      {activeArtAsset ? (
+                        <img
+                          src={`./${activeArtAsset.replace(/^\.?\//, "")}`}
+                          alt={inspected.name}
+                        />
+                      ) : (
+                        <div
+                          style={{ width: "100%", height: "100%" }}
+                          dangerouslySetInnerHTML={{ __html: renderCardArtSvg(inspected) }}
+                        />
+                      )}
+                      <span className="modal-art-preview-hint">Click to zoom</span>
+                    </div>
+
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
+                      <span className="badge badge-cyan">{inspected.cardType}</span>
+                      {inspected.draftTier && <span className="badge">{inspected.draftTier}</span>}
+                      <span className="badge" data-testid="modal-polity-pill">
+                        {formatPolityLabel(inspected.polity)}
+                      </span>
+                      {inspected.aspects.map((a, idx) => (
+                        <span
+                          key={`${a}-${idx}`}
+                          className={`badge ${aspectBadgeClass(a)}`}
+                          data-testid={`modal-aspect-pill-${a.toLowerCase()}`}
+                        >
+                          {a}
+                        </span>
+                      ))}
+                      {getCardArena(inspected) && (
+                        <span
+                          className={`badge ${arenaBadgeClass(getCardArena(inspected)!)}`}
+                          data-testid={`modal-arena-pill-${getCardArena(inspected)!.toLowerCase()}`}
+                        >
+                          {getCardArena(inspected)}
+                        </span>
+                      )}
+                    </div>
+                    {inspected.commandText && (
+                      <p>
+                        <strong>Command Action (Front):</strong> {inspected.commandText}
+                      </p>
+                    )}
+                    {inspected.rulesText && (
+                      <p>
+                        <strong>{isDirector ? "Deployed Unit (Back):" : "Rules:"}</strong>{" "}
+                        {inspected.rulesText}
+                      </p>
+                    )}
+                    {isDirector && inspected.commandFlavorText && (
+                      <p style={{ fontStyle: "italic", color: "var(--text-muted)" }}>
+                        <strong style={{ fontStyle: "normal", color: "var(--text-secondary)" }}>
+                          Command Flavor:
+                        </strong>{" "}
+                        {inspected.commandFlavorText}
+                      </p>
+                    )}
+                    <p style={{ fontStyle: "italic", color: "var(--text-muted)" }}>
+                      {isDirector && (
+                        <strong style={{ fontStyle: "normal", color: "var(--text-secondary)" }}>
+                          Deployed Flavor:{" "}
+                        </strong>
+                      )}
+                      {inspected.flavorText}
+                    </p>
+                    <details style={{ marginTop: "12px" }}>
+                      <summary className="mono" style={{ cursor: "pointer", fontSize: "11px", color: "var(--accent-cyan)" }}>
+                        Mechanical AST JSON
+                      </summary>
+                      <pre
+                        className="mono"
+                        style={{
+                          fontSize: "11px",
+                          background: "var(--bg-obsidian)",
+                          padding: "10px",
+                          borderRadius: "6px",
+                          overflowX: "auto",
+                          marginTop: "8px",
+                        }}
+                      >
+                        {JSON.stringify(inspected, null, 2)}
+                      </pre>
+                    </details>
+                  </div>
+                </div>
+              </div>
+
+              {canStepFiltered && (
+                <button
+                  type="button"
+                  className="modal-nav-arrow modal-nav-next"
+                  data-testid="modal-next-card-btn"
+                  aria-label="Next filtered card"
+                  title="Next card (→)"
+                  onClick={() => stepInspected(1)}
+                >
+                  ›
+                </button>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
+      {zoomedCard && (() => {
+        const isDirector = zoomedCard.cardType === "DIRECTOR";
+        const zoomedFace = isDirector ? getDirectorFace(zoomedCard.id) : undefined;
+        const zoomedIsLandscape = getCardOrientation(zoomedCard, zoomedFace) === "LANDSCAPE";
+        return (
+          <div
+            className="card-zoom-backdrop"
+            data-testid="enlarged-card-lightbox"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Enlarged card view: ${zoomedCard.name}`}
+            onClick={() => setZoomedCard(null)}
+          >
+            <div className="card-zoom-stage" onClick={(e) => e.stopPropagation()}>
+              <div
+                className="card-zoom-frame"
+                data-orientation={zoomedIsLandscape ? "landscape" : "portrait"}
+              >
+                <CardView
+                  card={zoomedCard}
+                  width={zoomedIsLandscape ? 704 : 504}
+                  height={zoomedIsLandscape ? 504 : 704}
+                  {...(zoomedFace !== undefined ? { face: zoomedFace } : {})}
+                />
+              </div>
+              <div className="card-zoom-toolbar">
+                {isDirector && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-amber"
+                    onClick={() => toggleDirectorFace(zoomedCard.id)}
+                  >
+                    ↻ Flip ({zoomedFace === "COMMAND" ? "Deployed" : "Command"})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={() => {
+                    const target = zoomedCard;
+                    setZoomedCard(null);
+                    setZoomedArt(target);
+                  }}
+                >
+                  Zoom Art
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  data-testid="close-enlarged-card-btn"
+                  onClick={() => setZoomedCard(null)}
+                >
+                  Close (Esc)
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {zoomedArt && (
         <ArtLightbox

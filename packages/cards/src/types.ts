@@ -270,6 +270,9 @@ export interface CardMeta {
   polity: Polity;
   rulesText: string;
   commandText?: string;
+  commandFlavorText?: string;
+  commandArtPrompt?: string;
+  commandArtAsset?: string;
   flavorText: string;
   draftTier?: DraftTier;
   artPrompt?: string;

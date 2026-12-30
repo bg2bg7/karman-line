@@ -15,17 +15,27 @@ import {
 } from "./icons.js";
 import { getPolityPalette } from "./palettes.js";
 
-/** Standard 63mm x 88mm card at 4 SVG units per mm. */
+/** Standard 63mm x 88mm portrait card at 4 SVG units per mm. */
 export const CARD_VIEW_WIDTH = 252;
 export const CARD_VIEW_HEIGHT = 352;
-/** 3mm bleed on each side = 12 SVG units per side (69mm x 94mm total). */
+/** Standard 88mm x 63mm landscape card (Colonies & Director Command face) at 4 SVG units per mm. */
+export const CARD_LANDSCAPE_VIEW_WIDTH = 352;
+export const CARD_LANDSCAPE_VIEW_HEIGHT = 252;
+/** 3mm bleed on each side = 12 SVG units per side (69mm x 94mm portrait / 94mm x 69mm landscape). */
 export const CARD_BLEED_UNITS = 12;
 export const CARD_BLEED_VIEW_WIDTH = CARD_VIEW_WIDTH + CARD_BLEED_UNITS * 2; // 276
 export const CARD_BLEED_VIEW_HEIGHT = CARD_VIEW_HEIGHT + CARD_BLEED_UNITS * 2; // 376
+export const CARD_LANDSCAPE_BLEED_VIEW_WIDTH =
+  CARD_LANDSCAPE_VIEW_WIDTH + CARD_BLEED_UNITS * 2; // 376
+export const CARD_LANDSCAPE_BLEED_VIEW_HEIGHT =
+  CARD_LANDSCAPE_VIEW_HEIGHT + CARD_BLEED_UNITS * 2; // 276
 
 /** Compact battlefield tile dimensions (for /play dual-arena lanes, with exact 4:3 art window). */
 export const BOARD_TILE_WIDTH = 164;
 export const BOARD_TILE_HEIGHT = 162;
+
+export type DirectorFace = "COMMAND" | "DEPLOYED";
+export type CardOrientation = "PORTRAIT" | "LANDSCAPE";
 
 export interface LiveUnitStats {
   atk: number;
@@ -43,10 +53,51 @@ export interface RenderCardSvgOptions {
   showBleed?: boolean;
   artBaseUrl?: string;
   liveStats?: LiveUnitStats;
+  /** Which side of a double-sided Director to render. Defaults to "COMMAND" (horizontal front). */
+  face?: DirectorFace;
 }
 
 export interface RenderCardHtmlOptions {
   compact?: boolean;
+  /** Which side of a double-sided Director to render. Defaults to "COMMAND" (horizontal front). */
+  face?: DirectorFace;
+}
+
+/**
+ * Returns the physical orientation of a card face:
+ * - COLONY: always LANDSCAPE (88x63mm)
+ * - DIRECTOR: LANDSCAPE on COMMAND front, PORTRAIT on DEPLOYED unit back
+ * - UNIT / EVENT / TOKEN: always PORTRAIT (63x88mm)
+ */
+export function getCardOrientation(card: CardFull, face?: DirectorFace): CardOrientation {
+  if (card.cardType === "COLONY") return "LANDSCAPE";
+  if (card.cardType === "DIRECTOR") {
+    return face === "DEPLOYED" ? "PORTRAIT" : "LANDSCAPE";
+  }
+  return "PORTRAIT";
+}
+
+/**
+ * Returns intrinsic SVG viewBox width, height, and orientation for a card face.
+ */
+export function getCardDimensions(
+  card: CardFull,
+  options?: { face?: DirectorFace; showBleed?: boolean },
+): { width: number; height: number; orientation: CardOrientation } {
+  const orientation = getCardOrientation(card, options?.face);
+  const showBleed = options?.showBleed ?? false;
+  if (orientation === "LANDSCAPE") {
+    return {
+      width: showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH,
+      height: showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT,
+      orientation,
+    };
+  }
+  return {
+    width: showBleed ? CARD_BLEED_VIEW_WIDTH : CARD_VIEW_WIDTH,
+    height: showBleed ? CARD_BLEED_VIEW_HEIGHT : CARD_VIEW_HEIGHT,
+    orientation,
+  };
 }
 
 const FONT_SANS = "'Inter','Segoe UI',system-ui,-apple-system,sans-serif";
@@ -570,11 +621,11 @@ function buildFrameVisuals(card: CardFull, uidPrefix: string): ComputedFrameVisu
 function renderTopCostBadge(card: CardFull, accent: string): string {
   if (card.cardType === "DIRECTOR") {
     return [
-      `<g transform="translate(10,9)">`,
-      `<polygon points="4,0 58,0 64,6 64,26 58,32 4,32 0,28 0,4" fill="#1e293b" stroke="${accent}" stroke-width="1.8"/>`,
-      `<line x1="5" y1="2" x2="57" y2="2" stroke="#64748b" stroke-width="0.9" opacity="0.7"/>`,
-      `<text x="32" y="10.5" text-anchor="middle" fill="${accent}" font-family="${FONT_MONO}" font-size="6.8" font-weight="800" letter-spacing="0.7">DEPLOY</text>`,
-      `<text x="32" y="27" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="17" font-weight="800" style="${TABULAR_STYLE}">${card.deployCost}</text>`,
+      `<g transform="translate(9,9)">`,
+      `<polygon points="4,0 56,0 62,6 62,27 56,33 4,33 0,29 0,4" fill="#1e293b" stroke="${accent}" stroke-width="2"/>`,
+      `<polygon points="5.5,2 54.5,2 59.5,7 59.5,26 54.5,31 5.5,31 2,27.5 2,5.5" fill="none" stroke="#fbbf24" stroke-width="0.85" opacity="0.7"/>`,
+      `<text x="31" y="10.5" text-anchor="middle" fill="#fde68a" font-family="${FONT_MONO}" font-size="6.4" font-weight="800" letter-spacing="0.6">DIR UNIT</text>`,
+      `<text x="31" y="27.5" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="16.8" font-weight="800" style="${TABULAR_STYLE}">${card.deployCost}</text>`,
       `</g>`,
     ].join("");
   }
@@ -777,20 +828,488 @@ function renderLeftRailStats(card: CardFull, liveStats?: LiveUnitStats): string 
 /**
  * Slim single-line footer (~14px tall) below the full-height rules box: Card ID left, Type/Rarity right.
  */
-function renderSlimFooter(card: CardFull, accent: string, mutedText: string): string {
+function renderSlimFooter(
+  card: CardFull,
+  accent: string,
+  mutedText: string,
+  leftOverride?: string,
+  rightOverride?: string,
+  viewWidth = CARD_VIEW_WIDTH,
+  y = 342.5,
+): string {
   const tier = card.draftTier ? ` · ${card.draftTier}` : "";
-  const rightLabel = `${card.cardType}${tier}`;
+  const leftLabel = leftOverride ?? card.id;
+  const rightLabel = rightOverride ?? `${card.cardType}${tier}`;
   return [
-    `<text x="14" y="342.5" text-anchor="start" fill="${mutedText}" font-family="${FONT_MONO}" font-size="7.4" font-weight="700" letter-spacing="0.7">${escapeXml(card.id)}</text>`,
-    `<text x="238" y="342.5" text-anchor="end" fill="${accent}" font-family="${FONT_MONO}" font-size="7.2" font-weight="700" letter-spacing="0.6" opacity="0.9">${escapeXml(rightLabel)}</text>`,
+    `<text x="14" y="${y}" text-anchor="start" fill="${mutedText}" font-family="${FONT_MONO}" font-size="7.4" font-weight="700" letter-spacing="0.7">${escapeXml(leftLabel)}</text>`,
+    `<text x="${viewWidth - 14}" y="${y}" text-anchor="end" fill="${accent}" font-family="${FONT_MONO}" font-size="7.2" font-weight="700" letter-spacing="0.6" opacity="0.9">${escapeXml(rightLabel)}</text>`,
   ].join("");
 }
 
 /**
- * Renders a self-contained SVG card at standard 63:88 aspect ratio (252x352, or 276x376 with 3mm bleed)
- * using the immutable 3-channel aspect-combo frame system.
+ * Strips placeholder vanilla stub text (e.g. "(Vanilla v0.1)") from Colony rulesText
+ * so vanilla Colonies display pure full-bleed lore without dev markers.
+ */
+function cleanColonyRulesText(rulesText: string): string {
+  const trimmed = rulesText.trim();
+  if (!trimmed || /^\(vanilla\b[^)]*\)$/i.test(trimmed) || trimmed === "—" || trimmed === "-") {
+    return "";
+  }
+  return trimmed;
+}
+
+/**
+ * Renders a horizontal full-bleed Colony card (352x252, or 376x276 with 3mm bleed).
+ * Full-bleed panoramic art fills the card behind a translucent bottom telemetry dossier
+ * that dynamically trades flavor space for rules text on future Utility Colonies.
+ */
+function renderColonyCardSvg(
+  card: Extract<CardFull, { cardType: "COLONY" }>,
+  options?: RenderCardSvgOptions,
+): string {
+  const showBleed = options?.showBleed ?? false;
+  const vbWidth = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH;
+  const vbHeight = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT;
+  const width = options?.width ?? vbWidth;
+  const height = options?.height ?? vbHeight;
+  const offset = showBleed ? CARD_BLEED_UNITS : 0;
+
+  const palette = getPolityPalette(card.polity);
+  const safeId = sanitizeId(card.id);
+  const uidPrefix = `kl-${safeId}-col`;
+  const clipCardId = `${uidPrefix}-card`;
+  const topScrimId = `${uidPrefix}-tscrim`;
+  const botScrimId = `${uidPrefix}-bscrim`;
+
+  const vis = buildFrameVisuals(card, uidPrefix);
+  const { frame } = vis;
+
+  const maxHp = options?.liveStats ? options.liveStats.maxHp : card.hp;
+  const damage = options?.liveStats ? options.liveStats.damage : 0;
+  const remHp = Math.max(0, maxHp - damage);
+  const isDamaged = damage > 0;
+  const isCritical = isDamaged && (remHp <= 5 || remHp <= Math.floor(maxHp / 3));
+  const hpFill = isCritical ? "#b91c1c" : isDamaged ? "#d97706" : "#14532d";
+  const hpStroke = isCritical ? "#fecaca" : isDamaged ? "#fef08a" : "#4ade80";
+  const hpLabelColor = isCritical ? "#fee2e2" : isDamaged ? "#fef9c3" : "#bbf7d0";
+
+  const rulesClean = cleanColonyRulesText(card.rulesText);
+  const TEXT_MAX_W = 262;
+
+  // Dynamic rules & flavor layout inside bottom frosted dossier (anchored to y=236, footer at y=245)
+  const rulesLines = rulesClean ? wrapTextByWidth(rulesClean, TEXT_MAX_W, 9.4, 3) : [];
+  const rulesBlockH = rulesLines.length > 0 ? rulesLines.length * 11.4 + 6 : 0;
+
+  // Remaining flavor budget scales down automatically if a future Utility Colony carries rules text
+  const maxFlavorLines = rulesLines.length === 0 ? 5 : rulesLines.length === 1 ? 3 : 2;
+  let flavorFontSize = 8.2;
+  let flavorStep = 9.9;
+  let flavorLines: string[] = [];
+
+  if (card.flavorText) {
+    const candidates: Array<{ fontSize: number; step: number }> = [
+      { fontSize: 8.2, step: 9.9 },
+      { fontSize: 7.7, step: 9.3 },
+      { fontSize: 7.2, step: 8.7 },
+    ];
+    for (const cand of candidates) {
+      const wrapped = wrapTextByWidth(card.flavorText, TEXT_MAX_W, cand.fontSize);
+      if (wrapped.length <= maxFlavorLines) {
+        flavorFontSize = cand.fontSize;
+        flavorStep = cand.step;
+        flavorLines = wrapped;
+        break;
+      }
+    }
+    if (flavorLines.length === 0) {
+      flavorFontSize = 7.2;
+      flavorStep = 8.7;
+      flavorLines = wrapTextByWidth(card.flavorText, TEXT_MAX_W, flavorFontSize, maxFlavorLines);
+    }
+  }
+
+  const flavorBlockH = flavorLines.length > 0 ? flavorLines.length * flavorStep + 6 : 0;
+  const dividerH = rulesLines.length > 0 && flavorLines.length > 0 ? 5 : 0;
+  const titleBarH = 23;
+  const panelBottomY = 235.5;
+  const panelPadBottom = 5;
+  const panelH = Math.min(
+    126,
+    Math.max(54, titleBarH + rulesBlockH + dividerH + flavorBlockH + panelPadBottom),
+  );
+  const panelY = panelBottomY - panelH;
+
+  // Render rules + flavor text lines inside the bottom dossier
+  let cursorY = panelY + titleBarH + 10.5;
+  const dossierContent: string[] = [];
+
+  if (rulesLines.length > 0) {
+    for (const line of rulesLines) {
+      dossierContent.push(
+        `<text x="20" y="${cursorY.toFixed(1)}" fill="#ffffff" font-family="${FONT_SANS}" font-size="9.4" font-weight="600">${escapeXml(line)}</text>`,
+      );
+      cursorY += 11.4;
+    }
+    if (flavorLines.length > 0) {
+      const sepY = cursorY - 6.5;
+      dossierContent.push(
+        `<line x1="20" y1="${sepY.toFixed(1)}" x2="332" y2="${sepY.toFixed(1)}" stroke="${vis.primary}" stroke-width="0.7" opacity="0.55"/>`,
+      );
+      cursorY += 3.5;
+    }
+  }
+
+  if (flavorLines.length > 0) {
+    const startFy = rulesLines.length > 0 ? cursorY : panelY + titleBarH + 10;
+    flavorLines.forEach((line, idx) => {
+      const fy = startFy + idx * flavorStep;
+      dossierContent.push(
+        `<text x="20" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="${flavorFontSize.toFixed(1)}" font-style="italic" opacity="0.95">${escapeXml(line)}</text>`,
+      );
+    });
+  }
+
+  const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
+  // Full-bleed art rect covers bleed area when showBleed=true, or full 352x252 card interior
+  const bleedX = showBleed ? -CARD_BLEED_UNITS : 0;
+  const bleedY = showBleed ? -CARD_BLEED_UNITS : 0;
+  const artCoverW = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH;
+  const artCoverH = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT;
+  // Scale 256x192 procedural fallback art cleanly to cover the full-bleed landscape viewport
+  const fallbackScale = Math.max(artCoverW / 256, artCoverH / 192);
+  const fallbackX = bleedX + (artCoverW - 256 * fallbackScale) / 2;
+  const fallbackY = bleedY + (artCoverH - 192 * fallbackScale) / 2;
+
+  const colonyAspect = card.aspects[0];
+  const polityUpper = palette.label.toUpperCase();
+  const topLeftTagW = Math.max(
+    118,
+    Math.round(estimateSansWidthPx(`${polityUpper} · COLONY`, 7.2, true) * 1.15 + 38),
+  );
+
+  const nameFontSize = card.name.length > 28 ? 11.4 : 13.0;
+  const damagePip = isDamaged
+    ? [
+        `<g transform="translate(-26,8)">`,
+        `<rect x="0" y="0" width="24" height="16" rx="4" fill="#111827" stroke="#f59e0b" stroke-width="1.2"/>`,
+        `<text x="12" y="11.5" text-anchor="middle" fill="#fde047" font-family="${FONT_MONO}" font-size="9.5" font-weight="800" style="${TABULAR_STYLE}">-${damage}</text>`,
+        `</g>`,
+      ].join("")
+    : "";
+
+  const bleedBackground = showBleed
+    ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${vis.chassisBg}"/>`
+    : "";
+
+  const artGroup = [
+    `<g transform="translate(${fallbackX.toFixed(2)},${fallbackY.toFixed(2)}) scale(${fallbackScale.toFixed(5)})">`,
+    renderCardArtInner(card),
+    `</g>`,
+    artHref
+      ? `<image href="${escapeXml(artHref)}" x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="${artCoverH}" preserveAspectRatio="xMidYMid slice"/>`
+      : "",
+  ].join("");
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vbWidth} ${vbHeight}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" data-orientation="landscape" role="img" aria-label="${escapeXml(card.name)} (${escapeXml(card.id)})">`,
+    `<defs>`,
+    `<clipPath id="${clipCardId}"><rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="${artCoverH}" rx="${showBleed ? 0 : 10}"/></clipPath>`,
+    `<linearGradient id="${topScrimId}" x1="0%" y1="0%" x2="0%" y2="100%">`,
+    `<stop offset="0%" stop-color="#05080f" stop-opacity="0.72"/>`,
+    `<stop offset="100%" stop-color="#05080f" stop-opacity="0"/>`,
+    `</linearGradient>`,
+    `<linearGradient id="${botScrimId}" x1="0%" y1="0%" x2="0%" y2="100%">`,
+    `<stop offset="0%" stop-color="#05080f" stop-opacity="0"/>`,
+    `<stop offset="35%" stop-color="#060a12" stop-opacity="0.68"/>`,
+    `<stop offset="100%" stop-color="#060a12" stop-opacity="0.94"/>`,
+    `</linearGradient>`,
+    vis.defsExtra,
+    `</defs>`,
+    bleedBackground,
+    `<g transform="translate(${offset},${offset})">`,
+    // Full-bleed panoramic artwork + atmospheric readability scrims
+    `<g clip-path="url(#${clipCardId})">`,
+    `<rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="${artCoverH}" fill="${vis.chassisBg}"/>`,
+    artGroup,
+    `<rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="56" fill="url(#${topScrimId})"/>`,
+    `<rect x="${bleedX}" y="${(panelY - 30).toFixed(1)}" width="${artCoverW}" height="${(artCoverH - (panelY - 30) + (showBleed ? CARD_BLEED_UNITS : 0)).toFixed(1)}" fill="url(#${botScrimId})"/>`,
+    `</g>`,
+    // Outer frame border
+    `<rect x="4" y="4" width="344" height="244" rx="7.5" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`,
+    // Top-left Doctrine + Polity Colony pill
+    `<g transform="translate(11,10)">`,
+    `<rect x="0" y="0" width="${topLeftTagW}" height="24" rx="5" fill="#0b111c" fill-opacity="0.86" stroke="${vis.primary}" stroke-width="1.2"/>`,
+    colonyAspect ? renderAspectIconInner(colonyAspect, 3, 2, 20) : "",
+    `<text x="28" y="14.8" fill="${vis.textColor}" font-family="${FONT_MONO}" font-size="7.2" font-weight="800" letter-spacing="0.6">${escapeXml(polityUpper)} · COLONY</text>`,
+    `</g>`,
+    // Top-right single oversized Colony HP badge
+    `<g transform="translate(282,9)">`,
+    damagePip,
+    `<polygon points="5,0 53,0 59,6 59,27 53,33 5,33 0,28 0,5" fill="${hpFill}" stroke="${hpStroke}" stroke-width="1.8"/>`,
+    `<line x1="6" y1="2.2" x2="52" y2="2.2" stroke="#ffffff" stroke-width="0.9" opacity="0.45"/>`,
+    `<text x="29.5" y="10.2" text-anchor="middle" fill="${hpLabelColor}" font-family="${FONT_MONO}" font-size="6.5" font-weight="800" letter-spacing="0.8">HP</text>`,
+    `<text x="29.5" y="27.5" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="18" font-weight="800" style="${TABULAR_STYLE}">${remHp}</text>`,
+    `</g>`,
+    // Translucent bottom full-bleed dossier panel
+    `<rect x="11" y="${panelY.toFixed(1)}" width="330" height="${panelH.toFixed(1)}" rx="6" fill="#080d16" fill-opacity="0.84" stroke="${vis.primary}" stroke-width="1.1"/>`,
+    `<rect x="11" y="${panelY.toFixed(1)}" width="330" height="${titleBarH}" rx="6" fill="${vis.headerFill}" fill-opacity="0.72"/>`,
+    `<rect x="11" y="${(panelY + 3).toFixed(1)}" width="3.5" height="${titleBarH - 6}" rx="1.5" fill="${vis.primary}"/>`,
+    `<text x="20" y="${(panelY + 15.8).toFixed(1)}" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.15">${escapeXml(card.name)}</text>`,
+    `<line x1="12" y1="${(panelY + titleBarH).toFixed(1)}" x2="340" y2="${(panelY + titleBarH).toFixed(1)}" stroke="${vis.primary}" stroke-width="0.7" opacity="0.5"/>`,
+    dossierContent.join(""),
+    // Slim landscape footer
+    renderSlimFooter(
+      card,
+      vis.accent,
+      vis.mutedTextColor,
+      card.id,
+      `COLONY${card.draftTier ? ` · ${card.draftTier}` : ""}`,
+      CARD_LANDSCAPE_VIEW_WIDTH,
+      245,
+    ),
+    `</g>`,
+    `</svg>`,
+  ].join("");
+}
+
+/**
+ * Renders the horizontal Command Zone front face of a double-sided Director (352x252, bleed 376x276).
+ * Displays Deploy/Redeploy threshold, Aspects, Target Arena, exact 4:3 Command art window,
+ * Command Action box, and Command-side flavor text — with a flip indicator for deploying the vertical Unit back.
+ */
+function renderDirectorCommandSvg(
+  card: Extract<CardFull, { cardType: "DIRECTOR" }>,
+  options?: RenderCardSvgOptions,
+): string {
+  const showBleed = options?.showBleed ?? false;
+  const vbWidth = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH;
+  const vbHeight = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT;
+  const width = options?.width ?? vbWidth;
+  const height = options?.height ?? vbHeight;
+  const offset = showBleed ? CARD_BLEED_UNITS : 0;
+
+  const palette = getPolityPalette(card.polity);
+  const safeId = sanitizeId(card.id);
+  const uidPrefix = `kl-${safeId}-cmd`;
+  const clipArtId = `${uidPrefix}-art`;
+  const clipRulesId = `${uidPrefix}-rules`;
+
+  const vis = buildFrameVisuals(card, uidPrefix);
+  const { frame } = vis;
+
+  // Name wrapping in top-left Command Info block (x=19..151, safe text width ~126)
+  const nameFontSize = card.name.length > 26 ? 10.2 : 11.2;
+  const nameLines = wrapTextByWidth(card.name, 106, nameFontSize, 2);
+  const nameSvg = nameLines
+    .map(
+      (line, idx) =>
+        `<text x="19" y="${(63.5 + idx * 12.6).toFixed(1)}" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${nameFontSize}" font-weight="800" letter-spacing="0.05">${escapeXml(line)}</text>`,
+    )
+    .join("");
+  const subtitleY = nameLines.length > 1 ? 87.5 : 76.5;
+  const subtitleText = `${palette.label.toUpperCase()} · DIRECTOR`;
+
+  // Aspects + Target Arena row (y=98)
+  const aspectIcons = card.aspects
+    .map((aspect, idx) => renderAspectIconInner(aspect, 12 + idx * 24, 98, 20))
+    .join("");
+  const isOrbital = card.arena === "ORBITAL";
+  const arenaBg = isOrbital ? "#0b1e33" : "#26190d";
+  const arenaBorder = isOrbital ? "#38bdf8" : "#f59e0b";
+  const arenaPill = [
+    `<g transform="translate(64,98)">`,
+    `<rect x="0" y="0" width="88" height="20" rx="4" fill="${arenaBg}" stroke="${arenaBorder}" stroke-width="1.15"/>`,
+    renderArenaIconInner(card.arena, 3, 2, 16),
+    `<text x="53" y="13.2" text-anchor="middle" fill="#f8fafc" font-family="${FONT_MONO}" font-size="7.3" font-weight="700" letter-spacing="0.5">${card.arena}</text>`,
+    `</g>`,
+  ].join("");
+
+  // Exact 4:3 Art Viewport on top-right (x=158, y=11, w=182, h=136.5 -> 182 / 136.5 === 4/3)
+  const artX = 158;
+  const artY = 11;
+  const artW = 182;
+  const artH = 136.5;
+  const artScaleX = (artW / 256).toFixed(5);
+  const artScaleY = (artH / 192).toFixed(5);
+  const effectiveArtAsset = card.commandArtAsset ?? card.artAsset;
+  const artHref = resolveArtHref(effectiveArtAsset, options?.artBaseUrl ?? "./");
+  const artImageOverlay = artHref
+    ? `<image href="${escapeXml(artHref)}" x="${artX}" y="${artY}" width="${artW}" height="${artH}" preserveAspectRatio="xMidYMid slice"/>`
+    : "";
+
+  const artShapeClip = vis.isChamfered
+    ? `<polygon points="${chamferRectPoints(artX, artY, artW, artH, 9)}"/>`
+    : `<rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+  const artBorderSvg = vis.isChamfered
+    ? `<polygon points="${chamferRectPoints(artX, artY, artW, artH, 9)}" fill="none" stroke="${vis.innerBorder}" stroke-width="1.4"/>`
+    : vis.hasSymPinstripe
+      ? `<rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" rx="10" fill="none" stroke="${vis.primary}" stroke-width="1.4"/><rect x="${artX + 1.5}" y="${artY + 1.5}" width="${artW - 3}" height="${artH - 3}" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.95" opacity="0.9"/>`
+      : `<rect x="${artX}" y="${artY}" width="${artW}" height="${artH}" rx="4" fill="none" stroke="${vis.primary}" stroke-width="1.3"/>`;
+
+  // Full-width bottom Command Action & Flavor Box (x=12, y=154, w=328, h=81)
+  const boxX = 12;
+  const boxY = 154;
+  const boxW = 328;
+  const boxH = 81;
+  const rulesShapeClip = vis.isChamfered
+    ? `<polygon points="${chamferRectPoints(boxX, boxY, boxW, boxH, 8)}"/>`
+    : `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="${vis.isRoundedSym ? 10 : 4}"/>`;
+  const rulesBoxFillSvg = vis.isChamfered
+    ? `<polygon points="${chamferRectPoints(boxX, boxY, boxW, boxH, 8)}" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.15"/>`
+    : vis.hasSymPinstripe
+      ? `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="10" fill="${vis.panelFill}" stroke="${vis.primary}" stroke-width="1.05"/><rect x="${boxX + 1.5}" y="${boxY + 1.5}" width="${boxW - 3}" height="${boxH - 3}" rx="8.5" fill="none" stroke="#7BF1E6" stroke-width="0.9" opacity="0.85"/>`
+      : `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="4" fill="${vis.panelFill}" stroke="${vis.innerBorder}" stroke-width="1.05"/>`;
+  const rulesTextureSvg =
+    vis.textureKind === "DOM_HATCH"
+      ? `<g clip-path="url(#${clipRulesId})"><rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" fill="url(#${uidPrefix}-hatch)"/></g>`
+      : vis.textureKind === "SYM_CONTOUR"
+        ? `<g clip-path="url(#${clipRulesId})"><rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" fill="url(#${uidPrefix}-contour)"/></g>`
+        : "";
+
+  const cmdText = card.commandText?.trim() ?? "";
+  const CMD_MAX_W = 260;
+  const cmdFontSize = cmdText.length > 96 ? 9.2 : 9.9;
+  const cmdStep = cmdText.length > 96 ? 11.0 : 12.0;
+  const cmdLines = cmdText
+    ? wrapTextByWidth(`COMMAND: ${cmdText}`, CMD_MAX_W, cmdFontSize, 3)
+    : [];
+
+  let cursorY = boxY + 17;
+  const cmdNodes: string[] = [];
+  for (const line of cmdLines) {
+    if (line.startsWith("COMMAND:")) {
+      const rest = line.slice("COMMAND:".length).trimStart();
+      cmdNodes.push(
+        `<text x="20" y="${cursorY.toFixed(1)}" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${cmdFontSize.toFixed(1)}" font-weight="400"><tspan fill="${vis.accent}" font-weight="800">COMMAND:</tspan>${rest ? ` ${escapeXml(rest)}` : ""}</text>`,
+      );
+    } else {
+      cmdNodes.push(
+        `<text x="20" y="${cursorY.toFixed(1)}" fill="${vis.textColor}" font-family="${FONT_SANS}" font-size="${cmdFontSize.toFixed(1)}" font-weight="400">${escapeXml(line)}</text>`,
+      );
+    }
+    cursorY += cmdStep;
+  }
+
+  // Command-side flavor text pinned to bottom of the 81px Command box (y <= 232)
+  const cmdFlavor = card.commandFlavorText ?? card.flavorText;
+  const rulesBottomY = cmdNodes.length === 0 ? boxY + 12 : cursorY - cmdStep * 0.3;
+  let flavorSvg = "";
+  if (cmdFlavor) {
+    const availH = boxY + boxH - 3.5 - (rulesBottomY + 1.5);
+    const candidates: Array<{ fontSize: number; step: number }> = [
+      { fontSize: 7.9, step: 9.2 },
+      { fontSize: 7.3, step: 8.6 },
+      { fontSize: 6.8, step: 8.0 },
+    ];
+    for (const cand of candidates) {
+      const lines = wrapTextByWidth(cmdFlavor, 262, cand.fontSize, 3);
+      const blockH = 3.5 + lines.length * cand.step;
+      if (lines.length > 0 && blockH <= availH) {
+        const dividerY = boxY + boxH - 3.5 - blockH;
+        const nodes = lines
+          .map((line, idx) => {
+            const fy = dividerY + cand.step + idx * cand.step - 0.6;
+            return `<text x="20" y="${fy.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_SANS}" font-size="${cand.fontSize}" font-style="italic" opacity="0.92">${escapeXml(line)}</text>`;
+          })
+          .join("");
+        flavorSvg = `<line x1="20" y1="${dividerY.toFixed(1)}" x2="332" y2="${dividerY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.6" opacity="0.48"/>${nodes}`;
+        break;
+      }
+    }
+  }
+
+  const domVignetteSvg =
+    vis.textureKind === "DOM_HATCH"
+      ? `<rect x="4" y="4" width="344" height="244" rx="7" fill="url(#${uidPrefix}-vig)" pointer-events="none"/>`
+      : "";
+
+  const bleedBackground = showBleed
+    ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${vis.chassisBg}"/>`
+    : "";
+
+  const redeployCost = card.deployCost + 2;
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vbWidth} ${vbHeight}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" data-orientation="landscape" data-face="COMMAND" role="img" aria-label="${escapeXml(card.name)} (${escapeXml(card.id)} — Command Face)">`,
+    `<defs>`,
+    `<clipPath id="${clipArtId}">${artShapeClip}</clipPath>`,
+    `<clipPath id="${clipRulesId}">${rulesShapeClip}</clipPath>`,
+    vis.defsExtra,
+    `</defs>`,
+    bleedBackground,
+    `<g transform="translate(${offset},${offset})">`,
+    // Landscape chassis
+    `<rect x="0" y="0" width="${CARD_LANDSCAPE_VIEW_WIDTH}" height="${CARD_LANDSCAPE_VIEW_HEIGHT}" rx="${showBleed ? 0 : 10}" fill="${vis.chassisBg}"/>`,
+    `<rect x="5" y="5" width="342" height="145" rx="6" fill="${vis.headerFill}" opacity="0.88"/>`,
+    domVignetteSvg,
+    `<rect x="4" y="4" width="344" height="244" rx="7.5" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`,
+    // Deploy + Redeploy (+2) badges top-left
+    `<g transform="translate(12,11)">`,
+    `<polygon points="4,0 62,0 68,6 68,28 62,34 4,34 0,30 0,4" fill="#1e293b" stroke="${vis.accent}" stroke-width="1.9"/>`,
+    `<line x1="5" y1="2.2" x2="61" y2="2.2" stroke="#94a3b8" stroke-width="0.8" opacity="0.65"/>`,
+    `<text x="34" y="10.8" text-anchor="middle" fill="${vis.accent}" font-family="${FONT_MONO}" font-size="6.8" font-weight="800" letter-spacing="0.7">DEPLOY</text>`,
+    `<text x="34" y="28.2" text-anchor="middle" fill="#ffffff" font-family="${FONT_MONO}" font-size="18" font-weight="800" style="${TABULAR_STYLE}">${card.deployCost}</text>`,
+    `</g>`,
+    `<g transform="translate(84,11)">`,
+    `<rect x="0" y="0" width="68" height="34" rx="4" fill="#0f172a" fill-opacity="0.92" stroke="${vis.innerBorder}" stroke-width="1.1"/>`,
+    `<text x="34" y="11" text-anchor="middle" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.1" font-weight="700" letter-spacing="0.5">REDEPLOY</text>`,
+    `<text x="34" y="27" text-anchor="middle" fill="${vis.textColor}" font-family="${FONT_MONO}" font-size="14" font-weight="800" style="${TABULAR_STYLE}">${redeployCost}</text>`,
+    `</g>`,
+    // Director title & polity banner (left column)
+    `<rect x="12" y="51" width="3.5" height="${nameLines.length > 1 ? 40 : 30}" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`,
+    nameSvg,
+    `<text x="19" y="${subtitleY.toFixed(1)}" fill="${vis.mutedTextColor}" font-family="${FONT_MONO}" font-size="6.6" font-weight="600" letter-spacing="0.45">${escapeXml(subtitleText)}</text>`,
+    // Aspects + Target Arena row
+    aspectIcons,
+    arenaPill,
+    // Flip cue pill
+    `<g transform="translate(12,126)">`,
+    `<rect x="0" y="0" width="140" height="20" rx="4" fill="#0b111c" fill-opacity="0.88" stroke="${vis.primary}" stroke-width="0.95"/>`,
+    `<text x="70" y="12.8" text-anchor="middle" fill="${vis.accent}" font-family="${FONT_MONO}" font-size="6.8" font-weight="800" letter-spacing="0.6">↻ FLIP TO DEPLOY UNIT</text>`,
+    `</g>`,
+    // Exact 4:3 Command Art viewport (top-right)
+    `<g clip-path="url(#${clipArtId})">`,
+    `<g transform="translate(${artX},${artY}) scale(${artScaleX},${artScaleY})">`,
+    renderCardArtInner(card),
+    `</g>`,
+    artImageOverlay,
+    `</g>`,
+    artBorderSvg,
+    // Bottom Full-Width Command Action & Flavor Box
+    rulesBoxFillSvg,
+    rulesTextureSvg,
+    cmdNodes.join(""),
+    flavorSvg,
+    // Slim landscape footer
+    renderSlimFooter(
+      card,
+      vis.accent,
+      vis.mutedTextColor,
+      `${card.id} · COMMAND`,
+      `DIRECTOR${card.draftTier ? ` · ${card.draftTier}` : ""} · ↻ FLIP`,
+      CARD_LANDSCAPE_VIEW_WIDTH,
+      245,
+    ),
+    `</g>`,
+    `</svg>`,
+  ].join("");
+}
+
+/**
+ * Renders a self-contained SVG card using the immutable 3-channel aspect-combo frame system:
+ * - COLONY: Horizontal Full-Bleed (352x252, bleed 376x276)
+ * - DIRECTOR (default / face="COMMAND"): Horizontal Command Front (352x252, bleed 376x276)
+ * - DIRECTOR (face="DEPLOYED"): Vertical Deployed Unit Back (252x352, bleed 276x376)
+ * - UNIT / EVENT / TOKEN: Vertical Standard Card (252x352, bleed 276x376)
  */
 export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): string {
+  if (card.cardType === "COLONY") {
+    return renderColonyCardSvg(card, options);
+  }
+  if (card.cardType === "DIRECTOR" && options?.face !== "DEPLOYED") {
+    return renderDirectorCommandSvg(card, options);
+  }
+
   const showBleed = options?.showBleed ?? false;
   const vbWidth = showBleed ? CARD_BLEED_VIEW_WIDTH : CARD_VIEW_WIDTH;
   const vbHeight = showBleed ? CARD_BLEED_VIEW_HEIGHT : CARD_VIEW_HEIGHT;
@@ -798,28 +1317,30 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   const height = options?.height ?? vbHeight;
   const offset = showBleed ? CARD_BLEED_UNITS : 0;
 
+  const isDirectorBack = card.cardType === "DIRECTOR";
   const palette = getPolityPalette(card.polity);
   const safeId = sanitizeId(card.id);
-  const uidPrefix = `kl-${safeId}`;
+  const uidPrefix = isDirectorBack ? `kl-${safeId}-dep` : `kl-${safeId}`;
   const clipArtId = `${uidPrefix}-art`;
   const clipRulesId = `${uidPrefix}-rules`;
 
   const vis = buildFrameVisuals(card, uidPrefix);
   const { frame } = vis;
 
-  // Left-rail Top Cluster: Doctrine & Stance pips stacked tightly (3px gap) under Cost/Deploy badge
+  // Left-rail Top Cluster: Doctrine & Stance pips stacked tightly (3px gap) under Cost/Director badge
   const aspectIcons = card.aspects
     .map((aspect, idx) => renderAspectIconInner(aspect, 15.5, 49 + idx * 23, 20))
     .join("");
 
-  // Left-rail Bottom Cluster: ATK stacked above HP flush with art bottom (y=189); HP-only on Colony; omitted on Event
+  // Left-rail Bottom Cluster: ATK stacked above HP flush with art bottom (y=189); omitted on Event
   const leftRailStatsSvg = renderLeftRailStats(card, options?.liveStats);
 
   // Card title auto-sizing for long names
   const nameFontSize =
     card.name.length > 31 ? 9.8 : card.name.length > 26 ? 10.6 : card.name.length > 20 ? 11.8 : 12.8;
   const tierSuffix = card.draftTier ? ` · ${card.draftTier}` : "";
-  const subtitle = `${palette.label.toUpperCase()} · ${card.cardType}${tierSuffix}`;
+  const typeDisplay = isDirectorBack ? "DIRECTOR UNIT" : card.cardType;
+  const subtitle = `${palette.label.toUpperCase()} · ${typeDisplay}${tierSuffix}`;
 
   // Full-height Rules & Flavor text box (x: 12..240, y: 223..331, height: 108)
   const primitives: readonly Primitive[] =
@@ -834,27 +1355,16 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       ? stripStaticKeywordsFromRulesText(card.rulesText)
       : card.rulesText.trim();
 
-  const isDirector = card.cardType === "DIRECTOR";
-  const hasCommand = isDirector && Boolean(card.commandText);
-  const combinedLen =
-    (hasCommand && card.commandText ? card.commandText.length + 9 : 0) +
-    (cleanRulesText ? cleanRulesText.length + (isDirector ? 10 : 0) : 0);
-
   // Comfortable typography taking advantage of the full rules box width with safe right margin across fonts
-  const RULES_MAX_WIDTH_PX = 194;
-  const FLAVOR_MAX_WIDTH_PX = 180;
+  const RULES_MAX_WIDTH_PX = 180;
+  const FLAVOR_MAX_WIDTH_PX = 176;
+  const bodyLen = cleanRulesText.length;
   let rulesFontSize = 10.6;
   let lineStep = 12.6;
-  if (isDirector && combinedLen > 165) {
-    rulesFontSize = 9.2;
-    lineStep = 10.8;
-  } else if (isDirector && combinedLen > 120) {
-    rulesFontSize = 9.6;
-    lineStep = 11.3;
-  } else if (isDirector || combinedLen > 110) {
+  if (bodyLen > 110) {
     rulesFontSize = 9.9;
     lineStep = 11.7;
-  } else if (combinedLen > 75 || (primitives.length > 0 && combinedLen > 52)) {
+  } else if (bodyLen > 75 || (primitives.length > 0 && bodyLen > 52)) {
     rulesFontSize = 10.2;
     lineStep = 12.1;
   }
@@ -873,25 +1383,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   let cursorY = textStartY + rulesFontSize * 0.9;
   const rulesParts: string[] = [];
 
-  if (hasCommand && card.commandText) {
-    const cmdLines = wrapTextByWidth(`COMMAND: ${card.commandText}`, RULES_MAX_WIDTH_PX, rulesFontSize, 4);
-    for (const line of cmdLines) {
-      rulesParts.push(renderStyledLine(line, cursorY));
-      cursorY += lineStep;
-    }
-    if (cleanRulesText) {
-      const sepY = cursorY - lineStep * 0.54;
-      rulesParts.push(
-        `<line x1="19" y1="${sepY.toFixed(1)}" x2="233" y2="${sepY.toFixed(1)}" stroke="${vis.innerBorder}" stroke-width="0.7" opacity="0.65"/>`,
-      );
-      cursorY += 3.0;
-      const deployedLines = wrapTextByWidth(`DEPLOYED: ${cleanRulesText}`, RULES_MAX_WIDTH_PX, rulesFontSize, 4);
-      for (const line of deployedLines) {
-        rulesParts.push(renderStyledLine(line, cursorY));
-        cursorY += lineStep;
-      }
-    }
-  } else if (cleanRulesText) {
+  if (cleanRulesText) {
     const bodyLines = wrapTextByWidth(cleanRulesText, RULES_MAX_WIDTH_PX, rulesFontSize, 6);
     for (const line of bodyLines) {
       rulesParts.push(renderStyledLine(line, cursorY));
@@ -962,13 +1454,14 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     ? `<g clip-path="url(#${clipRulesId})">${renderPolityWatermark(frame.doctrine, 126, 277, vis.accent)}</g>`
     : "";
 
-  // Outer border rail(s)
-  const outerBorderSvg = vis.hasDoubleRail
-    ? [
-        `<rect x="3.5" y="3.5" width="245" height="345" rx="8" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`,
-        `<rect x="7" y="7" width="238" height="338" rx="5.5" fill="none" stroke="${vis.doubleRailInnerColor}" stroke-width="1.15" opacity="0.92"/>`,
-      ].join("")
-    : `<rect x="4" y="4" width="244" height="344" rx="7.5" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`;
+  // Outer border rail(s) — Deployed Director back gets a crisp inner prestige rail so it stands out from regular Units
+  const outerBorderSvg =
+    vis.hasDoubleRail || isDirectorBack
+      ? [
+          `<rect x="3.5" y="3.5" width="245" height="345" rx="8" fill="none" stroke="${vis.outerStroke}" stroke-width="${isDirectorBack ? 2.6 : vis.outerStrokeWidth}"/>`,
+          `<rect x="6.8" y="6.8" width="238.4" height="338.4" rx="5.5" fill="none" stroke="${isDirectorBack ? "#fbbf24" : vis.doubleRailInnerColor}" stroke-width="${isDirectorBack ? 0.9 : 1.15}" opacity="${isDirectorBack ? 0.65 : 0.92}"/>`,
+        ].join("")
+      : `<rect x="4" y="4" width="244" height="344" rx="7.5" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`;
 
   // Dominion obsidian inner vignette
   const domVignetteSvg =
@@ -986,7 +1479,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       ].join("")
     : "";
 
-  // Title bar accent bars (single, twin for DOUBLE_DOCTRINE, vertical split for DOCTRINE_DOM, or horizontal gradient for MULTI_DOCTRINE)
+  // Title bar accent bars
   const titleAccentSvg = vis.hasTwinTitleBar
     ? `<rect x="12" y="194" width="3" height="25" rx="1" fill="${vis.primary}"/><rect x="16.5" y="194" width="2.4" height="25" rx="1" fill="${vis.accent}"/>`
     : vis.hasMultiTitleGradient
@@ -994,10 +1487,10 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
       : `<rect x="12" y="194" width="3.5" height="25" rx="1.5" fill="${vis.titleBarFill ?? vis.primary}"/>`;
   const titleTextX = vis.hasTwinTitleBar ? 23.5 : 21;
 
-  // Header tint band behind top bar (y=5..38) to visually separate Obsidian Dom / Frosted Sym / Saturated Double-Doctrine
+  // Header tint band behind top bar (y=5..38)
   const headerBandSvg = `<rect x="5" y="5" width="242" height="33" rx="6" fill="${vis.headerFill}" opacity="0.92"/>`;
 
-  // Exact 4:3 Art window shifted right: x=44, y=42, w=196, h=147 (196/147 === 4/3, isotropic scale on 256x192 SVG art)
+  // Exact 4:3 Art window shifted right: x=44, y=42, w=196, h=147
   const artScaleX = (196 / 256).toFixed(5);
   const artScaleY = (147 / 192).toFixed(5);
   const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
@@ -1009,8 +1502,13 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${vis.chassisBg}"/>`
     : "";
 
+  const faceAttr = isDirectorBack ? ` data-face="DEPLOYED"` : "";
+  const ariaLabel = isDirectorBack
+    ? `${card.name} (${card.id} — Deployed Unit)`
+    : `${card.name} (${card.id})`;
+
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vbWidth} ${vbHeight}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" role="img" aria-label="${escapeXml(card.name)} (${escapeXml(card.id)})">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vbWidth} ${vbHeight}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" data-orientation="portrait"${faceAttr} role="img" aria-label="${escapeXml(ariaLabel)}">`,
     `<defs>`,
     `<clipPath id="${clipArtId}">${artShapeClip}</clipPath>`,
     `<clipPath id="${clipRulesId}">${rulesShapeClip}</clipPath>`,
@@ -1024,7 +1522,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     domVignetteSvg,
     outerBorderSvg,
     neutralRivetsSvg,
-    // Top bar & left vertical rail (Cost/Deploy -> Aspects ... ATK/HP)
+    // Top bar & left vertical rail (Cost/Director -> Aspects ... ATK/HP)
     renderTopCostBadge(card, vis.accent),
     aspectIcons,
     leftRailStatsSvg,
@@ -1050,7 +1548,13 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     rulesTextSvg,
     flavorSvg,
     // Slim single-line footer (Card ID + Type/Rarity)
-    renderSlimFooter(card, vis.accent, vis.mutedTextColor),
+    renderSlimFooter(
+      card,
+      vis.accent,
+      vis.mutedTextColor,
+      isDirectorBack ? `${card.id} · DEPLOYED` : card.id,
+      isDirectorBack ? `DIRECTOR UNIT${tierSuffix}` : `${card.cardType}${tierSuffix}`,
+    ),
     `</g>`,
     `</svg>`,
   ].join("");
@@ -1195,14 +1699,27 @@ export function renderBoardTileSvg(
  */
 export function renderCardHtml(card: CardFull, options?: RenderCardHtmlOptions): string {
   const compact = options?.compact ?? false;
-  const width = compact ? 189 : CARD_VIEW_WIDTH;
-  const height = compact ? 264 : CARD_VIEW_HEIGHT;
-  const svg = renderCardSvg(card, { width, height });
-  const classes = compact ? "kl-card kl-card--compact" : "kl-card";
+  const face = options?.face;
+  const dims = getCardDimensions(card, face !== undefined ? { face } : undefined);
+  const scale = compact ? 0.75 : 1;
+  const width = Math.round(dims.width * scale);
+  const height = Math.round(dims.height * scale);
+  const svgOpts: RenderCardSvgOptions = { width, height };
+  if (face !== undefined) svgOpts.face = face;
+  const svg = renderCardSvg(card, svgOpts);
+  const classes = [
+    "kl-card",
+    compact ? "kl-card--compact" : "",
+    dims.orientation === "LANDSCAPE" ? "kl-card--landscape" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const frame = resolveFrameVariant(card.aspects);
+  const faceAttr =
+    card.cardType === "DIRECTOR" ? ` data-face="${face === "DEPLOYED" ? "DEPLOYED" : "COMMAND"}"` : "";
 
   return [
-    `<article class="${classes}" data-card-id="${escapeXml(card.id)}" data-card-type="${escapeXml(card.cardType)}" data-polity="${escapeXml(card.polity)}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" role="figure" aria-label="${escapeXml(card.name)}">`,
+    `<article class="${classes}" data-card-id="${escapeXml(card.id)}" data-card-type="${escapeXml(card.cardType)}" data-polity="${escapeXml(card.polity)}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" data-orientation="${dims.orientation.toLowerCase()}"${faceAttr} role="figure" aria-label="${escapeXml(card.name)}">`,
     svg,
     `</article>`,
   ].join("");

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CardFull } from "@game/cards";
+import { getCardOrientation, type DirectorFace } from "@game/card-renderer";
 import { ASPECT_HEX, getCardFull } from "../lib/cards";
 import { CardView } from "./CardView";
 
@@ -27,11 +28,18 @@ export function CardChip({ id, onSelect }: CardChipProps) {
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const [hoverOpen, setHoverOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [directorFace, setDirectorFace] = useState<DirectorFace>("COMMAND");
   const [pos, setPos] = useState<PopoverPos>({ top: 0, left: 0 });
 
   if (!card) {
     throw new Error(`[CardChip] Unknown card ID "${id}" in zero-margin-v0.1.0-draft registry`);
   }
+
+  const isDirector = card.cardType === "DIRECTOR";
+  const hoverIsLandscape =
+    getCardOrientation(card, isDirector ? "COMMAND" : undefined) === "LANDSCAPE";
+  const modalIsLandscape =
+    getCardOrientation(card, isDirector ? directorFace : undefined) === "LANDSCAPE";
 
   const primaryAspect = card.aspects[0];
   const tintHex = primaryAspect ? ASPECT_HEX[primaryAspect] : "#94a3b8";
@@ -40,8 +48,8 @@ export function CardChip({ id, onSelect }: CardChipProps) {
     const el = btnRef.current;
     if (!el || typeof window === "undefined") return;
     const rect = el.getBoundingClientRect();
-    const popWidth = 252;
-    const popHeight = 360;
+    const popWidth = hoverIsLandscape ? 336 : 252;
+    const popHeight = hoverIsLandscape ? 250 : 360;
     const pad = 12;
 
     let left = rect.left + rect.width / 2 - popWidth / 2;
@@ -53,7 +61,7 @@ export function CardChip({ id, onSelect }: CardChipProps) {
       top = Math.min(window.innerHeight - popHeight - pad, rect.bottom + 10);
     }
     setPos({ top: Math.max(pad, top), left });
-  }, []);
+  }, [hoverIsLandscape]);
 
   const handleOpenHover = () => {
     if (typeof window !== "undefined" && window.innerWidth < 768) return;
@@ -70,6 +78,7 @@ export function CardChip({ id, onSelect }: CardChipProps) {
     if (onSelect) {
       onSelect(card);
     } else {
+      setDirectorFace("COMMAND");
       setModalOpen(true);
     }
   };
@@ -77,11 +86,16 @@ export function CardChip({ id, onSelect }: CardChipProps) {
   useEffect(() => {
     if (!modalOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setModalOpen(false);
+      if (e.key === "Escape") {
+        setModalOpen(false);
+      } else if ((e.key === "f" || e.key === "F") && isDirector) {
+        e.preventDefault();
+        setDirectorFace((prev) => (prev === "COMMAND" ? "DEPLOYED" : "COMMAND"));
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [modalOpen]);
+  }, [modalOpen, isDirector]);
 
   return (
     <span
@@ -114,11 +128,15 @@ export function CardChip({ id, onSelect }: CardChipProps) {
 
       {hoverOpen && (
         <span
-          className="card-chip-popover"
+          className={`card-chip-popover ${hoverIsLandscape ? "card-chip-popover--landscape" : ""}`}
           role="tooltip"
           style={{ top: `${pos.top}px`, left: `${pos.left}px` }}
         >
-          <CardView card={card} width={236} />
+          <CardView
+            card={card}
+            width={hoverIsLandscape ? 320 : 236}
+            {...(isDirector ? { face: "COMMAND" } : {})}
+          />
         </span>
       )}
 
@@ -138,15 +156,32 @@ export function CardChip({ id, onSelect }: CardChipProps) {
               <span className="mono" style={{ fontSize: "12px", fontWeight: 700 }}>
                 {card.id} · {card.name}
               </span>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => setModalOpen(false)}
-              >
-                Close
-              </button>
+              <div style={{ display: "flex", gap: "6px" }}>
+                {isDirector && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-amber"
+                    onClick={() =>
+                      setDirectorFace((prev) => (prev === "COMMAND" ? "DEPLOYED" : "COMMAND"))
+                    }
+                  >
+                    ↻ Flip
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setModalOpen(false)}
+                >
+                  Close
+                </button>
+              </div>
             </div>
-            <CardView card={card} width={280} />
+            <CardView
+              card={card}
+              width={modalIsLandscape ? 360 : 280}
+              {...(isDirector ? { face: directorFace } : {})}
+            />
           </span>
         </span>
       )}

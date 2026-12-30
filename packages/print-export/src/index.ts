@@ -1,16 +1,23 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { CardFull } from "@game/cards";
-import { renderCardSvg } from "@game/card-renderer";
+import {
+  getCardOrientation,
+  renderCardSvg,
+  type DirectorFace,
+} from "@game/card-renderer";
 import { chromium, type LaunchOptions } from "playwright";
 
 export const PRINT_EXPORT_VERSION = "0.1.0";
 
 export type PrintPageSize = "A4" | "Letter";
+export type DirectorExportMode = "both" | "command" | "deployed";
 
 export interface PrintPdfOptions {
   /** Paper format for 9-up sheets. Defaults to "A4" (fits full 63x88mm + 3mm bleed). */
   pageSize?: PrintPageSize;
+  /** Whether to include both Command front and Deployed back for Directors. Defaults to "both". */
+  directorMode?: DirectorExportMode;
   /** Optional explicit Chromium/Chrome binary path. Auto-detects /usr/bin/google-chrome if omitted. */
   executablePath?: string;
 }
@@ -24,8 +31,37 @@ export interface TtsSpriteOptions {
   cellWidth?: number;
   /** Card cell height in pixels. Defaults to 572 (7 rows = 4004px <= 4096px). */
   cellHeight?: number;
+  /** Whether to include both Command front and Deployed back for Directors. Defaults to "both". */
+  directorMode?: DirectorExportMode;
   /** Optional explicit Chromium/Chrome binary path. Auto-detects /usr/bin/google-chrome if omitted. */
   executablePath?: string;
+}
+
+interface PrintableFaceEntry {
+  card: CardFull;
+  face?: DirectorFace;
+}
+
+function expandCardFaces(
+  cards: readonly CardFull[],
+  directorMode: DirectorExportMode = "both",
+): PrintableFaceEntry[] {
+  const entries: PrintableFaceEntry[] = [];
+  for (const card of cards) {
+    if (card.cardType === "DIRECTOR") {
+      if (directorMode === "both") {
+        entries.push({ card, face: "COMMAND" });
+        entries.push({ card, face: "DEPLOYED" });
+      } else if (directorMode === "deployed") {
+        entries.push({ card, face: "DEPLOYED" });
+      } else {
+        entries.push({ card, face: "COMMAND" });
+      }
+    } else {
+      entries.push({ card });
+    }
+  }
+  return entries;
 }
 
 const SYSTEM_CHROME_PATH = "/usr/bin/google-chrome";
@@ -77,12 +113,16 @@ function renderCropMarksOverlay(bleedMm: number): string {
 
 /**
  * Builds self-contained HTML for 9-up (3x3) 300-DPI 63mm x 88mm (+ bleed) printable sheets with crop marks.
+ * Landscape faces (Colonies and Director Command fronts) rotate 90deg onto the exact 63x88mm cut grid.
+ * Double-sided Directors emit both Command front and Deployed unit back by default for clear-sleeved play.
  */
 export function buildPrintSheetHtml(
   cards: readonly CardFull[],
   pageSize: PrintPageSize = "A4",
+  directorMode: DirectorExportMode = "both",
 ): string {
-  const pages = chunkArray(cards, 9);
+  const entries = expandCardFaces(cards, directorMode);
+  const pages = chunkArray(entries, 9);
   const sheetWidthMm = pageSize === "Letter" ? 215.9 : 210;
   const sheetHeightMm = pageSize === "Letter" ? 279.4 : 297;
   // A4 comfortably fits 3x(88+6)=282mm; Letter (279.4mm) uses 2mm bleed (3x92=276mm)
@@ -91,13 +131,20 @@ export function buildPrintSheetHtml(
   const cellHeightMm = 88 + bleedMm * 2;
 
   const pagesHtml = pages
-    .map((pageCards) => {
-      const cells = pageCards
-        .map((card) => {
-          const svg = renderCardSvg(card, { showBleed: true });
+    .map((pageEntries) => {
+      const cells = pageEntries
+        .map(({ card, face }) => {
+          const isLandscape = getCardOrientation(card, face) === "LANDSCAPE";
+          const svg = renderCardSvg(
+            card,
+            face !== undefined ? { showBleed: true, face } : { showBleed: true },
+          );
+          const inner = isLandscape
+            ? `<div class="landscape-rotator">${svg}</div>`
+            : svg;
           return [
-            `<div class="card-cell">`,
-            svg,
+            `<div class="card-cell${isLandscape ? " card-cell--landscape" : ""}">`,
+            inner,
             renderCropMarksOverlay(bleedMm),
             `</div>`,
           ].join("");
@@ -158,6 +205,19 @@ export function buildPrintSheetHtml(
     width: 100%;
     height: 100%;
   }
+  .landscape-rotator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: ${cellHeightMm}mm;
+    height: ${cellWidthMm}mm;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .landscape-rotator > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   .crop-marks {
     position: absolute;
     inset: 0;
@@ -182,11 +242,8 @@ ${pagesHtml}
 </html>`;
 }
 
-/**
- * Builds self-contained HTML for a Tabletop Simulator 10x7 sprite sheet grid.
- */
-export function buildTtsSheetHtml(
-  cards: readonly CardFull[],
+function buildTtsEntriesHtml(
+  entries: readonly PrintableFaceEntry[],
   columns: number,
   rows: number,
   cellWidth: number,
@@ -198,14 +255,22 @@ export function buildTtsSheetHtml(
 
   const cells: string[] = [];
   for (let i = 0; i < totalSlots; i++) {
-    const card = cards[i];
-    if (card) {
-      const svg = renderCardSvg(card, {
-        width: cellWidth,
-        height: cellHeight,
+    const entry = entries[i];
+    if (entry) {
+      const { card, face } = entry;
+      const isLandscape = getCardOrientation(card, face) === "LANDSCAPE";
+      const svgOpts = {
+        width: isLandscape ? cellHeight : cellWidth,
+        height: isLandscape ? cellWidth : cellHeight,
         showBleed: false,
-      });
-      cells.push(`<div class="slot">${svg}</div>`);
+        ...(face !== undefined ? { face } : {}),
+      };
+      const svg = renderCardSvg(card, svgOpts);
+      if (isLandscape) {
+        cells.push(`<div class="slot"><div class="tts-landscape-rotator">${svg}</div></div>`);
+      } else {
+        cells.push(`<div class="slot">${svg}</div>`);
+      }
     } else {
       cells.push(`<div class="slot slot--empty"></div>`);
     }
@@ -237,6 +302,7 @@ export function buildTtsSheetHtml(
     gap: 0;
   }
   .slot {
+    position: relative;
     width: ${cellWidth}px;
     height: ${cellHeight}px;
     overflow: hidden;
@@ -245,6 +311,19 @@ export function buildTtsSheetHtml(
     display: block;
     width: ${cellWidth}px;
     height: ${cellHeight}px;
+  }
+  .tts-landscape-rotator {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: ${cellHeight}px;
+    height: ${cellWidth}px;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .tts-landscape-rotator > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
   .slot--empty {
     background: #0b0d12;
@@ -255,6 +334,21 @@ export function buildTtsSheetHtml(
 <div class="tts-grid">${cells.join("")}</div>
 </body>
 </html>`;
+}
+
+/**
+ * Builds self-contained HTML for a Tabletop Simulator 10x7 sprite sheet grid.
+ */
+export function buildTtsSheetHtml(
+  cards: readonly CardFull[],
+  columns: number,
+  rows: number,
+  cellWidth: number,
+  cellHeight: number,
+  directorMode: DirectorExportMode = "both",
+): string {
+  const entries = expandCardFaces(cards, directorMode);
+  return buildTtsEntriesHtml(entries, columns, rows, cellWidth, cellHeight);
 }
 
 /**
@@ -270,10 +364,11 @@ export async function exportPrintPdf(
   }
 
   const pageSize = options?.pageSize ?? "A4";
+  const directorMode = options?.directorMode ?? "both";
   const resolvedOut = path.resolve(outputPath);
   fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
 
-  const html = buildPrintSheetHtml(cards, pageSize);
+  const html = buildPrintSheetHtml(cards, pageSize, directorMode);
   const browser = await chromium.launch(buildLaunchOptions(options?.executablePath));
   try {
     const page = await browser.newPage({
@@ -295,7 +390,7 @@ export async function exportPrintPdf(
 
 /**
  * Renders Tabletop Simulator 10x7 card grid PNG sheets using Playwright.
- * If more than 70 cards are provided, sheet 1 writes to outputPath and additional
+ * If more than 70 rendered faces are provided, sheet 1 writes to outputPath and additional
  * sheets write to <stem>-sheet2<ext>, <stem>-sheet3<ext>, etc.
  */
 export async function exportTtsSpriteSheet(
@@ -311,6 +406,7 @@ export async function exportTtsSpriteSheet(
   const rows = options?.rows ?? 7;
   const cellWidth = options?.cellWidth ?? 409;
   const cellHeight = options?.cellHeight ?? 572;
+  const directorMode = options?.directorMode ?? "both";
   const sheetWidth = columns * cellWidth;
   const sheetHeight = rows * cellHeight;
 
@@ -319,7 +415,8 @@ export async function exportTtsSpriteSheet(
   const parsed = path.parse(resolvedOut);
   const ext = parsed.ext || ".png";
 
-  const sheets = chunkArray(cards, columns * rows);
+  const entries = expandCardFaces(cards, directorMode);
+  const sheets = chunkArray(entries, columns * rows);
   const browser = await chromium.launch(buildLaunchOptions(options?.executablePath));
   try {
     const page = await browser.newPage({
@@ -328,13 +425,13 @@ export async function exportTtsSpriteSheet(
     });
 
     for (let idx = 0; idx < sheets.length; idx++) {
-      const sheetCards = sheets[idx] ?? [];
+      const sheetEntries = sheets[idx] ?? [];
       const targetPath =
         idx === 0
           ? resolvedOut
           : path.join(parsed.dir, `${parsed.name}-sheet${idx + 1}${ext}`);
 
-      const html = buildTtsSheetHtml(sheetCards, columns, rows, cellWidth, cellHeight);
+      const html = buildTtsEntriesHtml(sheetEntries, columns, rows, cellWidth, cellHeight);
       await page.setContent(html, { waitUntil: "load" });
       await page.screenshot({
         path: targetPath,
