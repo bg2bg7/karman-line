@@ -1,4 +1,5 @@
 import {
+  SECONDARY_STARTER_DECKS,
   STARTER_DECKS,
   ZERO_MARGIN_FORMAT,
   ZERO_MARGIN_MANIFEST,
@@ -8,6 +9,7 @@ import {
 import type { CardFull, CardMeta, TokenCardMech } from "./types.js";
 
 export {
+  SECONDARY_STARTER_DECKS,
   STARTER_DECKS,
   ZERO_MARGIN_FORMAT,
   ZERO_MARGIN_MANIFEST,

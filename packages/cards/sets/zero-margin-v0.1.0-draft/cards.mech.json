@@ -567,7 +567,7 @@
     "deployCost": 4,
     "arena": "SURFACE",
     "atk": 3,
-    "hp": 4,
+    "hp": 3,
     "primitives": [
       "RAID_1"
     ],
@@ -691,27 +691,13 @@
       "timing": "COMMAND_ACTION",
       "cost": {
         "exhaustDirector": true,
-        "resourceCost": 0,
-        "optionalCost": {
-          "kind": "EXHAUST_FRIENDLY_UNIT",
-          "filter": {
-            "isDroneOrMaxCost1": true,
-            "readyOnly": true
-          }
-        }
+        "resourceCost": 1
       },
       "effects": [
         {
-          "op": "READY_RESOURCES",
-          "count": 1,
-          "condition": {
-            "op": "OPTIONAL_COST_PAID",
-            "costKind": "EXHAUST_FRIENDLY_UNIT",
-            "filter": {
-              "isDroneOrMaxCost1": true,
-              "readyOnly": true
-            }
-          }
+          "op": "CREATE_TOKENS",
+          "token": "DRONE",
+          "count": 1
         }
       ]
     },
@@ -793,10 +779,10 @@
       "CYBERNETICS",
       "DOMINION"
     ],
-    "deployCost": 7,
+    "deployCost": 6,
     "arena": "ORBITAL",
-    "atk": 5,
-    "hp": 8,
+    "atk": 4,
+    "hp": 7,
     "primitives": [
       "SENTINEL",
       "SHIELDED"
@@ -922,24 +908,12 @@
       "timing": "COMMAND_ACTION",
       "cost": {
         "exhaustDirector": true,
-        "resourceCost": 2
+        "resourceCost": 1
       },
-      "targetSlots": [
-        {
-          "slot": 0,
-          "scope": "ENEMY_UNIT",
-          "filter": {
-            "maxCost": 2
-          }
-        }
-      ],
       "effects": [
         {
-          "op": "EXHAUST_UNITS",
-          "target": {
-            "kind": "SLOT",
-            "slot": 0
-          }
+          "op": "EXHAUST_ENEMY_RES",
+          "count": 1
         }
       ]
     },
@@ -962,7 +936,7 @@
     ],
     "deployCost": 5,
     "arena": "ORBITAL",
-    "atk": 3,
+    "atk": 4,
     "hp": 5,
     "primitives": [
       "ELUSIVE"
@@ -975,31 +949,24 @@
       "targetSlots": [
         {
           "slot": 0,
-          "scope": "FRIENDLY_UNIT",
+          "scope": "ENEMY_UNIT",
           "filter": {
-            "damagedOnly": true,
-            "excludeDirector": true,
             "maxCost": 2
           }
         }
       ],
       "effects": [
         {
-          "op": "BOUNCE_UNIT",
+          "op": "EXHAUST_UNITS",
           "target": {
             "kind": "SLOT",
             "slot": 0
-          },
-          "costDiscountThisRound": 1
+          }
         }
       ]
     },
     "onAttack": {
       "timing": "ON_ATTACK",
-      "condition": {
-        "op": "PLAYED_CARD_THIS_ROUND",
-        "cardType": "EVENT"
-      },
       "effects": [
         {
           "op": "DRAW_CARDS",
@@ -1601,7 +1568,7 @@
     ],
     "arena": "SURFACE",
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "primitives": [],
     "trigger": {
       "timing": "ON_DEFEAT",
@@ -1821,26 +1788,10 @@
     ],
     "trigger": {
       "timing": "ON_PLAY",
-      "optional": true,
-      "cost": {
-        "optionalCost": {
-          "kind": "EXHAUST_FRIENDLY_UNIT",
-          "filter": {
-            "readyOnly": true
-          }
-        }
-      },
       "effects": [
         {
           "op": "READY_RESOURCES",
-          "count": 2,
-          "condition": {
-            "op": "OPTIONAL_COST_PAID",
-            "costKind": "EXHAUST_FRIENDLY_UNIT",
-            "filter": {
-              "readyOnly": true
-            }
-          }
+          "count": 2
         }
       ]
     }
@@ -1878,7 +1829,7 @@
   {
     "id": "LOG-14",
     "cardType": "EVENT",
-    "cost": 4,
+    "cost": 3,
     "aspects": [
       "LOGISTICS",
       "DOMINION"
@@ -2536,7 +2487,7 @@
     ],
     "arena": "SURFACE",
     "atk": 2,
-    "hp": 1,
+    "hp": 2,
     "primitives": [
       "ELUSIVE"
     ]
@@ -2550,7 +2501,7 @@
     ],
     "arena": "ORBITAL",
     "atk": 1,
-    "hp": 1,
+    "hp": 2,
     "primitives": [],
     "trigger": {
       "timing": "ON_PLAY",
@@ -2597,7 +2548,7 @@
     ],
     "arena": "ORBITAL",
     "atk": 3,
-    "hp": 1,
+    "hp": 2,
     "primitives": [
       "ELUSIVE"
     ]
@@ -2696,7 +2647,7 @@
           "scope": "ANY_UNIT",
           "filter": {
             "excludeDirector": true,
-            "maxCost": 3
+            "maxCost": 4
           }
         }
       ],
@@ -2714,7 +2665,7 @@
   {
     "id": "SUB-09",
     "cardType": "EVENT",
-    "cost": 3,
+    "cost": 2,
     "aspects": [
       "SUBVERSION"
     ],
@@ -2958,7 +2909,7 @@
       "SYMBIOSIS"
     ],
     "arena": "SURFACE",
-    "atk": 2,
+    "atk": 3,
     "hp": 4,
     "primitives": [
       "SABOTEUR"
@@ -2988,7 +2939,7 @@
       "SYMBIOSIS"
     ],
     "arena": "ORBITAL",
-    "atk": 4,
+    "atk": 5,
     "hp": 5,
     "primitives": [
       "ELUSIVE"
@@ -3000,8 +2951,7 @@
           "slot": 0,
           "scope": "ANY_UNIT",
           "filter": {
-            "excludeDirector": true,
-            "maxCost": 4
+            "excludeDirector": true
           }
         }
       ],
@@ -3090,7 +3040,7 @@
   {
     "id": "SUB-21",
     "cardType": "EVENT",
-    "cost": 4,
+    "cost": 3,
     "aspects": [
       "SUBVERSION",
       "SUBVERSION"

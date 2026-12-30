@@ -7,11 +7,20 @@ export { HybridIsmctsBot } from "./hybrid-bot.js";
 export {
   runGauntlet,
   wilsonConfidenceInterval,
+  type CardTelemetryStats,
+  type DeckMatchupStats,
+  type DeckPairingMode,
+  type DeckTelemetryStats,
+  type DistributionStats,
   type GauntletAnomaly,
   type GauntletDeckSpec,
   type GauntletMatchResult,
+  type GauntletMatchTelemetry,
   type GauntletOptions,
   type GauntletReport,
+  type GauntletTelemetrySummary,
+  type LethalSource,
+  type NotableGameSummary,
   type WilsonCI,
 } from "./gauntlet.js";
 export {

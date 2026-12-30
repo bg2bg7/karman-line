@@ -29,9 +29,8 @@ function cardResourceDesirability(
   const card = getCardMech(cardNumId, format);
   const effCost = computeEffectiveCost(state, active, cardNumId, format);
 
-  let score = effCost * 2.0;
-
   if (state.phase === "SETUP_RESOURCES") {
+    let score = effCost * 2.0;
     // Strongly prefer keeping turn-1 / turn-2 units (cost <= 2)
     if (card.cardType === "UNIT" && effCost <= 2) {
       score -= 5.0;
@@ -40,16 +39,22 @@ function cardResourceDesirability(
     } else if (card.cardType === "EVENT" && effCost >= 3) {
       score += 1.5;
     }
-  } else {
-    // In Regroup or Discard: cards we cannot play next turn are prime resource targets
-    const nextResources = player.totalResources + 1;
-    if (effCost > nextResources + 1) {
-      score += 3.0;
-    } else if (effCost <= nextResources && card.cardType === "UNIT") {
-      score -= 1.5;
-    }
+    return score;
   }
 
+  // In Regroup or Discard: pitch cards we cannot play soon, but keep on-curve threats over low-impact filler
+  const nextResources = player.totalResources + 1;
+  if (effCost > nextResources + 2) {
+    return effCost * 2.0 + 3.0;
+  }
+  if (effCost > nextResources) {
+    return effCost * 1.4 + 1.0;
+  }
+  // Playable next turn: prefer keeping impactful on-curve units over excess cheap filler in mid/late game
+  let score = Math.max(0, nextResources - effCost) * 0.55;
+  if (card.cardType === "UNIT") {
+    score -= 1.5;
+  }
   return score;
 }
 

@@ -129,6 +129,7 @@ function buildGeneratedDataSource(
   mech: readonly DeckableCardMech[],
   meta: readonly CardMeta[],
   starterDecks: readonly DeckList[],
+  secondaryDecks: readonly DeckList[],
   manifest: SetManifest,
   format: FormatManifest,
 ): string {
@@ -141,6 +142,8 @@ function buildGeneratedDataSource(
     `export const ZERO_MARGIN_META: readonly CardMeta[] = ${JSON.stringify(meta, null, 2)};`,
     "",
     `export const STARTER_DECKS: readonly DeckList[] = ${JSON.stringify(starterDecks, null, 2)};`,
+    "",
+    `export const SECONDARY_STARTER_DECKS: readonly DeckList[] = ${JSON.stringify(secondaryDecks, null, 2)};`,
     "",
     `export const ZERO_MARGIN_MANIFEST: SetManifest = ${JSON.stringify(manifest, null, 2)};`,
     "",
@@ -168,6 +171,7 @@ function main(): void {
       mech: DeckableCardMech[];
       meta: CardMeta[];
       starterDecks: DeckList[];
+      secondaryDecks: DeckList[];
       manifest: SetManifest;
     }
   >();
@@ -178,6 +182,7 @@ function main(): void {
     const metaPath = join(setDir, "cards.meta.json");
     const manifestPath = join(setDir, "manifest.json");
     const starterDecksPath = join(setDir, "starter-decks.json");
+    const secondaryDecksPath = join(setDir, "secondary-decks.json");
 
     const mech = z.array(DeckableCardMechSchema).parse(readJson(mechPath)) as DeckableCardMech[];
     const meta = z.array(CardMetaSchema).parse(readJson(metaPath)) as CardMeta[];
@@ -253,6 +258,13 @@ function main(): void {
       validateStarterDecks(setId, starterDecks, mechById);
     }
 
+    // Validate secondary starter decks if present
+    let secondaryDecks: DeckList[] = [];
+    if (existsSync(secondaryDecksPath)) {
+      secondaryDecks = z.array(DeckListSchema).parse(readJson(secondaryDecksPath)) as DeckList[];
+      validateStarterDecks(setId, secondaryDecks, mechById);
+    }
+
     // Compute canonical mechHash and cross-check pure-TS SHA-256 against Node crypto
     const canonicalMech = canonicalize(mech);
     const mechHash = computeMechHash(mech);
@@ -295,7 +307,7 @@ function main(): void {
     }
 
     computedSetHashes.set(setId, mechHash);
-    loadedSets.set(setId, { mech, meta, starterDecks, manifest });
+    loadedSets.set(setId, { mech, meta, starterDecks, secondaryDecks, manifest });
     console.log(`[verify-sets] OK set=${setId} cards=${mech.length} mechHash=${mechHash}`);
   }
 
@@ -357,6 +369,7 @@ function main(): void {
       zmSet.mech,
       zmSet.meta,
       zmSet.starterDecks,
+      zmSet.secondaryDecks,
       zmSet.manifest,
       zmFormat,
     );

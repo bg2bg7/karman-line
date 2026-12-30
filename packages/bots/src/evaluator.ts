@@ -4,6 +4,7 @@ import {
   getUnitAtk,
   getUnitRaid,
   getUnitRemainingHp,
+  getUnitRestore,
   unitHasKeyword,
   type CompiledFormat,
   type GameState,
@@ -31,16 +32,24 @@ function unitBoardValue(unit: UnitInstance, format: CompiledFormat): number {
   const effectiveAtk = baseAtk + raidBonus * 0.5;
   const remainingHp = Math.max(0, getUnitRemainingHp(unit, format));
   const armor = getUnitArmor(unit, format);
+  const restoreVal = getUnitRestore(unit, format) * 0.8;
   const shieldVal = unit.hasShield ? 2.2 : 0;
   const sentinelVal = unitHasKeyword(unit, "SENTINEL", format) ? 1.0 : 0;
-  const readyVal = !unit.exhausted ? 0.6 : 0;
+  const elusiveVal = unitHasKeyword(unit, "ELUSIVE", format) ? 0.9 : 0;
+  const saboteurVal = unitHasKeyword(unit, "SABOTEUR", format) ? 0.8 : 0;
+  const overwhelmVal = unitHasKeyword(unit, "OVERWHELM", format) ? 0.6 : 0;
+  const readyVal = !unit.exhausted ? 0.8 : 0;
 
   return (
     effectiveAtk * 1.1 +
     remainingHp * 0.9 +
     armor * 1.3 +
+    restoreVal +
     shieldVal +
     sentinelVal +
+    elusiveVal +
+    saboteurVal +
+    overwhelmVal +
     readyVal
   );
 }

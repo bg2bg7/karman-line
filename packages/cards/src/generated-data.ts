@@ -570,7 +570,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "deployCost": 4,
     "arena": "SURFACE",
     "atk": 3,
-    "hp": 4,
+    "hp": 3,
     "primitives": [
       "RAID_1"
     ],
@@ -693,28 +693,14 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "commandAction": {
       "timing": "COMMAND_ACTION",
       "cost": {
-        "resourceCost": 0,
-        "exhaustDirector": true,
-        "optionalCost": {
-          "kind": "EXHAUST_FRIENDLY_UNIT",
-          "filter": {
-            "readyOnly": true,
-            "isDroneOrMaxCost1": true
-          }
-        }
+        "resourceCost": 1,
+        "exhaustDirector": true
       },
       "effects": [
         {
-          "op": "READY_RESOURCES",
-          "count": 1,
-          "condition": {
-            "op": "OPTIONAL_COST_PAID",
-            "costKind": "EXHAUST_FRIENDLY_UNIT",
-            "filter": {
-              "readyOnly": true,
-              "isDroneOrMaxCost1": true
-            }
-          }
+          "op": "CREATE_TOKENS",
+          "token": "DRONE",
+          "count": 1
         }
       ]
     },
@@ -796,10 +782,10 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "CYBERNETICS",
       "DOMINION"
     ],
-    "deployCost": 7,
+    "deployCost": 6,
     "arena": "ORBITAL",
-    "atk": 5,
-    "hp": 8,
+    "atk": 4,
+    "hp": 7,
     "primitives": [
       "SENTINEL",
       "SHIELDED"
@@ -924,7 +910,43 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "commandAction": {
       "timing": "COMMAND_ACTION",
       "cost": {
-        "resourceCost": 2,
+        "resourceCost": 1,
+        "exhaustDirector": true
+      },
+      "effects": [
+        {
+          "op": "EXHAUST_ENEMY_RES",
+          "count": 1
+        }
+      ]
+    },
+    "onAttack": {
+      "timing": "ON_ATTACK",
+      "effects": [
+        {
+          "op": "EXHAUST_ENEMY_RES",
+          "count": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "DIR-08",
+    "cardType": "DIRECTOR",
+    "aspects": [
+      "SUBVERSION",
+      "SYMBIOSIS"
+    ],
+    "deployCost": 5,
+    "arena": "ORBITAL",
+    "atk": 4,
+    "hp": 5,
+    "primitives": [
+      "ELUSIVE"
+    ],
+    "commandAction": {
+      "timing": "COMMAND_ACTION",
+      "cost": {
         "exhaustDirector": true
       },
       "targetSlots": [
@@ -948,61 +970,6 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     },
     "onAttack": {
       "timing": "ON_ATTACK",
-      "effects": [
-        {
-          "op": "EXHAUST_ENEMY_RES",
-          "count": 1
-        }
-      ]
-    }
-  },
-  {
-    "id": "DIR-08",
-    "cardType": "DIRECTOR",
-    "aspects": [
-      "SUBVERSION",
-      "SYMBIOSIS"
-    ],
-    "deployCost": 5,
-    "arena": "ORBITAL",
-    "atk": 3,
-    "hp": 5,
-    "primitives": [
-      "ELUSIVE"
-    ],
-    "commandAction": {
-      "timing": "COMMAND_ACTION",
-      "cost": {
-        "exhaustDirector": true
-      },
-      "targetSlots": [
-        {
-          "slot": 0,
-          "scope": "FRIENDLY_UNIT",
-          "filter": {
-            "excludeDirector": true,
-            "maxCost": 2,
-            "damagedOnly": true
-          }
-        }
-      ],
-      "effects": [
-        {
-          "op": "BOUNCE_UNIT",
-          "target": {
-            "kind": "SLOT",
-            "slot": 0
-          },
-          "costDiscountThisRound": 1
-        }
-      ]
-    },
-    "onAttack": {
-      "timing": "ON_ATTACK",
-      "condition": {
-        "op": "PLAYED_CARD_THIS_ROUND",
-        "cardType": "EVENT"
-      },
       "effects": [
         {
           "op": "DRAW_CARDS",
@@ -1604,7 +1571,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     ],
     "arena": "SURFACE",
     "atk": 2,
-    "hp": 2,
+    "hp": 3,
     "primitives": [],
     "trigger": {
       "timing": "ON_DEFEAT",
@@ -1824,26 +1791,10 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     ],
     "trigger": {
       "timing": "ON_PLAY",
-      "optional": true,
-      "cost": {
-        "optionalCost": {
-          "kind": "EXHAUST_FRIENDLY_UNIT",
-          "filter": {
-            "readyOnly": true
-          }
-        }
-      },
       "effects": [
         {
           "op": "READY_RESOURCES",
-          "count": 2,
-          "condition": {
-            "op": "OPTIONAL_COST_PAID",
-            "costKind": "EXHAUST_FRIENDLY_UNIT",
-            "filter": {
-              "readyOnly": true
-            }
-          }
+          "count": 2
         }
       ]
     }
@@ -1881,7 +1832,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
   {
     "id": "LOG-14",
     "cardType": "EVENT",
-    "cost": 4,
+    "cost": 3,
     "aspects": [
       "LOGISTICS",
       "DOMINION"
@@ -2539,7 +2490,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     ],
     "arena": "SURFACE",
     "atk": 2,
-    "hp": 1,
+    "hp": 2,
     "primitives": [
       "ELUSIVE"
     ]
@@ -2553,7 +2504,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     ],
     "arena": "ORBITAL",
     "atk": 1,
-    "hp": 1,
+    "hp": 2,
     "primitives": [],
     "trigger": {
       "timing": "ON_PLAY",
@@ -2600,7 +2551,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     ],
     "arena": "ORBITAL",
     "atk": 3,
-    "hp": 1,
+    "hp": 2,
     "primitives": [
       "ELUSIVE"
     ]
@@ -2699,7 +2650,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
           "scope": "ANY_UNIT",
           "filter": {
             "excludeDirector": true,
-            "maxCost": 3
+            "maxCost": 4
           }
         }
       ],
@@ -2717,7 +2668,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
   {
     "id": "SUB-09",
     "cardType": "EVENT",
-    "cost": 3,
+    "cost": 2,
     "aspects": [
       "SUBVERSION"
     ],
@@ -2961,7 +2912,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "SYMBIOSIS"
     ],
     "arena": "SURFACE",
-    "atk": 2,
+    "atk": 3,
     "hp": 4,
     "primitives": [
       "SABOTEUR"
@@ -2991,7 +2942,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "SYMBIOSIS"
     ],
     "arena": "ORBITAL",
-    "atk": 4,
+    "atk": 5,
     "hp": 5,
     "primitives": [
       "ELUSIVE"
@@ -3003,8 +2954,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
           "slot": 0,
           "scope": "ANY_UNIT",
           "filter": {
-            "excludeDirector": true,
-            "maxCost": 4
+            "excludeDirector": true
           }
         }
       ],
@@ -3093,7 +3043,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
   {
     "id": "SUB-21",
     "cardType": "EVENT",
-    "cost": 4,
+    "cost": 3,
     "aspects": [
       "SUBVERSION",
       "SUBVERSION"
@@ -3420,7 +3370,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Planner Oren Vance, Grid Architect",
     "polity": "STEWARD_GRID",
     "rulesText": "Breach, Armor 1. On Attack: Create a 1/1 Drone token.",
-    "commandText": "Action [Exhaust, exhaust a friendly Drone or 1-cost unit]: Ready 1 resource.",
+    "commandText": "Action [Exhaust, Pay 1]: Create a 1/1 Drone token.",
     "flavorText": "\"We can study the local ecology after the cold-storage surplus clears five years. Until then, grade it flat.\"",
     "draftTier": "FIXED",
     "artPrompt": "Right-facing three-quarter close-up of a low-slung brutalist armored command half-track crawler with angled steel prow, survey radar mast, and open rear launch bay deploying small wheeled utility drones across fresh ferrocrete slabs",
@@ -3464,7 +3414,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "name": "Broker Renzo, Signal-Leech",
     "polity": "THE_BLINDSPOT",
     "rulesText": "Bypass. On Attack: Exhaust 1 ready enemy resource.",
-    "commandText": "Action [Exhaust, Pay 2]: Exhaust an enemy unit with Cost 2 or less.",
+    "commandText": "Action [Exhaust, Pay 1]: Exhaust 1 ready enemy resource.",
     "flavorText": "\"Nobody down here steals ships anymore. You just buy the transponder lease from a clerk who didn't get his winter ration.\"",
     "draftTier": "FIXED",
     "artPrompt": "Faceted radar-absorbent stealth skiff bristling with stolen directional antennae and burst-laser pods",
@@ -3474,8 +3424,8 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "DIR-08",
     "name": "Nyx, Spore-Cloaked Runner",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "Elusive. On Attack: Draw 1 card if you played an Event this round.",
-    "commandText": "Action [Exhaust]: Return a friendly damaged non-Director unit costing 2 or less to your hand; it costs 1 less this round.",
+    "rulesText": "Elusive. On Attack: Draw 1 card.",
+    "commandText": "Action [Exhaust]: Exhaust an enemy unit with Cost 2 or less.",
     "flavorText": "Coating a hull in local chromatophore slurry cuts radar return by half and smells like wet sulfur for a month.",
     "draftTier": "FIXED",
     "artPrompt": "Low-observable orbital courier coated in matte chromatophore composite skimming a magnetic storm front",
@@ -3805,7 +3755,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "LOG-12",
     "name": "Bulk-Ore Barge",
     "polity": "STEWARD_GRID",
-    "rulesText": "Armor 1. On Play: Exhaust a friendly unit to ready 2 resources.",
+    "rulesText": "Armor 1. On Play: Ready 2 resources.",
     "flavorText": "Transferring three hundred tons of refined phosphate takes priority over crew rotation. Exhausted tugs wait in the queue.",
     "draftTier": "UNCOMMON",
     "artPrompt": "Boxy high-capacity orbital freighter with armored ore hoppers and tug-docking clamps",
@@ -4215,7 +4165,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "SUB-08",
     "name": "Cold-Boot Recall",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "Return a non-Director unit with Cost 3 or less to its owner's hand.",
+    "rulesText": "Return a non-Director unit with Cost 4 or less to its owner's hand.",
     "flavorText": "Injecting a forged hull-breach alert into an automated transport's safety bus is usually cheaper than fighting it.",
     "draftTier": "COMMON",
     "artPrompt": "Spoofed distress-beacon schematic redirecting a unit vector off a contested sector grid",
@@ -4315,7 +4265,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "SUB-18",
     "name": "Phantom Relay Mothership",
     "polity": "THE_BLINDSPOT",
-    "rulesText": "Elusive. On Play: Return a non-Director unit costing 4 or less to its owner's hand.",
+    "rulesText": "Elusive. On Play: Return a non-Director unit to its owner's hand.",
     "flavorText": "Never anchors at the same ice cove twice. Crews get the next rendezvous coordinates six hours before departure on a paper slip.",
     "draftTier": "RARE",
     "artPrompt": "Long stealth-faceted orbital tender ship with recessed drone hangars and folded passive-cooling fins",
@@ -4356,7 +4306,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
 export const STARTER_DECKS: readonly DeckList[] = [
   {
     "id": "starter-kinetic-aggro",
-    "name": "Kinetic Aggro (Drop-Foundries)",
+    "name": "Kinetic Salvo Aggro (Drop-Foundries)",
     "description": "Fast dual-arena burn and Salvo pressure led by Foreman Vane (Pool: K: 2, Dom: 1).",
     "colonyId": "COL-01",
     "directorId": "DIR-01",
@@ -4405,7 +4355,7 @@ export const STARTER_DECKS: readonly DeckList[] = [
   },
   {
     "id": "starter-logistics-midrange",
-    "name": "Logistics Midrange (Steward Grid)",
+    "name": "Logistics Counter Sustain (Steward Grid)",
     "description": "Ramp, +1/+1 counters, and Colony sustain led by Dr. Linnea Cho (Pool: L: 2, Sym: 1).",
     "colonyId": "COL-02",
     "directorId": "DIR-04",
@@ -4454,7 +4404,7 @@ export const STARTER_DECKS: readonly DeckList[] = [
   },
   {
     "id": "starter-cybernetics-control",
-    "name": "Cybernetics Control (The Audit)",
+    "name": "Cybernetics Intercept Control (The Audit)",
     "description": "Intercept walls, Shielded units, and hard removal led by Arbiter-7 (Pool: C: 2, Dom: 1).",
     "colonyId": "COL-03",
     "directorId": "DIR-05",
@@ -4462,13 +4412,16 @@ export const STARTER_DECKS: readonly DeckList[] = [
       "CYB-01",
       "CYB-01",
       "CYB-01",
+      "NEU-01",
+      "NEU-01",
       "CYB-02",
       "CYB-02",
       "CYB-02",
       "CYB-10",
       "CYB-10",
       "CYB-10",
-      "CYB-07",
+      "NEU-05",
+      "NEU-05",
       "CYB-07",
       "CYB-07",
       "CYB-03",
@@ -4477,15 +4430,12 @@ export const STARTER_DECKS: readonly DeckList[] = [
       "CYB-04",
       "CYB-04",
       "CYB-04",
-      "NEU-16",
-      "NEU-16",
       "NEU-17",
       "NEU-17",
       "NEU-17",
       "CYB-11",
       "CYB-11",
       "CYB-11",
-      "CYB-08",
       "CYB-08",
       "CYB-08",
       "CYB-21",
@@ -4503,8 +4453,8 @@ export const STARTER_DECKS: readonly DeckList[] = [
   },
   {
     "id": "starter-subversion-tempo",
-    "name": "Subversion Tempo (The Blindspot)",
-    "description": "Bypass evasion, tempo bounce, and disruption led by Nyx (Pool: S: 2, Sym: 1).",
+    "name": "Subversion Elusive Tempo (The Blindspot)",
+    "description": "Elusive evasion, tempo bounce, and disruption led by Nyx (Pool: S: 2, Sym: 1).",
     "colonyId": "COL-04",
     "directorId": "DIR-08",
     "mainDeck": [
@@ -4513,10 +4463,6 @@ export const STARTER_DECKS: readonly DeckList[] = [
       "SUB-01",
       "SUB-02",
       "SUB-02",
-      "SUB-02",
-      "SUB-19",
-      "SUB-19",
-      "SUB-19",
       "SUB-03",
       "SUB-03",
       "SUB-03",
@@ -4526,24 +4472,28 @@ export const STARTER_DECKS: readonly DeckList[] = [
       "SUB-15",
       "SUB-15",
       "SUB-15",
+      "STN-04",
+      "STN-04",
+      "STN-04",
       "SUB-08",
       "SUB-08",
       "SUB-08",
       "SUB-16",
       "SUB-16",
-      "SUB-16",
       "SUB-17",
       "SUB-17",
       "SUB-17",
-      "SUB-09",
-      "SUB-09",
-      "SUB-09",
+      "NEU-17",
+      "NEU-17",
+      "NEU-17",
       "SUB-06",
       "SUB-06",
+      "STN-05",
+      "STN-05",
+      "STN-05",
       "SUB-20",
       "SUB-20",
       "SUB-20",
-      "SUB-21",
       "SUB-21",
       "SUB-21",
       "SUB-18",
@@ -4552,11 +4502,210 @@ export const STARTER_DECKS: readonly DeckList[] = [
   }
 ];
 
+export const SECONDARY_STARTER_DECKS: readonly DeckList[] = [
+  {
+    "id": "secondary-kinetic-orbital",
+    "name": "Kinetic Orbital Skirmish (Storm-Skimmers)",
+    "description": "Dual-arena Orbital synergy and ping pressure led by Capt. Sera Kael (Pool: K: 2, Sym: 1).",
+    "colonyId": "COL-01",
+    "directorId": "DIR-02",
+    "mainDeck": [
+      "KIN-01",
+      "KIN-01",
+      "KIN-01",
+      "KIN-02",
+      "KIN-02",
+      "KIN-02",
+      "KIN-04",
+      "KIN-04",
+      "KIN-04",
+      "KIN-15",
+      "KIN-15",
+      "KIN-15",
+      "KIN-16",
+      "KIN-16",
+      "KIN-16",
+      "STN-04",
+      "STN-04",
+      "STN-04",
+      "KIN-07",
+      "KIN-07",
+      "KIN-05",
+      "KIN-05",
+      "KIN-19",
+      "KIN-19",
+      "KIN-19",
+      "STN-06",
+      "STN-06",
+      "KIN-17",
+      "KIN-17",
+      "KIN-17",
+      "STN-05",
+      "STN-05",
+      "KIN-06",
+      "KIN-06",
+      "KIN-21",
+      "KIN-21",
+      "KIN-18",
+      "KIN-18",
+      "KIN-20",
+      "KIN-20"
+    ]
+  },
+  {
+    "id": "secondary-logistics-drones",
+    "name": "Logistics Drone Ramp (Grid Architects)",
+    "description": "Drone token generation, resource readying, and Breach finishers led by Planner Oren Vance (Pool: L: 2, Dom: 1).",
+    "colonyId": "COL-02",
+    "directorId": "DIR-03",
+    "mainDeck": [
+      "LOG-01",
+      "LOG-01",
+      "LOG-01",
+      "STN-01",
+      "STN-01",
+      "STN-01",
+      "NEU-01",
+      "NEU-01",
+      "LOG-10",
+      "LOG-10",
+      "LOG-10",
+      "LOG-02",
+      "LOG-02",
+      "LOG-08",
+      "LOG-08",
+      "NEU-05",
+      "NEU-05",
+      "LOG-11",
+      "LOG-11",
+      "LOG-11",
+      "LOG-03",
+      "LOG-03",
+      "LOG-03",
+      "LOG-04",
+      "LOG-04",
+      "LOG-05",
+      "LOG-05",
+      "LOG-14",
+      "LOG-14",
+      "LOG-14",
+      "LOG-21",
+      "LOG-21",
+      "LOG-12",
+      "LOG-12",
+      "LOG-06",
+      "LOG-06",
+      "LOG-20",
+      "LOG-20",
+      "LOG-13",
+      "LOG-13"
+    ]
+  },
+  {
+    "id": "secondary-cybernetics-shields",
+    "name": "Cybernetics Shielded Midrange (The Chorus)",
+    "description": "Shielded synergy, Triage sustain, and card-filtering midrange led by Mara Solis (Pool: C: 2, Sym: 1).",
+    "colonyId": "COL-03",
+    "directorId": "DIR-06",
+    "mainDeck": [
+      "CYB-01",
+      "CYB-01",
+      "CYB-01",
+      "NEU-01",
+      "NEU-01",
+      "CYB-02",
+      "CYB-02",
+      "CYB-02",
+      "CYB-15",
+      "CYB-15",
+      "CYB-15",
+      "STN-04",
+      "STN-04",
+      "CYB-07",
+      "CYB-07",
+      "CYB-03",
+      "CYB-03",
+      "CYB-03",
+      "CYB-04",
+      "CYB-04",
+      "CYB-04",
+      "CYB-16",
+      "CYB-16",
+      "CYB-16",
+      "CYB-19",
+      "CYB-19",
+      "CYB-17",
+      "CYB-17",
+      "CYB-17",
+      "STN-05",
+      "STN-05",
+      "CYB-21",
+      "CYB-21",
+      "CYB-21",
+      "CYB-06",
+      "CYB-06",
+      "CYB-18",
+      "CYB-18",
+      "CYB-20",
+      "CYB-20"
+    ]
+  },
+  {
+    "id": "secondary-subversion-denial",
+    "name": "Subversion Resource Denial (The Syndicate)",
+    "description": "Bypass pressure, resource exhaustion, and disruption led by Broker Renzo (Pool: S: 2, Dom: 1).",
+    "colonyId": "COL-04",
+    "directorId": "DIR-07",
+    "mainDeck": [
+      "SUB-01",
+      "SUB-01",
+      "SUB-01",
+      "STN-01",
+      "STN-01",
+      "STN-01",
+      "SUB-02",
+      "SUB-02",
+      "SUB-10",
+      "SUB-10",
+      "SUB-10",
+      "SUB-04",
+      "SUB-04",
+      "SUB-04",
+      "SUB-03",
+      "SUB-03",
+      "SUB-09",
+      "SUB-09",
+      "SUB-09",
+      "SUB-11",
+      "SUB-11",
+      "SUB-11",
+      "SUB-05",
+      "SUB-05",
+      "NEU-17",
+      "NEU-17",
+      "SUB-21",
+      "SUB-21",
+      "SUB-12",
+      "SUB-12",
+      "SUB-12",
+      "SUB-20",
+      "SUB-20",
+      "SUB-20",
+      "SUB-06",
+      "SUB-06",
+      "STN-02",
+      "STN-02",
+      "SUB-13",
+      "SUB-13"
+    ]
+  }
+];
+
 export const ZERO_MARGIN_MANIFEST: SetManifest = {
   "setId": "zero-margin-v0.1.0-draft",
   "name": "Zero Margin (v0.1 Draft)",
   "engineSemver": "0.1.0",
-  "mechHash": "d844402829d0ee2ab57e4140495f0585a087b721bc062f248fec0ba33e7576b9",
+  "mechHash": "8604363121f224b6c702feba47f94135ea63c1d1acb4cf1d93d54bd504505714",
   "cardCount": 120,
   "locked": false
 };
@@ -4575,7 +4724,7 @@ export const ZERO_MARGIN_FORMAT: FormatManifest = {
     "fatigueDamage": 3
   },
   "setMechHashes": {
-    "zero-margin-v0.1.0-draft": "d844402829d0ee2ab57e4140495f0585a087b721bc062f248fec0ba33e7576b9"
+    "zero-margin-v0.1.0-draft": "8604363121f224b6c702feba47f94135ea63c1d1acb4cf1d93d54bd504505714"
   },
-  "formatHash": "a5551821a8f0fbe6265c4019f2675559402d36d52364594afc7fe02b6395d22b"
+  "formatHash": "fe742abd09b69e33d1805b443ca7738e948ba002a35de5ecb97c42913bea2361"
 };
