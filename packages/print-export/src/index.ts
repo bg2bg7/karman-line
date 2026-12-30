@@ -222,20 +222,119 @@ function chunkArray<T>(items: readonly T[], size: number): T[][] {
   return chunks;
 }
 
-function renderCropMarksOverlay(bleedMm: number): string {
-  // Hairline crop marks positioned exactly at the 63mm x 88mm trim corners
-  const b = `${bleedMm}mm`;
+function renderSheetCutGuidesSvg(
+  occupiedCount: number,
+  sheetWidthMm: number,
+  sheetHeightMm: number,
+  originX: number,
+  originY: number,
+  cellWidthMm: number,
+  cellHeightMm: number,
+  bleedMm: number,
+): string {
+  const cardW = 63;
+  const cardH = 88;
+  const gridW = cellWidthMm * 3;
+  const gridH = cellHeightMm * 3;
+  const fmt = (n: number): string => Number(n.toFixed(3)).toString();
+
+  const trimRectsHalo: string[] = [];
+  const trimRectsDash: string[] = [];
+  const cornerHalo: string[] = [];
+  const cornerCore: string[] = [];
+  const marginTicks: string[] = [];
+
+  const usedCols = new Set<number>();
+  const usedRows = new Set<number>();
+  const standoff = 0.3;
+
+  for (let i = 0; i < occupiedCount; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    usedCols.add(col);
+    usedRows.add(row);
+
+    const cellX = originX + col * cellWidthMm;
+    const cellY = originY + row * cellHeightMm;
+    const x0 = cellX + bleedMm;
+    const x1 = x0 + cardW;
+    const y0 = cellY + bleedMm;
+    const y1 = y0 + cardH;
+
+    // Subtle dashed trim guide around the exact 63mm x 88mm cut line of every card
+    const rectAttrs = `x="${fmt(x0)}" y="${fmt(y0)}" width="${cardW}" height="${cardH}" fill="none"`;
+    trimRectsHalo.push(`<rect ${rectAttrs}/>`);
+    trimRectsDash.push(`<rect ${rectAttrs}/>`);
+
+    // High-contrast corner crop ticks inside the bleed zone (never touching the 63x88mm card face)
+    const tickSegments: Array<[number, number, number, number]> = [
+      // Top-left
+      [cellX, y0, x0 - standoff, y0],
+      [x0, cellY, x0, y0 - standoff],
+      // Top-right
+      [x1 + standoff, y0, cellX + cellWidthMm, y0],
+      [x1, cellY, x1, y0 - standoff],
+      // Bottom-left
+      [cellX, y1, x0 - standoff, y1],
+      [x0, y1 + standoff, x0, cellY + cellHeightMm],
+      // Bottom-right
+      [x1 + standoff, y1, cellX + cellWidthMm, y1],
+      [x1, y1 + standoff, x1, cellY + cellHeightMm],
+    ];
+    for (const [ax, ay, bx, by] of tickSegments) {
+      const line = `<line x1="${fmt(ax)}" y1="${fmt(ay)}" x2="${fmt(bx)}" y2="${fmt(by)}"/>`;
+      cornerHalo.push(line);
+      cornerCore.push(line);
+    }
+  }
+
+  // Outer white-margin alignment ticks for guillotines and rotary trimmers
+  const marginGap = 0.35;
+  if (originY > 0.6) {
+    const topStart = Math.max(0.2, originY - 5.5);
+    const topEnd = originY - marginGap;
+    const botStart = originY + gridH + marginGap;
+    const botEnd = Math.min(sheetHeightMm - 0.2, originY + gridH + 5.5);
+    for (const col of usedCols) {
+      const x0 = originX + col * cellWidthMm + bleedMm;
+      const x1 = x0 + cardW;
+      for (const x of [x0, x1]) {
+        marginTicks.push(
+          `<line x1="${fmt(x)}" y1="${fmt(topStart)}" x2="${fmt(x)}" y2="${fmt(topEnd)}"/>`,
+        );
+        marginTicks.push(
+          `<line x1="${fmt(x)}" y1="${fmt(botStart)}" x2="${fmt(x)}" y2="${fmt(botEnd)}"/>`,
+        );
+      }
+    }
+  }
+  if (originX > 0.6) {
+    const leftStart = Math.max(0.2, originX - 5.5);
+    const leftEnd = originX - marginGap;
+    const rightStart = originX + gridW + marginGap;
+    const rightEnd = Math.min(sheetWidthMm - 0.2, originX + gridW + 5.5);
+    for (const row of usedRows) {
+      const y0 = originY + row * cellHeightMm + bleedMm;
+      const y1 = y0 + cardH;
+      for (const y of [y0, y1]) {
+        marginTicks.push(
+          `<line x1="${fmt(leftStart)}" y1="${fmt(y)}" x2="${fmt(leftEnd)}" y2="${fmt(y)}"/>`,
+        );
+        marginTicks.push(
+          `<line x1="${fmt(rightStart)}" y1="${fmt(y)}" x2="${fmt(rightEnd)}" y2="${fmt(y)}"/>`,
+        );
+      }
+    }
+  }
+
   return [
-    `<div class="crop-marks" aria-hidden="true">`,
-    `<span class="cm cm-tl-h" style="top:${b};left:0;width:${b};"></span>`,
-    `<span class="cm cm-tl-v" style="top:0;left:${b};height:${b};"></span>`,
-    `<span class="cm cm-tr-h" style="top:${b};right:0;width:${b};"></span>`,
-    `<span class="cm cm-tr-v" style="top:0;right:${b};height:${b};"></span>`,
-    `<span class="cm cm-bl-h" style="bottom:${b};left:0;width:${b};"></span>`,
-    `<span class="cm cm-bl-v" style="bottom:0;left:${b};height:${b};"></span>`,
-    `<span class="cm cm-br-h" style="bottom:${b};right:0;width:${b};"></span>`,
-    `<span class="cm cm-br-v" style="bottom:0;right:${b};height:${b};"></span>`,
-    `</div>`,
+    `<svg class="cut-guides" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(sheetWidthMm)} ${fmt(sheetHeightMm)}" width="${fmt(sheetWidthMm)}mm" height="${fmt(sheetHeightMm)}mm" aria-hidden="true">`,
+    `<g stroke="rgba(0,0,0,0.45)" stroke-width="0.24" stroke-dasharray="1.4 1.6">${trimRectsHalo.join("")}</g>`,
+    `<g stroke="rgba(255,255,255,0.52)" stroke-width="0.12" stroke-dasharray="1.4 1.6">${trimRectsDash.join("")}</g>`,
+    `<g stroke="#000000" stroke-width="0.38" stroke-linecap="butt">${cornerHalo.join("")}</g>`,
+    `<g stroke="#ffffff" stroke-width="0.16" stroke-linecap="butt">${cornerCore.join("")}</g>`,
+    `<g stroke="#111827" stroke-width="0.22" stroke-linecap="butt">${marginTicks.join("")}</g>`,
+    `</svg>`,
   ].join("");
 }
 
@@ -258,13 +357,21 @@ export function buildPrintSheetHtml(
   const bleedMm = pageSize === "Letter" ? 2 : 3;
   const cellWidthMm = 63 + bleedMm * 2;
   const cellHeightMm = 88 + bleedMm * 2;
+  const gridWidthMm = cellWidthMm * 3;
+  const gridHeightMm = cellHeightMm * 3;
+  const originX = (sheetWidthMm - gridWidthMm) / 2;
+  const originY = (sheetHeightMm - gridHeightMm) / 2;
 
   const pagesHtml = pages
     .map((pageEntries) => {
       const cells = pageEntries
-        .map(({ card, face }) => {
+        .map(({ card, face }, idx) => {
+          const col = idx % 3;
+          const row = Math.floor(idx / 3);
+          const leftMm = Number((originX + col * cellWidthMm).toFixed(3));
+          const topMm = Number((originY + row * cellHeightMm).toFixed(3));
           const isLandscape = getCardOrientation(card, face) === "LANDSCAPE";
-          const svgOpts: RenderCardSvgOptions = { showBleed: true };
+          const svgOpts: RenderCardSvgOptions = { showBleed: true, bleedMm };
           if (face !== undefined) svgOpts.face = face;
           if (artBaseUrl !== undefined) svgOpts.artBaseUrl = artBaseUrl;
           const svg = renderCardSvg(card, svgOpts);
@@ -272,14 +379,23 @@ export function buildPrintSheetHtml(
             ? `<div class="landscape-rotator">${svg}</div>`
             : svg;
           return [
-            `<div class="card-cell${isLandscape ? " card-cell--landscape" : ""}">`,
+            `<div class="card-cell${isLandscape ? " card-cell--landscape" : ""}" style="left:${leftMm}mm;top:${topMm}mm;">`,
             inner,
-            renderCropMarksOverlay(bleedMm),
             `</div>`,
           ].join("");
         })
         .join("");
-      return `<section class="sheet"><div class="grid">${cells}</div></section>`;
+      const guides = renderSheetCutGuidesSvg(
+        pageEntries.length,
+        sheetWidthMm,
+        sheetHeightMm,
+        originX,
+        originY,
+        cellWidthMm,
+        cellHeightMm,
+        bleedMm,
+      );
+      return `<section class="sheet">${cells}${guides}</section>`;
     })
     .join("\n");
 
@@ -304,11 +420,9 @@ export function buildPrintSheetHtml(
     print-color-adjust: exact;
   }
   .sheet {
+    position: relative;
     width: ${sheetWidthMm}mm;
     height: ${sheetHeightMm}mm;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     page-break-after: always;
     break-after: page;
     overflow: hidden;
@@ -317,16 +431,12 @@ export function buildPrintSheetHtml(
     page-break-after: auto;
     break-after: auto;
   }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(3, ${cellWidthMm}mm);
-    grid-template-rows: repeat(3, ${cellHeightMm}mm);
-    gap: 0;
-  }
   .card-cell {
-    position: relative;
+    position: absolute;
     width: ${cellWidthMm}mm;
     height: ${cellHeightMm}mm;
+    background: #0b0d12;
+    box-shadow: 0 0 0 0.15mm #0b0d12;
     overflow: hidden;
   }
   .card-cell > svg {
@@ -347,21 +457,13 @@ export function buildPrintSheetHtml(
     width: 100%;
     height: 100%;
   }
-  .crop-marks {
+  .cut-guides {
     position: absolute;
     inset: 0;
+    width: ${sheetWidthMm}mm;
+    height: ${sheetHeightMm}mm;
     pointer-events: none;
-  }
-  .cm {
-    position: absolute;
-    background: rgba(255, 255, 255, 0.85);
-    box-shadow: 0 0 0 0.12mm rgba(0, 0, 0, 0.9);
-  }
-  .cm-tl-h, .cm-tr-h, .cm-bl-h, .cm-br-h {
-    height: 0.2mm;
-  }
-  .cm-tl-v, .cm-tr-v, .cm-bl-v, .cm-br-v {
-    width: 0.2mm;
+    z-index: 10;
   }
 </style>
 </head>

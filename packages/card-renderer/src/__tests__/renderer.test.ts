@@ -203,7 +203,7 @@ describe("@game/card-renderer", () => {
       expect(utilColSvg).toContain("Your starting Colony.");
     });
 
-    it("renders 3mm bleed viewBox for landscape (376x276) and portrait (276x376) when showBleed is true", () => {
+    it("renders 3mm default bleed and custom 2mm bleed viewBoxes for landscape and portrait when showBleed is true", () => {
       const cmdBleedSvg = renderCardSvg(SAMPLE_DIRECTOR, { showBleed: true, face: "COMMAND" });
       assertValidSvg(cmdBleedSvg);
       expect(cmdBleedSvg).toContain('viewBox="0 0 376 276"');
@@ -217,6 +217,25 @@ describe("@game/card-renderer", () => {
       const colBleedSvg = renderCardSvg(SAMPLE_COLONY, { showBleed: true });
       assertValidSvg(colBleedSvg);
       expect(colBleedSvg).toContain('viewBox="0 0 376 276"');
+
+      // Custom 2mm bleed (US Letter 67x92mm cells -> 8 SVG units/side)
+      const unit2mm = renderCardSvg(SAMPLE_SURFACE_UNIT, { showBleed: true, bleedMm: 2 });
+      assertValidSvg(unit2mm);
+      expect(unit2mm).toContain('viewBox="0 0 268 368"');
+      expect(unit2mm).toContain('transform="translate(8,8)"');
+
+      const col2mm = renderCardSvg(SAMPLE_COLONY, { showBleed: true, bleedMm: 2 });
+      assertValidSvg(col2mm);
+      expect(col2mm).toContain('viewBox="0 0 368 268"');
+      expect(col2mm).toContain('transform="translate(8,8)"');
+
+      const cmd2mm = renderCardSvg(SAMPLE_DIRECTOR, {
+        showBleed: true,
+        bleedMm: 2,
+        face: "COMMAND",
+      });
+      assertValidSvg(cmd2mm);
+      expect(cmd2mm).toContain('viewBox="0 0 368 268"');
     });
 
     it("properly XML-escapes special characters in names and text", () => {

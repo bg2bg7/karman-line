@@ -16,19 +16,28 @@ import {
 import { getPolityPalette } from "./palettes.js";
 
 /** Standard 63mm x 88mm portrait card at 4 SVG units per mm. */
+export const SVG_UNITS_PER_MM = 4;
 export const CARD_VIEW_WIDTH = 252;
 export const CARD_VIEW_HEIGHT = 352;
 /** Standard 88mm x 63mm landscape card (Colonies & Director Command face) at 4 SVG units per mm. */
 export const CARD_LANDSCAPE_VIEW_WIDTH = 352;
 export const CARD_LANDSCAPE_VIEW_HEIGHT = 252;
-/** 3mm bleed on each side = 12 SVG units per side (69mm x 94mm portrait / 94mm x 69mm landscape). */
-export const CARD_BLEED_UNITS = 12;
+/** Default 3mm bleed on each side = 12 SVG units per side (69mm x 94mm portrait / 94mm x 69mm landscape). */
+export const DEFAULT_BLEED_MM = 3;
+export const CARD_BLEED_UNITS = DEFAULT_BLEED_MM * SVG_UNITS_PER_MM; // 12
 export const CARD_BLEED_VIEW_WIDTH = CARD_VIEW_WIDTH + CARD_BLEED_UNITS * 2; // 276
 export const CARD_BLEED_VIEW_HEIGHT = CARD_VIEW_HEIGHT + CARD_BLEED_UNITS * 2; // 376
 export const CARD_LANDSCAPE_BLEED_VIEW_WIDTH =
   CARD_LANDSCAPE_VIEW_WIDTH + CARD_BLEED_UNITS * 2; // 376
 export const CARD_LANDSCAPE_BLEED_VIEW_HEIGHT =
   CARD_LANDSCAPE_VIEW_HEIGHT + CARD_BLEED_UNITS * 2; // 276
+
+/** Resolves per-side bleed in SVG units (4 units/mm) when showBleed is enabled. */
+function resolveBleedUnits(showBleed: boolean, bleedMm?: number): number {
+  if (!showBleed) return 0;
+  const mm = bleedMm ?? DEFAULT_BLEED_MM;
+  return mm > 0 ? Math.round(mm * SVG_UNITS_PER_MM) : 0;
+}
 
 /** Compact battlefield tile dimensions (for /play dual-arena lanes, with exact 4:3 art window). */
 export const BOARD_TILE_WIDTH = 164;
@@ -51,6 +60,8 @@ export interface RenderCardSvgOptions {
   width?: number;
   height?: number;
   showBleed?: boolean;
+  /** Per-side print bleed in millimeters when showBleed is true. Defaults to 3 (12 SVG units). */
+  bleedMm?: number;
   artBaseUrl?: string;
   liveStats?: LiveUnitStats;
   /** Which side of a double-sided Director to render. Defaults to "COMMAND" (horizontal front). */
@@ -82,20 +93,20 @@ export function getCardOrientation(card: CardFull, face?: DirectorFace): CardOri
  */
 export function getCardDimensions(
   card: CardFull,
-  options?: { face?: DirectorFace; showBleed?: boolean },
+  options?: { face?: DirectorFace; showBleed?: boolean; bleedMm?: number },
 ): { width: number; height: number; orientation: CardOrientation } {
   const orientation = getCardOrientation(card, options?.face);
-  const showBleed = options?.showBleed ?? false;
+  const offset = resolveBleedUnits(options?.showBleed ?? false, options?.bleedMm);
   if (orientation === "LANDSCAPE") {
     return {
-      width: showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH,
-      height: showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT,
+      width: CARD_LANDSCAPE_VIEW_WIDTH + offset * 2,
+      height: CARD_LANDSCAPE_VIEW_HEIGHT + offset * 2,
       orientation,
     };
   }
   return {
-    width: showBleed ? CARD_BLEED_VIEW_WIDTH : CARD_VIEW_WIDTH,
-    height: showBleed ? CARD_BLEED_VIEW_HEIGHT : CARD_VIEW_HEIGHT,
+    width: CARD_VIEW_WIDTH + offset * 2,
+    height: CARD_VIEW_HEIGHT + offset * 2,
     orientation,
   };
 }
@@ -868,11 +879,11 @@ function renderColonyCardSvg(
   options?: RenderCardSvgOptions,
 ): string {
   const showBleed = options?.showBleed ?? false;
-  const vbWidth = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH;
-  const vbHeight = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT;
+  const offset = resolveBleedUnits(showBleed, options?.bleedMm);
+  const vbWidth = CARD_LANDSCAPE_VIEW_WIDTH + offset * 2;
+  const vbHeight = CARD_LANDSCAPE_VIEW_HEIGHT + offset * 2;
   const width = options?.width ?? vbWidth;
   const height = options?.height ?? vbHeight;
-  const offset = showBleed ? CARD_BLEED_UNITS : 0;
 
   const palette = getPolityPalette(card.polity);
   const safeId = sanitizeId(card.id);
@@ -971,10 +982,10 @@ function renderColonyCardSvg(
 
   const artHref = resolveArtHref(card.artAsset, options?.artBaseUrl ?? "./");
   // Full-bleed art rect covers bleed area when showBleed=true, or full 352x252 card interior
-  const bleedX = showBleed ? -CARD_BLEED_UNITS : 0;
-  const bleedY = showBleed ? -CARD_BLEED_UNITS : 0;
-  const artCoverW = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH;
-  const artCoverH = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT;
+  const bleedX = -offset;
+  const bleedY = -offset;
+  const artCoverW = vbWidth;
+  const artCoverH = vbHeight;
   // Scale 256x192 procedural fallback art cleanly to cover the full-bleed landscape viewport
   const fallbackScale = Math.max(artCoverW / 256, artCoverH / 192);
   const fallbackX = bleedX + (artCoverW - 256 * fallbackScale) / 2;
@@ -997,7 +1008,7 @@ function renderColonyCardSvg(
       ].join("")
     : "";
 
-  const bleedBackground = showBleed
+  const bleedBackground = offset > 0
     ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${vis.chassisBg}"/>`
     : "";
 
@@ -1013,7 +1024,7 @@ function renderColonyCardSvg(
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${vbWidth} ${vbHeight}" data-doctrine="${frame.doctrine}" data-frame-variant="${frame.variant}" data-orientation="landscape" role="img" aria-label="${escapeXml(card.name)} (${escapeXml(card.id)})">`,
     `<defs>`,
-    `<clipPath id="${clipCardId}"><rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="${artCoverH}" rx="${showBleed ? 0 : 10}"/></clipPath>`,
+    `<clipPath id="${clipCardId}"><rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="${artCoverH}" rx="${offset > 0 ? 0 : 10}"/></clipPath>`,
     `<linearGradient id="${topScrimId}" x1="0%" y1="0%" x2="0%" y2="100%">`,
     `<stop offset="0%" stop-color="#05080f" stop-opacity="0.72"/>`,
     `<stop offset="100%" stop-color="#05080f" stop-opacity="0"/>`,
@@ -1032,7 +1043,7 @@ function renderColonyCardSvg(
     `<rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="${artCoverH}" fill="${vis.chassisBg}"/>`,
     artGroup,
     `<rect x="${bleedX}" y="${bleedY}" width="${artCoverW}" height="56" fill="url(#${topScrimId})"/>`,
-    `<rect x="${bleedX}" y="${(panelY - 30).toFixed(1)}" width="${artCoverW}" height="${(artCoverH - (panelY - 30) + (showBleed ? CARD_BLEED_UNITS : 0)).toFixed(1)}" fill="url(#${botScrimId})"/>`,
+    `<rect x="${bleedX}" y="${(panelY - 30).toFixed(1)}" width="${artCoverW}" height="${(CARD_LANDSCAPE_VIEW_HEIGHT + offset - (panelY - 30)).toFixed(1)}" fill="url(#${botScrimId})"/>`,
     `</g>`,
     // Outer frame border
     `<rect x="4" y="4" width="344" height="244" rx="7.5" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`,
@@ -1082,11 +1093,11 @@ function renderDirectorCommandSvg(
   options?: RenderCardSvgOptions,
 ): string {
   const showBleed = options?.showBleed ?? false;
-  const vbWidth = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_WIDTH : CARD_LANDSCAPE_VIEW_WIDTH;
-  const vbHeight = showBleed ? CARD_LANDSCAPE_BLEED_VIEW_HEIGHT : CARD_LANDSCAPE_VIEW_HEIGHT;
+  const offset = resolveBleedUnits(showBleed, options?.bleedMm);
+  const vbWidth = CARD_LANDSCAPE_VIEW_WIDTH + offset * 2;
+  const vbHeight = CARD_LANDSCAPE_VIEW_HEIGHT + offset * 2;
   const width = options?.width ?? vbWidth;
   const height = options?.height ?? vbHeight;
-  const offset = showBleed ? CARD_BLEED_UNITS : 0;
 
   const palette = getPolityPalette(card.polity);
   const safeId = sanitizeId(card.id);
@@ -1223,7 +1234,7 @@ function renderDirectorCommandSvg(
       ? `<rect x="4" y="4" width="344" height="244" rx="7" fill="url(#${uidPrefix}-vig)" pointer-events="none"/>`
       : "";
 
-  const bleedBackground = showBleed
+  const bleedBackground = offset > 0
     ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${vis.chassisBg}"/>`
     : "";
 
@@ -1239,7 +1250,7 @@ function renderDirectorCommandSvg(
     bleedBackground,
     `<g transform="translate(${offset},${offset})">`,
     // Landscape chassis
-    `<rect x="0" y="0" width="${CARD_LANDSCAPE_VIEW_WIDTH}" height="${CARD_LANDSCAPE_VIEW_HEIGHT}" rx="${showBleed ? 0 : 10}" fill="${vis.chassisBg}"/>`,
+    `<rect x="0" y="0" width="${CARD_LANDSCAPE_VIEW_WIDTH}" height="${CARD_LANDSCAPE_VIEW_HEIGHT}" rx="${offset > 0 ? 0 : 10}" fill="${vis.chassisBg}"/>`,
     `<rect x="5" y="5" width="342" height="145" rx="6" fill="${vis.headerFill}" opacity="0.88"/>`,
     domVignetteSvg,
     `<rect x="4" y="4" width="344" height="244" rx="7.5" fill="none" stroke="${vis.outerStroke}" stroke-width="${vis.outerStrokeWidth}"/>`,
@@ -1311,11 +1322,11 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
   }
 
   const showBleed = options?.showBleed ?? false;
-  const vbWidth = showBleed ? CARD_BLEED_VIEW_WIDTH : CARD_VIEW_WIDTH;
-  const vbHeight = showBleed ? CARD_BLEED_VIEW_HEIGHT : CARD_VIEW_HEIGHT;
+  const offset = resolveBleedUnits(showBleed, options?.bleedMm);
+  const vbWidth = CARD_VIEW_WIDTH + offset * 2;
+  const vbHeight = CARD_VIEW_HEIGHT + offset * 2;
   const width = options?.width ?? vbWidth;
   const height = options?.height ?? vbHeight;
-  const offset = showBleed ? CARD_BLEED_UNITS : 0;
 
   const isDirectorBack = card.cardType === "DIRECTOR";
   const palette = getPolityPalette(card.polity);
@@ -1498,7 +1509,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     ? `<image href="${escapeXml(artHref)}" x="44" y="42" width="196" height="147" preserveAspectRatio="xMidYMid slice"/>`
     : "";
 
-  const bleedBackground = showBleed
+  const bleedBackground = offset > 0
     ? `<rect x="0" y="0" width="${vbWidth}" height="${vbHeight}" fill="${vis.chassisBg}"/>`
     : "";
 
@@ -1517,7 +1528,7 @@ export function renderCardSvg(card: CardFull, options?: RenderCardSvgOptions): s
     bleedBackground,
     `<g transform="translate(${offset},${offset})">`,
     // Card chassis background
-    `<rect x="0" y="0" width="${CARD_VIEW_WIDTH}" height="${CARD_VIEW_HEIGHT}" rx="${showBleed ? 0 : 10}" fill="${vis.chassisBg}"/>`,
+    `<rect x="0" y="0" width="${CARD_VIEW_WIDTH}" height="${CARD_VIEW_HEIGHT}" rx="${offset > 0 ? 0 : 10}" fill="${vis.chassisBg}"/>`,
     headerBandSvg,
     domVignetteSvg,
     outerBorderSvg,
