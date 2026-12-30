@@ -72,25 +72,138 @@ export function chooseSetupOrRegroupAction(
 
   switch (state.phase) {
     case "SETUP_MULLIGAN": {
-      // Lightweight curve heuristic: keep low-cost units/answers (<= 3), toss clunky late-game cards (>= 5, or >= 4 if lacking early plays)
-      let earlyUnits = 0;
-      const effCosts: number[] = [];
+      const opp = state.players[(1 - active) as 0 | 1];
+      const oppDir = getCardMech(opp.directorCardNumId, format);
+      const myDir = getCardMech(player.directorCardNumId, format);
+
+      // Infer opponent speed from their face-up Director & declared decklist (when openDecklists is true)
+      let oppAvgCost = 2.9;
+      let oppCheapCount = 0;
+      if (state.openDecklists && opp.startingDeck.length > 0) {
+        let sumCost = 0;
+        for (let i = 0; i < opp.startingDeck.length; i++) {
+          const oc = getCardMech(opp.startingDeck[i]!, format);
+          const c = oc.cardType === "UNIT" || oc.cardType === "EVENT" ? oc.cost : 0;
+          sumCost += c;
+          if (c <= 2) oppCheapCount++;
+        }
+        oppAvgCost = sumCost / opp.startingDeck.length;
+      }
+      const oppDeploy = oppDir.cardType === "DIRECTOR" ? oppDir.deployCost : 5;
+      const oppIsAggro = oppDeploy <= 4 || oppAvgCost <= 2.65 || oppCheapCount >= 18;
+      const oppIsControl = !oppIsAggro && (oppDeploy >= 6 || oppAvgCost >= 3.3);
+
+      const wantsOrbitalEarly = myDir.id === "DIR-02";
+      const wantsShieldedEarly = myDir.id === "DIR-06";
+
+      // Count hand properties for synergy & duplicate evaluation
+      const cardCounts = new Map<number, number>();
+      let cheapElusiveCount = 0;
+      for (let i = 0; i < player.hand.length; i++) {
+        const id = player.hand[i]!;
+        cardCounts.set(id, (cardCounts.get(id) ?? 0) + 1);
+        const cm = getCardMech(id, format);
+        if (
+          cm.cardType === "UNIT" &&
+          cm.cost <= 2 &&
+          cm.primitives.includes("ELUSIVE")
+        ) {
+          cheapElusiveCount++;
+        }
+      }
+
+      const seenInHand = new Map<number, number>();
+      let gaveOrbitalBonus = false;
+      let gaveShieldedBonus = false;
+      const scored: Array<{ idx: number; score: number; effCost: number; isUnit: boolean }> = [];
+
       for (let i = 0; i < player.hand.length; i++) {
         const cardNumId = player.hand[i]!;
         const card = getCardMech(cardNumId, format);
         const effCost = computeEffectiveCost(state, active, cardNumId, format);
-        effCosts.push(effCost);
-        if (effCost <= 2 && card.cardType === "UNIT") earlyUnits++;
+        const copyIdx = seenInHand.get(cardNumId) ?? 0;
+        seenInHand.set(cardNumId, copyIdx + 1);
+
+        let score = 0;
+        const isUnit = card.cardType === "UNIT";
+        if (isUnit) {
+          if (effCost <= 1) score += 4.0;
+          else if (effCost === 2) score += 4.5;
+          else if (effCost === 3) score += 2.6;
+          else if (effCost === 4) score += 0.4;
+          else score -= 3.5;
+
+          const hasSentinel = card.primitives.includes("SENTINEL");
+          const hasShielded = card.primitives.includes("SHIELDED");
+          const hasRestore =
+            card.primitives.includes("RESTORE_1") || card.primitives.includes("RESTORE_2");
+          const hasEvasion =
+            card.primitives.includes("SABOTEUR") ||
+            card.primitives.includes("ELUSIVE") ||
+            card.primitives.includes("OVERWHELM");
+          const healsColony =
+            card.trigger?.effects.some((e) => e.op === "HEAL_DAMAGE") ?? false;
+          const ramps =
+            card.trigger?.effects.some((e) => e.op === "RAMP_TOP_DECK") ?? false;
+
+          if (oppIsAggro) {
+            if (hasSentinel && effCost <= 3) score += 2.5;
+            if ((hasRestore || healsColony) && effCost <= 3) score += 2.0;
+            if (effCost >= 4) score -= 1.4;
+          } else if (oppIsControl) {
+            if (hasEvasion && effCost <= 3) score += 1.2;
+            if (ramps && effCost <= 4) score += 1.8;
+            if (card.atk === 0) score -= 1.5;
+          }
+
+          if (wantsOrbitalEarly && !gaveOrbitalBonus && card.arena === "ORBITAL" && effCost <= 3) {
+            score += 2.0;
+            gaveOrbitalBonus = true;
+          }
+          if (wantsShieldedEarly && !gaveShieldedBonus && hasShielded && effCost <= 3) {
+            score += 2.5;
+            gaveShieldedBonus = true;
+          }
+          if (card.id === "SUB-15" && cheapElusiveCount >= 2) {
+            score += 2.0;
+          }
+        } else if (card.cardType === "EVENT") {
+          const ramps = card.ability.effects.some((e) => e.op === "RAMP_TOP_DECK");
+          const removes = card.ability.effects.some(
+            (e) => e.op === "DEAL_DAMAGE" || e.op === "DEFEAT_UNIT" || e.op === "BOUNCE_UNIT",
+          );
+          if (effCost <= 2) score += oppIsAggro && removes ? 2.4 : 1.4;
+          else if (effCost === 3) score += oppIsControl && ramps ? 2.2 : 0.4;
+          else score -= 2.6;
+        }
+
+        // Duplicate clumping penalty (especially 3rd copy in opening 6)
+        if (copyIdx === 1) score -= 0.6;
+        else if (copyIdx >= 2) score -= 2.2;
+
+        scored.push({ idx: i, score, effCost, isUnit });
       }
 
+      // Setup-Resource Awareness: we will immediately pitch 2 cards as initial resources,
+      // keeping 4 cards for Rounds 1-2. If our top 4 cards already form a strong early curve,
+      // keep the 2 worst cards as free resource fodder rather than risking worse draws!
+      const sorted = scored.slice().sort((a, b) => b.score - a.score);
+      const top4 = sorted.slice(0, Math.min(4, sorted.length));
+      const earlyUnitsInTop4 = top4.filter((c) => c.isUnit && c.effCost <= 2).length;
+      const playableEarlyInTop4 = top4.filter((c) => c.effCost <= 3).length;
+      const top4MinScore = top4.length > 0 ? top4[top4.length - 1]!.score : -Infinity;
+
+      if (earlyUnitsInTop4 >= 2 && playableEarlyInTop4 >= 3 && top4MinScore >= 1.0) {
+        return { type: "KEEP_HAND" };
+      }
+
+      // Otherwise dig aggressively: toss anything below keep threshold (stricter when lacking early units)
+      const threshold = earlyUnitsInTop4 === 0 ? 2.0 : 1.0;
       const tossIndices: number[] = [];
-      for (let i = 0; i < player.hand.length; i++) {
-        const card = getCardMech(player.hand[i]!, format);
-        const effCost = effCosts[i]!;
-        const isHighCost = effCost >= 5 || (earlyUnits === 0 && effCost >= 4);
-        const isClunkyEvent = earlyUnits === 0 && card.cardType === "EVENT" && effCost >= 3;
-        if (isHighCost || isClunkyEvent) {
-          tossIndices.push(i);
+      for (let i = 0; i < scored.length; i++) {
+        const entry = scored[i]!;
+        if (entry.score < threshold) {
+          tossIndices.push(entry.idx);
         }
       }
 

@@ -411,7 +411,7 @@
     "id": "KIN-08",
     "name": "Thruster Overburn",
     "polity": "DROP_FOUNDRIES",
-    "rulesText": "Give a friendly unit +2/+0 and Breach this round.",
+    "rulesText": "Give a friendly unit +3/+0 and Breach this round.",
     "flavorText": "Warranty voided above 112% chamber pressure. Most Foundry pilots treat 112% as cruise.",
     "draftTier": "COMMON",
     "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume",

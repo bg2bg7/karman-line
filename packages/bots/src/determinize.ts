@@ -247,15 +247,31 @@ export function determinizeObservation(
 
   const nextUid = Math.max(selfMaxUid, oppMaxUid) + 1;
 
-  // Sample self's hidden deck
-  const selfDeck = sampleAspectWeightedCards(
-    obs.self.deckCount,
-    obs.self.colonyCardNumId,
-    obs.self.directorCardNumId,
-    selfSeen,
-    format,
-    rng,
-  );
+  // Sample self's hidden deck strictly from exact remaining copies when selfDecklist is present
+  let selfDeck: number[];
+  if (obs.selfDecklist && obs.selfDecklist.length > 0) {
+    selfDeck = sampleFromDeclaredDecklist(obs.self.deckCount, obs.selfDecklist, selfSeen, rng);
+    if (selfDeck.length < obs.self.deckCount) {
+      const extra = sampleAspectWeightedCards(
+        obs.self.deckCount - selfDeck.length,
+        obs.self.colonyCardNumId,
+        obs.self.directorCardNumId,
+        selfSeen,
+        format,
+        rng,
+      );
+      selfDeck.push(...extra);
+    }
+  } else {
+    selfDeck = sampleAspectWeightedCards(
+      obs.self.deckCount,
+      obs.self.colonyCardNumId,
+      obs.self.directorCardNumId,
+      selfSeen,
+      format,
+      rng,
+    );
+  }
   shuffleInPlace(rng, selfDeck);
 
   // Sample opponent's hidden hand & deck
@@ -286,10 +302,81 @@ export function determinizeObservation(
       rng,
     );
   }
-  shuffleInPlace(rng, oppHidden);
 
-  const oppHand = oppHidden.slice(0, oppHandCount);
-  const oppDeck = oppHidden.slice(oppHandCount);
+  // Soft Bayesian split of oppHidden into oppHand vs oppDeck:
+  // respects the exact remaining multiset while weighting cards more likely to be held in hand
+  let oppHand: number[];
+  let oppDeck: number[];
+  if (oppHandCount <= 0) {
+    shuffleInPlace(rng, oppHidden);
+    oppHand = [];
+    oppDeck = oppHidden;
+  } else if (oppHandCount >= oppHidden.length) {
+    shuffleInPlace(rng, oppHidden);
+    oppHand = oppHidden;
+    oppDeck = [];
+  } else {
+    const pool = oppHidden.slice();
+    const weights = new Float64Array(pool.length);
+    const oppRes = obs.opponent.totalResources;
+    const oppReady = obs.opponent.readyResources;
+    const oppPassedOrHeldMana = obs.passedConsecutively > 0 || oppReady >= 2;
+
+    for (let i = 0; i < pool.length; i++) {
+      const card = format.cardsByNumId[pool[i]!]!;
+      const penalty = computeAspectPenaltyForPool(
+        obs.opponent.colonyCardNumId,
+        obs.opponent.directorCardNumId,
+        card.aspects,
+        format,
+      );
+      const effCost =
+        (card.cardType === "UNIT" || card.cardType === "EVENT" ? card.cost : 0) + penalty;
+
+      let w = 1.0;
+      if (obs.round <= 2) {
+        // Early rounds: mulligan + setup resourcing biases held hands toward playable <=3 cost cards
+        if (effCost <= 3) w *= 1.45;
+        else if (effCost >= 5) w *= 0.55;
+      } else {
+        // Mid/late rounds: unplayed cheap proactive units are slightly less likely to still be sitting in hand
+        // than reactive Events, Hot-Drop units, or higher-cost plays
+        const isAmbush =
+          card.cardType === "UNIT" && card.primitives.includes("AMBUSH");
+        if (oppPassedOrHeldMana && card.cardType === "UNIT" && !isAmbush && effCost <= oppReady) {
+          w *= 0.65;
+        } else if (card.cardType === "EVENT" || isAmbush || effCost > oppReady) {
+          w *= 1.3;
+        }
+        if (effCost > oppRes + 2) {
+          w *= 0.8;
+        }
+      }
+      weights[i] = w;
+    }
+
+    oppHand = new Array<number>(oppHandCount);
+    let len = pool.length;
+    for (let pick = 0; pick < oppHandCount; pick++) {
+      let totalW = 0;
+      for (let i = 0; i < len; i++) totalW += weights[i]!;
+      let r = (nextUint32(rng) / 0x100000000) * totalW;
+      let chosenIdx = len - 1;
+      for (let i = 0; i < len; i++) {
+        if (r < weights[i]!) {
+          chosenIdx = i;
+          break;
+        }
+        r -= weights[i]!;
+      }
+      oppHand[pick] = pool[chosenIdx]!;
+      len -= 1;
+      pool[chosenIdx] = pool[len]!;
+      weights[chosenIdx] = weights[len]!;
+    }
+    oppDeck = pool.slice(0, len);
+    shuffleInPlace(rng, oppDeck);
+  }
 
   const selfState: PlayerState = {
     colonyCardNumId: obs.self.colonyCardNumId,

@@ -56,7 +56,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "CYBERNETICS"
     ],
     "arena": "ORBITAL",
-    "atk": 1,
+    "atk": 2,
     "hp": 3,
     "primitives": [
       "SHIELDED"
@@ -175,7 +175,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
   {
     "id": "CYB-08",
     "cardType": "EVENT",
-    "cost": 4,
+    "cost": 3,
     "aspects": [
       "CYBERNETICS"
     ],
@@ -570,7 +570,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
     "deployCost": 4,
     "arena": "SURFACE",
     "atk": 3,
-    "hp": 3,
+    "hp": 4,
     "primitives": [
       "RAID_1"
     ],
@@ -846,7 +846,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "CYBERNETICS",
       "SYMBIOSIS"
     ],
-    "deployCost": 6,
+    "deployCost": 5,
     "arena": "SURFACE",
     "atk": 4,
     "hp": 6,
@@ -1111,7 +1111,7 @@ export const ZERO_MARGIN_MECH: readonly DeckableCardMech[] = [
       "effects": [
         {
           "op": "MODIFY_TEMP_STATS",
-          "atkDelta": 2,
+          "atkDelta": 3,
           "hpDelta": 0,
           "target": {
             "kind": "SLOT",
@@ -3505,7 +3505,7 @@ export const ZERO_MARGIN_META: readonly CardMeta[] = [
     "id": "KIN-08",
     "name": "Thruster Overburn",
     "polity": "DROP_FOUNDRIES",
-    "rulesText": "Give a friendly unit +2/+0 and Breach this round.",
+    "rulesText": "Give a friendly unit +3/+0 and Breach this round.",
     "flavorText": "Warranty voided above 112% chamber pressure. Most Foundry pilots treat 112% as cruise.",
     "draftTier": "COMMON",
     "artPrompt": "Technical telemetry diagram of a rocket nozzle pushing past redline thermal limits with vented plasma plume",
@@ -4705,7 +4705,7 @@ export const ZERO_MARGIN_MANIFEST: SetManifest = {
   "setId": "zero-margin-v0.1.0-draft",
   "name": "Zero Margin (v0.1 Draft)",
   "engineSemver": "0.1.0",
-  "mechHash": "8604363121f224b6c702feba47f94135ea63c1d1acb4cf1d93d54bd504505714",
+  "mechHash": "8cef513c6f98d3d008fb53823ee4fadf38a1b99bd934549b43ce3d23db301e23",
   "cardCount": 120,
   "locked": false
 };
@@ -4724,7 +4724,7 @@ export const ZERO_MARGIN_FORMAT: FormatManifest = {
     "fatigueDamage": 3
   },
   "setMechHashes": {
-    "zero-margin-v0.1.0-draft": "8604363121f224b6c702feba47f94135ea63c1d1acb4cf1d93d54bd504505714"
+    "zero-margin-v0.1.0-draft": "8cef513c6f98d3d008fb53823ee4fadf38a1b99bd934549b43ce3d23db301e23"
   },
-  "formatHash": "fe742abd09b69e33d1805b443ca7738e948ba002a35de5ecb97c42913bea2361"
+  "formatHash": "30f793693aee90c7499bff4c3725b48b03db69dbebcbb819136a3db85c606e37"
 };

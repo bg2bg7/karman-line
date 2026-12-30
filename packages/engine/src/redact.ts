@@ -101,6 +101,7 @@ export function redactStateForPlayer(
       state.enemyUnitDamagedThisRound[1],
     ],
     ply: state.ply,
+    selfDecklist: s.startingDeck.slice().sort((a, b) => a - b),
   };
 
   if (revealDecklist) {

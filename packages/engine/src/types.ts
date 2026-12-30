@@ -195,6 +195,8 @@ export interface PlayerObservation {
   winner: PlayerId | null;
   self: PlayerObservationSelf;
   opponent: PlayerObservationOpponent;
+  /** Exact starting main-deck cardNumIds of the viewer (sorted, order-redacted) */
+  selfDecklist?: number[];
   /** Exact starting main-deck cardNumIds of the opponent when openDecklists === true */
   opponentDecklist?: number[];
   pendingDiscardCount: number;
