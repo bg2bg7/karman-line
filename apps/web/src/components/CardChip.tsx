@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CardFull } from "@game/cards";
 import { ASPECT_HEX, getCardFull } from "../lib/cards";
 import { CardView } from "./CardView";
 
 export interface CardChipProps {
   id: string;
+  onSelect?: (card: CardFull) => void;
 }
 
 interface PopoverPos {
@@ -20,7 +22,7 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function CardChip({ id }: CardChipProps) {
+export function CardChip({ id, onSelect }: CardChipProps) {
   const card = getCardFull(id);
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const [hoverOpen, setHoverOpen] = useState(false);
@@ -65,7 +67,11 @@ export function CardChip({ id }: CardChipProps) {
 
   const handleClick = () => {
     setHoverOpen(false);
-    setModalOpen(true);
+    if (onSelect) {
+      onSelect(card);
+    } else {
+      setModalOpen(true);
+    }
   };
 
   useEffect(() => {

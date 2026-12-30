@@ -9,8 +9,8 @@ import {
   type Doctrine,
   type Stance,
 } from "@game/cards";
-import { ArtLightbox } from "../components/ArtLightbox";
 import { CardChip } from "../components/CardChip";
+import { CardInspectModal } from "../components/CardInspectModal";
 import { CardView } from "../components/CardView";
 import {
   ALL_STARTER_DECKS,
@@ -74,7 +74,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
 
   const [activeDeckId, setActiveDeckId] = useState<string>(() => resolveDeckId(initialDeckId));
   const [deckViewMode, setDeckViewMode] = useState<"grid" | "list">("grid");
-  const [lightboxCardId, setLightboxCardId] = useState<string | null>(null);
+  const [inspectedCardId, setInspectedCardId] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialDeckId) {
@@ -152,22 +152,21 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
     };
   }, [activeDeck]);
 
-  const lightboxCards = useMemo(() => {
+  const inspectableCards = useMemo(() => {
     const list: CardFull[] = [];
-    if (colonyCard) list.push(colonyCard);
     if (directorCard) list.push(directorCard);
+    if (colonyCard) list.push(colonyCard);
     for (const e of deckMetrics.entries) list.push(e.card);
     return list;
   }, [colonyCard, directorCard, deckMetrics.entries]);
 
-  const lightboxIdx = lightboxCardId
-    ? lightboxCards.findIndex((c) => c.id === lightboxCardId)
-    : -1;
-  const activeLightboxCard = lightboxIdx >= 0 ? lightboxCards[lightboxIdx] : null;
+  const activeInspectedCard = inspectedCardId
+    ? inspectableCards.find((c) => c.id === inspectedCardId) ?? getCardFull(inspectedCardId) ?? null
+    : null;
 
   const selectDeck = (deckId: string) => {
     setActiveDeckId(deckId);
-    setLightboxCardId(null);
+    setInspectedCardId(null);
     navigateTo("starters", `/starters/${encodeURIComponent(deckId)}`);
   };
 
@@ -334,7 +333,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                   card={directorCard}
                   width={215}
                   interactive
-                  onClick={() => setLightboxCardId(directorCard.id)}
+                  onClick={() => setInspectedCardId(directorCard.id)}
                 />
               </div>
             )}
@@ -345,7 +344,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                   card={colonyCard}
                   width={215}
                   interactive
-                  onClick={() => setLightboxCardId(colonyCard.id)}
+                  onClick={() => setInspectedCardId(colonyCard.id)}
                 />
               </div>
             )}
@@ -362,7 +361,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
               <p className="starter-copy">{guide.mulligan}</p>
               <div className="starter-chip-row">
                 {guide.mulliganCardIds.map((cid) => (
-                  <CardChip key={cid} id={cid} />
+                  <CardChip key={cid} id={cid} onSelect={(c) => setInspectedCardId(c.id)} />
                 ))}
               </div>
             </div>
@@ -372,7 +371,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
               <ul className="starter-keycard-list">
                 {guide.keyCards.map((kc) => (
                   <li key={kc.cardId} className="starter-keycard-item">
-                    <CardChip id={kc.cardId} />
+                    <CardChip id={kc.cardId} onSelect={(c) => setInspectedCardId(c.id)} />
                     <span>{kc.role}</span>
                   </li>
                 ))}
@@ -539,7 +538,8 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                 Full 40-Card Main Deck ({deckMetrics.entries.length} unique cards)
               </h3>
               <p className="starter-muted-note">
-                Click any card to open full art and details in the lightbox.
+                Click any card to inspect full card details and artwork. Hover card names in Compact
+                List for a quick preview.
               </p>
             </div>
             <div className="starter-view-toggle">
@@ -569,7 +569,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                     card={card}
                     width={190}
                     interactive
-                    onClick={() => setLightboxCardId(card.id)}
+                    onClick={() => setInspectedCardId(card.id)}
                   />
                 </div>
               ))}
@@ -593,13 +593,7 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
                     <tr key={card.id}>
                       <td className="mono">×{count}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="starter-table-card-btn"
-                          onClick={() => setLightboxCardId(card.id)}
-                        >
-                          <span className="mono">{card.id}</span> — {card.name}
-                        </button>
+                        <CardChip id={card.id} onSelect={(c) => setInspectedCardId(c.id)} />
                       </td>
                       <td className="mono">{card.cardType}</td>
                       <td className="mono">{getCardArena(card) ?? "—"}</td>
@@ -617,20 +611,12 @@ export function StartersPage({ initialDeckId = null }: StartersPageProps) {
         </section>
       </div>
 
-      {activeLightboxCard && (
-        <ArtLightbox
-          card={activeLightboxCard}
-          onClose={() => setLightboxCardId(null)}
-          onPrev={
-            lightboxIdx > 0
-              ? () => setLightboxCardId(lightboxCards[lightboxIdx - 1]!.id)
-              : undefined
-          }
-          onNext={
-            lightboxIdx >= 0 && lightboxIdx < lightboxCards.length - 1
-              ? () => setLightboxCardId(lightboxCards[lightboxIdx + 1]!.id)
-              : undefined
-          }
+      {activeInspectedCard && (
+        <CardInspectModal
+          card={activeInspectedCard}
+          cards={inspectableCards}
+          onClose={() => setInspectedCardId(null)}
+          onSelectCard={(c) => setInspectedCardId(c.id)}
         />
       )}
     </div>
